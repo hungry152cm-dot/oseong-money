@@ -1,0 +1,9 @@
+{
+  "name": "오성머니 가계부",
+  "short_name": "오성머니",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f2f4f6",
+  "theme_color": "#f2f4f6",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

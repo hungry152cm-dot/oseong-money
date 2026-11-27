@@ -1,0 +1,557 @@
+(() => {
+  'use strict';
+
+  // ================= 상수 =================
+  const CFG = window.APP_CONFIG || {};
+  const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
+
+  const OWNERS = {
+    mom: { label: '엄마', short: '엄마', color: 'var(--mom)' },
+    dad: { label: '아빠', short: '아빠', color: 'var(--dad)' },
+    common: { label: '공통', short: '공통', color: 'var(--common)' },
+  };
+  const LEVELS = [
+    { label: '표시 없음', short: '없음', color: 'var(--lv0)' },
+    { label: '낮음', short: '낮음', color: 'var(--lv1)' },
+    { label: '보통', short: '보통', color: 'var(--lv2)' },
+    { label: '높음', short: '높음', color: 'var(--lv3)' },
+    { label: '매우 높음', short: '심각', color: 'var(--lv4)' },
+  ];
+  const CYCLES = { once: '한 번', weekly: '매주', monthly: '매월', yearly: '매년' };
+
+  // ================= 유틸 =================
+  const $ = (s, el = document) => el.querySelector(s);
+  const pad = (n) => String(n).padStart(2, '0');
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const won = (n) => `${Math.round(n).toLocaleString('ko-KR')}원`;
+  const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+  const daysIn = (ym) => { const [y, m] = ym.split('-').map(Number); return new Date(y, m, 0).getDate(); };
+  const addMonth = (ym, n) => { const [y, m] = ym.split('-').map(Number); const d = new Date(y, m - 1 + n, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
+  const weekday = (ds) => { const [y, m, d] = ds.split('-').map(Number); return new Date(y, m - 1, d).getDay(); };
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const WD = ['일', '월', '화', '수', '목', '금', '토'];
+
+  async function sha256(s) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('oseong:' + s));
+    return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  const ls = {
+    get(k, d = null) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+    del(k) { try { localStorage.removeItem(k); } catch {} },
+  };
+
+  // ================= 저장소 =================
+  // 결과 형태: { ok: true, ... } | { ok: false, error: 'pin' | 'locked' | 'network' }
+  const RemoteStore = {
+    async rpc(fn, body) {
+      try {
+        const res = await fetch(`${CFG.SUPABASE_URL.replace(/\/$/, '')}/rest/v1/rpc/${fn}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            apikey: CFG.SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${CFG.SUPABASE_ANON_KEY}`,
+          },
+          body: JSON.stringify(body),
+        });
+        if (!res.ok) return { ok: false, error: 'network', detail: await res.text() };
+        return await res.json();
+      } catch (e) {
+        return { ok: false, error: 'network', detail: String(e) };
+      }
+    },
+    needsSetup: async () => false,
+    check: (pin) => RemoteStore.rpc('ledger_check', { p_pin: pin }),
+    list: (pin) => RemoteStore.rpc('ledger_list', { p_pin: pin }),
+    save: (pin, upserts = [], deletes = []) => RemoteStore.rpc('ledger_save', { p_pin: pin, p_upserts: upserts, p_deletes: deletes }),
+    changePin: (pin, next) => RemoteStore.rpc('ledger_change_pin', { p_pin: pin, p_new: next }),
+  };
+
+  const LocalStore = {
+    async needsSetup() { return !ls.get('om.pinhash'); },
+    async setup(pin) { ls.set('om.pinhash', await sha256(pin)); return { ok: true }; },
+    async check(pin) { return (await sha256(pin)) === ls.get('om.pinhash') ? { ok: true } : { ok: false, error: 'pin' }; },
+    async list(pin) {
+      const c = await LocalStore.check(pin); if (!c.ok) return c;
+      return { ok: true, entries: Object.values(ls.get('om.entries', {})) };
+    },
+    async save(pin, upserts = [], deletes = []) {
+      const c = await LocalStore.check(pin); if (!c.ok) return c;
+      const all = ls.get('om.entries', {});
+      upserts.forEach((e) => { all[e.id] = e; });
+      deletes.forEach((id) => { delete all[id]; });
+      ls.set('om.entries', all);
+      return { ok: true };
+    },
+    async changePin(pin, next) {
+      const c = await LocalStore.check(pin); if (!c.ok) return c;
+      ls.set('om.pinhash', await sha256(next)); return { ok: true };
+    },
+  };
+  const Store = REMOTE ? RemoteStore : LocalStore;
+
+  // ================= 상태 =================
+  const state = {
+    pin: null,
+    entries: [],
+    month: todayStr().slice(0, 7),
+    owner: 'all',   // all | mom | dad | common
+    level: null,    // null | 0..4
+  };
+
+  // ================= 반복 내역 펼치기 =================
+  // 반복(매주/매월/매년) 항목은 한 번만 저장하고, 각 달에 자동으로 나타나게 계산합니다.
+  // overrides[YYYY-MM] = { amount, title, level, memo, skip } 로 특정 달만 수정/제외.
+  function occurrences(e, M) {
+    const startM = e.date.slice(0, 7);
+    if (M < startM) return [];
+    if (e.cycle !== 'once' && e.endMonth && M > e.endMonth) return [];
+    const ov = (e.overrides || {})[M] || {};
+    if (ov.skip) return [];
+    const dim = daysIn(M);
+    const day = Number(e.date.slice(8, 10));
+    const mk = (d) => ({
+      e, key: `${e.id}@${M}-${pad(d)}`, date: `${M}-${pad(d)}`,
+      amount: ov.amount ?? e.amount, title: ov.title ?? e.title, level: ov.level ?? e.level, memo: ov.memo ?? e.memo,
+      overridden: Object.keys(ov).length > 0,
+    });
+    switch (e.cycle) {
+      case 'monthly': return [mk(Math.min(day, dim))];
+      case 'yearly': return M.slice(5) === startM.slice(5) ? [mk(Math.min(day, dim))] : [];
+      case 'weekly': {
+        const wd = weekday(e.date), out = [];
+        for (let d = 1; d <= dim; d++) {
+          const ds = `${M}-${pad(d)}`;
+          if (ds >= e.date && weekday(ds) === wd) out.push(mk(d));
+        }
+        return out;
+      }
+      default: return startM === M ? [mk(day)] : [];
+    }
+  }
+  const monthOccs = (M) => state.entries.flatMap((e) => occurrences(e, M));
+
+  // ================= 잠금 화면 =================
+  const lock = {
+    buf: '', mode: 'enter', first: null, busy: false,
+    async show() {
+      $('#app').hidden = true; $('#fab').hidden = true; $('#lock').hidden = false;
+      this.buf = ''; this.first = null;
+      this.mode = (await Store.needsSetup()) ? 'setup' : 'enter';
+      this.msg(this.mode === 'setup' ? '사용할 PIN 4자리를 정해주세요' : 'PIN 4자리를 입력해 주세요',
+        this.mode === 'setup' ? '이 기기에만 저장되는 테스트 모드예요' : '우리 가족 가계부');
+      this.draw();
+    },
+    msg(title, sub, err) {
+      $('#lock-title').textContent = title;
+      const s = $('#lock-sub'); s.textContent = sub || ''; s.classList.toggle('err', !!err);
+    },
+    draw() { [...$('#pin-dots').children].forEach((d, i) => d.classList.toggle('on', i < this.buf.length)); },
+    shake() { const d = $('#pin-dots'); d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake'); },
+    async press(k) {
+      if (this.busy) return;
+      if (k === 'del') { this.buf = this.buf.slice(0, -1); return this.draw(); }
+      if (this.buf.length >= 4) return;
+      this.buf += k; this.draw();
+      if (this.buf.length < 4) return;
+      const pin = this.buf;
+      this.busy = true;
+      await new Promise((r) => setTimeout(r, 120));
+      try {
+        if (this.mode === 'setup') {
+          if (!this.first) { this.first = pin; this.buf = ''; this.msg('한 번 더 입력해 주세요', ''); return this.draw(); }
+          if (this.first !== pin) { this.first = null; this.buf = ''; this.shake(); this.msg('사용할 PIN 4자리를 정해주세요', 'PIN이 서로 달라요. 다시 정해주세요', true); return this.draw(); }
+          await LocalStore.setup(pin);
+          return unlock(pin);
+        }
+        const r = await Store.check(pin);
+        if (r.ok) return unlock(pin);
+        this.buf = ''; this.shake(); this.draw();
+        this.msg('PIN 4자리를 입력해 주세요',
+          r.error === 'locked' ? '여러 번 틀려서 5분간 잠겼어요' : r.error === 'network' ? '서버에 연결하지 못했어요' : 'PIN이 맞지 않아요', true);
+      } finally { this.busy = false; }
+    },
+  };
+  $('#keypad').addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (b) lock.press(b.dataset.k); });
+  document.addEventListener('keydown', (ev) => {
+    if ($('#lock').hidden) return;
+    if (/^[0-9]$/.test(ev.key)) lock.press(ev.key);
+    else if (ev.key === 'Backspace') lock.press('del');
+  });
+
+  async function unlock(pin) {
+    state.pin = pin;
+    ls.set('om.pin', pin);
+    $('#lock').hidden = true; $('#app').hidden = false; $('#fab').hidden = false;
+    await reload();
+  }
+  function doLock() {
+    state.pin = null; state.entries = []; ls.del('om.pin');
+    closeSheet(); lock.show();
+  }
+
+  async function reload(silent) {
+    if (!state.pin) return;
+    const r = await Store.list(state.pin);
+    if (!r.ok) {
+      if (r.error === 'pin' || r.error === 'locked') return doLock();
+      if (!silent) toast('불러오지 못했어요. 인터넷 연결을 확인해 주세요');
+      return render();
+    }
+    state.entries = (r.entries || []).filter(Boolean);
+    render();
+  }
+
+  async function persist(upserts = [], deletes = []) {
+    // 화면 먼저 반영
+    const map = new Map(state.entries.map((e) => [e.id, e]));
+    upserts.forEach((e) => map.set(e.id, e));
+    deletes.forEach((id) => map.delete(id));
+    state.entries = [...map.values()];
+    render();
+    const r = await Store.save(state.pin, upserts, deletes);
+    if (!r.ok) { toast('저장하지 못했어요. 다시 시도해 주세요'); await reload(true); return false; }
+    return true;
+  }
+
+  // ================= 메인 렌더 =================
+  function render() {
+    if (!state.pin) return;
+    const M = state.month;
+    const occs = monthOccs(M);
+    const exp = occs.filter((o) => o.e.kind === 'expense');
+    const inc = occs.filter((o) => o.e.kind === 'income');
+    const sum = (arr) => arr.reduce((s, o) => s + Number(o.amount || 0), 0);
+    const totalExp = sum(exp), totalInc = sum(inc), fixedExp = sum(exp.filter((o) => o.e.fixed));
+    const left = totalInc - totalExp;
+    const [y, m] = M.split('-');
+
+    const person = (k) => {
+      const pe = sum(exp.filter((o) => o.e.owner === k));
+      const pi = sum(inc.filter((o) => o.e.owner === k));
+      return `<button class="person ${state.owner === k ? 'active' : ''}" data-owner="${k}" style="--c:${OWNERS[k].color}">
+        <div class="person-name">${OWNERS[k].label}</div>
+        <div class="person-exp">${won(pe)}</div>
+        <div class="person-inc">${pi ? '+' + won(pi) : ''}</div>
+      </button>`;
+    };
+
+    // 필터
+    let list = occs;
+    if (state.owner !== 'all') list = list.filter((o) => o.e.owner === state.owner);
+    const levelBase = list.filter((o) => o.e.kind === 'expense');
+    if (state.level != null) list = list.filter((o) => (o.level || 0) === state.level);
+
+    const levelChips = LEVELS.map((lv, i) => {
+      const s = sum(levelBase.filter((o) => (o.level || 0) === i));
+      return `<button class="chip ${state.level === i ? 'active' : ''}" data-level="${i}"><i class="dot" style="--c:${lv.color}"></i>${lv.short} <b>${s ? won(s) : '0'}</b></button>`;
+    }).join('');
+
+    // 날짜별 그룹 (최근 날짜 먼저)
+    list.sort((a, b) => b.date.localeCompare(a.date) || (b.e.fixed - a.e.fixed) || (b.level || 0) - (a.level || 0));
+    const groups = [];
+    list.forEach((o) => {
+      let g = groups[groups.length - 1];
+      if (!g || g.date !== o.date) groups.push((g = { date: o.date, items: [] }));
+      g.items.push(o);
+    });
+
+    const itemHTML = (o) => {
+      const e = o.e, ow = OWNERS[e.owner] || OWNERS.common;
+      const sub = [ow.label, e.kind === 'income' ? '수입' : null, e.cycle !== 'once' ? CYCLES[e.cycle] : null, o.memo].filter(Boolean).join(' · ');
+      return `<button class="item" data-key="${esc(o.key)}">
+        <div class="owner-ic" style="--c:${ow.color}">${ow.short}</div>
+        <div class="item-main">
+          <div class="item-title"><i class="dot" style="--c:${LEVELS[o.level || 0].color}"></i><span>${esc(o.title || '(이름 없음)')}</span>${e.fixed ? '<em class="tag fixed">고정</em>' : ''}${o.overridden ? '<em class="tag">이번 달 수정</em>' : ''}</div>
+          <div class="item-sub">${esc(sub)}</div>
+        </div>
+        <div class="item-amt ${e.kind === 'income' ? 'income' : ''}">${e.kind === 'income' ? '+' : '-'}${won(o.amount)}</div>
+      </button>`;
+    };
+
+    const tab = (k, label) => `<button class="${state.owner === k ? 'active' : ''}" data-owner="${k}">${label}</button>`;
+
+    $('#app').innerHTML = `
+      <header class="topbar">
+        <div class="month-nav">
+          <button data-act="prev" aria-label="이전 달">‹</button>
+          <span>${Number(y)}년 ${Number(m)}월</span>
+          <button data-act="next" aria-label="다음 달">›</button>
+        </div>
+        <div style="display:flex;align-items:center">
+          ${REMOTE ? '' : '<span class="mode-badge">이 기기 저장</span>'}
+          <button class="icon-btn" data-act="menu" aria-label="설정">⋯</button>
+        </div>
+      </header>
+
+      <section class="card">
+        <p class="card-title">이번 달 남는 돈</p>
+        <p class="big-amount ${left < 0 ? 'neg' : ''}">${left < 0 ? '-' : ''}${won(Math.abs(left))}</p>
+        <div class="sum-rows">
+          <div class="sum-row income"><span>수입</span><strong>${won(totalInc)}</strong></div>
+          <div class="sum-row"><span>지출</span><strong>${won(totalExp)}</strong></div>
+          <div class="sum-row"><span class="sub">└ 고정지출</span><span class="sub">${won(fixedExp)}</span></div>
+        </div>
+      </section>
+
+      <div class="people">${person('mom')}${person('dad')}${person('common')}</div>
+
+      <div class="tabs">${tab('all', '전체')}${tab('mom', '엄마')}${tab('dad', '아빠')}${tab('common', '공통')}</div>
+      <div class="levels">${levelChips}</div>
+
+      <section class="list">
+        ${groups.length ? groups.map((g) => {
+          const [, gm, gd] = g.date.split('-');
+          return `<div class="group-h">${Number(gm)}월 ${Number(gd)}일 ${WD[weekday(g.date)]}요일</div>${g.items.map(itemHTML).join('')}`;
+        }).join('') : `<div class="empty">${state.level != null || state.owner !== 'all' ? '조건에 맞는 내역이 없어요' : '아직 내역이 없어요.<br/>오른쪽 아래 ＋ 버튼으로 추가해 보세요'}</div>`}
+      </section>
+    `;
+    state._occs = occs;
+  }
+
+  $('#app').addEventListener('click', (ev) => {
+    const t = ev.target.closest('button'); if (!t) return;
+    if (t.dataset.act === 'prev') { state.month = addMonth(state.month, -1); return render(); }
+    if (t.dataset.act === 'next') { state.month = addMonth(state.month, 1); return render(); }
+    if (t.dataset.act === 'menu') return openMenu();
+    if (t.dataset.owner) { state.owner = state.owner === t.dataset.owner && t.classList.contains('person') ? 'all' : t.dataset.owner; return render(); }
+    if (t.dataset.level != null) { const l = Number(t.dataset.level); state.level = state.level === l ? null : l; return render(); }
+    if (t.dataset.key) { const o = state._occs.find((x) => x.key === t.dataset.key); if (o) openForm(o); }
+  });
+  $('#fab').addEventListener('click', () => openForm(null));
+
+  // ================= 바텀시트 공통 =================
+  let sheetResolve = null;
+  function openSheet(html, onMount) {
+    closeSheet();
+    $('#sheet-root').innerHTML = `<div class="dim"></div><div class="sheet" role="dialog">${html}</div>`;
+    $('#sheet-root .dim').addEventListener('click', () => closeSheet());
+    onMount && onMount($('#sheet-root .sheet'));
+  }
+  function closeSheet(val = null) {
+    $('#sheet-root').innerHTML = '';
+    if (sheetResolve) { const r = sheetResolve; sheetResolve = null; r(val); }
+  }
+  // 선택지 시트: [{key, label, kind}] → 선택한 key (취소 시 null)
+  function choose(title, desc, options) {
+    return new Promise((resolve) => {
+      openSheet(`<h2>${esc(title)}</h2><div class="actions">${desc ? `<p class="desc">${esc(desc)}</p>` : ''}
+        ${options.map((o) => `<button class="btn ${o.kind || 'ghost'}" data-k="${o.key}">${esc(o.label)}</button>`).join('')}
+        <button class="btn ghost" data-k="">취소</button></div>`, (el) => {
+        el.addEventListener('click', (ev) => { const b = ev.target.closest('button[data-k]'); if (b) closeSheet(b.dataset.k || null); });
+      });
+      sheetResolve = resolve;
+    });
+  }
+
+  // ================= 입력/수정 폼 =================
+  function openForm(occ) {
+    const e = occ?.e;
+    const f = e
+      ? { kind: e.kind, owner: e.owner, title: occ.title, amount: occ.amount, date: occ.date, cycle: e.cycle, fixed: !!e.fixed, level: occ.level || 0, memo: occ.memo || '' }
+      : { kind: 'expense', owner: 'common', title: '', amount: '', date: state.month === todayStr().slice(0, 7) ? todayStr() : `${state.month}-01`, cycle: 'once', fixed: false, level: 0, memo: '' };
+
+    const segBtns = (name, opts, cur, extra = '') => Object.entries(opts).map(([k, v]) =>
+      `<button type="button" data-${name}="${k}" class="${String(cur) === k ? 'active ' + extra : ''}">${v}</button>`).join('');
+
+    const draw = () => {
+      const ownerOpts = f.kind === 'income' ? { mom: '엄마', dad: '아빠' } : { mom: '엄마', dad: '아빠', common: '공통' };
+      if (f.kind === 'income' && f.owner === 'common') f.owner = 'mom';
+      return `
+        <h2>${e ? '내역 수정' : '내역 추가'}</h2>
+        <div class="field"><div class="seg kind">${segBtns('kind', { expense: '지출', income: '수입' }, f.kind, f.kind)}</div></div>
+        <div class="field">
+          <label class="label" for="f-amount">금액</label>
+          <div class="amount-input"><input id="f-amount" inputmode="numeric" autocomplete="off" placeholder="0" value="${f.amount ? Number(f.amount).toLocaleString('ko-KR') : ''}" /><span>원</span></div>
+        </div>
+        <div class="field"><label class="label" for="f-title">내용</label>
+          <input id="f-title" class="text-input" placeholder="${f.kind === 'income' ? '예) 월급, 부수입' : '예) 관리비, 장보기, 보험료'}" value="${esc(f.title)}" maxlength="40" /></div>
+        <div class="field"><span class="label">누구 ${f.kind === 'income' ? '수입' : '지출'}인가요?</span><div class="seg">${segBtns('owner', ownerOpts, f.owner)}</div></div>
+        <div class="field"><span class="label">주기</span><div class="seg">${segBtns('cycle', CYCLES, f.cycle)}</div>
+          <p class="hint">${f.cycle === 'once' ? '이 날짜에 한 번만 기록돼요' : `${CYCLES[f.cycle]} 자동으로 들어가요. 다음 달에도 따로 입력할 필요 없어요`}</p></div>
+        <div class="field"><span class="label">구분</span><div class="seg">${segBtns('fixed', { false: '일반', true: '고정' }, f.fixed)}</div></div>
+        <div class="field"><span class="label">중요도</span><div class="level-pick">${LEVELS.map((lv, i) =>
+          `<button type="button" data-level="${i}" class="${f.level === i ? 'active' : ''}"><i class="dot" style="--c:${lv.color}"></i>${lv.short}</button>`).join('')}</div></div>
+        <div class="field"><label class="label" for="f-date">${f.cycle === 'once' ? '날짜' : '시작일 (이 날짜 기준으로 반복)'}</label>
+          <input id="f-date" type="date" class="text-input" value="${f.date}" /></div>
+        <div class="field"><label class="label" for="f-memo">메모</label>
+          <input id="f-memo" class="text-input" placeholder="선택" value="${esc(f.memo)}" maxlength="60" /></div>
+        <button class="btn" data-act="save">${e ? '저장' : '추가하기'}</button>
+        ${e ? `<div class="btn-row"><button class="btn danger" data-act="delete">삭제</button></div>` : ''}
+      `;
+    };
+
+    openSheet(draw(), (el) => {
+      const sync = () => {
+        f.amount = Number(($('#f-amount', el).value || '').replace(/[^0-9]/g, '')) || '';
+        f.title = $('#f-title', el).value.trim();
+        f.date = $('#f-date', el).value || f.date;
+        f.memo = $('#f-memo', el).value.trim();
+      };
+      const redraw = () => { sync(); const st = el.scrollTop; el.innerHTML = draw(); el.scrollTop = st; bindAmount(); };
+      const bindAmount = () => {
+        const a = $('#f-amount', el);
+        a.addEventListener('input', () => {
+          const n = a.value.replace(/[^0-9]/g, '').slice(0, 12);
+          a.value = n ? Number(n).toLocaleString('ko-KR') : '';
+        });
+      };
+      bindAmount();
+      if (!e) setTimeout(() => $('#f-amount', el)?.focus(), 250);
+
+      el.addEventListener('click', async (ev) => {
+        const b = ev.target.closest('button'); if (!b) return;
+        const d = b.dataset;
+        if (d.kind) { f.kind = d.kind; if (d.kind === 'income' && f.owner === 'common') f.owner = 'mom'; return redraw(); }
+        if (d.owner) { f.owner = d.owner; return redraw(); }
+        if (d.cycle) { f.cycle = d.cycle; if (d.cycle !== 'once' && f.kind === 'expense' && !e) f.fixed = true; if (d.cycle === 'once' && !e) f.fixed = false; return redraw(); }
+        if (d.fixed) { f.fixed = d.fixed === 'true'; return redraw(); }
+        if (d.level) { f.level = Number(d.level); return redraw(); }
+        if (d.act === 'save') { sync(); return saveForm(occ, f); }
+        if (d.act === 'delete') return deleteOcc(occ);
+      });
+    });
+  }
+
+  async function saveForm(occ, f) {
+    if (!f.amount) return toast('금액을 입력해 주세요');
+    if (!f.title) return toast('내용을 입력해 주세요');
+    const base = { kind: f.kind, owner: f.owner, title: f.title, amount: f.amount, date: f.date, cycle: f.cycle, fixed: f.fixed, level: f.level, memo: f.memo };
+
+    if (!occ) {
+      const ent = { id: uid(), ...base, overrides: {}, createdAt: new Date().toISOString() };
+      closeSheet();
+      if (await persist([ent])) toast(ent.cycle === 'once' ? '추가했어요' : `추가했어요. ${CYCLES[ent.cycle]} 자동으로 들어가요`);
+      if (ent.date.slice(0, 7) !== state.month) { state.month = ent.date.slice(0, 7); render(); }
+      return;
+    }
+
+    const e = occ.e;
+    if (e.cycle === 'once') {
+      closeSheet();
+      await persist([{ ...e, ...base, updatedAt: new Date().toISOString() }]);
+      return toast('저장했어요');
+    }
+
+    // 반복 항목 수정: 이번 달만 vs 이번 달부터 계속
+    const M = occ.date.slice(0, 7);
+    const structural = ['kind', 'owner', 'cycle', 'fixed'].some((k) => e[k] !== base[k]) || base.date !== occ.date;
+    let scope = 'forward';
+    if (!structural) {
+      scope = await choose('어떻게 바꿀까요?', '매번 반복되는 내역이에요.', [
+        { key: 'month', label: `${Number(M.slice(5))}월만 바꾸기` },
+        { key: 'forward', label: `${Number(M.slice(5))}월부터 계속 바꾸기`, kind: '' },
+      ]);
+      if (!scope) return;
+    }
+    closeSheet();
+    const now = new Date().toISOString();
+
+    if (scope === 'month') {
+      const ov = { ...(e.overrides || {}) };
+      ov[M] = { ...(ov[M] || {}), amount: base.amount, title: base.title, level: base.level, memo: base.memo };
+      await persist([{ ...e, overrides: ov, updatedAt: now }]);
+      return toast(`${Number(M.slice(5))}월만 바꿨어요`);
+    }
+
+    // 이번 달부터: 시작 달이면 통째로 수정, 아니면 지난달까지 끊고 새로 이어감 (과거 기록 보존)
+    if (e.date.slice(0, 7) >= M) {
+      await persist([{ ...e, ...base, updatedAt: now }]);
+    } else {
+      const keepOv = Object.fromEntries(Object.entries(e.overrides || {}).filter(([k]) => k < M));
+      const old = { ...e, endMonth: addMonth(M, -1), overrides: keepOv, updatedAt: now };
+      const next = { ...e, ...base, id: uid(), endMonth: e.endMonth && e.endMonth >= M ? e.endMonth : null, overrides: {}, createdAt: now, prevId: e.id };
+      await persist([old, next]);
+    }
+    toast('앞으로도 바뀐 내용으로 들어가요');
+  }
+
+  async function deleteOcc(occ) {
+    const e = occ.e, M = occ.date.slice(0, 7), mm = Number(M.slice(5));
+    if (e.cycle === 'once') {
+      const ok = await choose('이 내역을 삭제할까요?', `${e.title} ${won(e.amount)}`, [{ key: 'del', label: '삭제', kind: 'danger' }]);
+      if (!ok) return;
+      await persist([], [e.id]);
+      return toast('삭제했어요');
+    }
+    const k = await choose('반복 내역 삭제', `${e.title} · ${CYCLES[e.cycle]}`, [
+      { key: 'skip', label: `${mm}월만 빼기` },
+      { key: 'stop', label: `${mm}월부터 그만 (지난 기록은 유지)` },
+      { key: 'all', label: '처음부터 전부 삭제', kind: 'danger' },
+    ]);
+    if (!k) return;
+    const now = new Date().toISOString();
+    if (k === 'skip') {
+      const ov = { ...(e.overrides || {}) }; ov[M] = { ...(ov[M] || {}), skip: true };
+      await persist([{ ...e, overrides: ov, updatedAt: now }]);
+      toast(`${mm}월에서 뺐어요`);
+    } else if (k === 'stop' && e.date.slice(0, 7) < M) {
+      await persist([{ ...e, endMonth: addMonth(M, -1), updatedAt: now }]);
+      toast(`${mm}월부터 더 이상 들어가지 않아요`);
+    } else {
+      await persist([], [e.id]);
+      toast('삭제했어요');
+    }
+  }
+
+  // ================= 설정 메뉴 =================
+  function openMenu() {
+    openSheet(`<h2>설정</h2>
+      <button class="menu-item" data-m="pin">PIN 변경 <small>›</small></button>
+      <button class="menu-item" data-m="export">백업 파일 받기 <small>JSON</small></button>
+      <button class="menu-item" data-m="refresh">새로고침 <small>${REMOTE ? '가족이 입력한 내용 불러오기' : ''}</small></button>
+      <button class="menu-item" data-m="lock">잠그기 <small>PIN 다시 입력</small></button>
+      <p class="hint">${REMOTE ? '온라인 저장 중 · 가족 모두 같은 내용을 봐요' : '지금은 이 기기에만 저장되는 테스트 모드예요. README의 Supabase 설정을 하면 가족과 공유돼요.'}</p>`,
+    (el) => el.addEventListener('click', async (ev) => {
+      const b = ev.target.closest('[data-m]'); if (!b) return;
+      const m = b.dataset.m;
+      if (m === 'lock') return doLock();
+      if (m === 'refresh') { closeSheet(); await reload(); return toast('최신 내용을 불러왔어요'); }
+      if (m === 'export') {
+        const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), entries: state.entries }, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `oseong-money-${todayStr()}.json`; a.click();
+        return closeSheet();
+      }
+      if (m === 'pin') return openPinChange();
+    }));
+  }
+
+  function openPinChange() {
+    openSheet(`<h2>PIN 변경</h2>
+      <div class="field"><label class="label" for="p1">새 PIN 4자리</label><input id="p1" class="text-input" inputmode="numeric" maxlength="4" type="password" autocomplete="off" /></div>
+      <div class="field"><label class="label" for="p2">한 번 더</label><input id="p2" class="text-input" inputmode="numeric" maxlength="4" type="password" autocomplete="off" /></div>
+      <p class="hint">바꾸면 가족 모두 새 PIN으로 들어와야 해요.</p>
+      <button class="btn" data-act="ok">변경하기</button>`, (el) => {
+      el.addEventListener('click', async (ev) => {
+        if (!ev.target.closest('[data-act="ok"]')) return;
+        const a = $('#p1', el).value, b = $('#p2', el).value;
+        if (!/^\d{4}$/.test(a)) return toast('숫자 4자리로 입력해 주세요');
+        if (a !== b) return toast('두 번 입력한 PIN이 달라요');
+        const r = await Store.changePin(state.pin, a);
+        if (!r.ok) return toast('바꾸지 못했어요');
+        state.pin = a; ls.set('om.pin', a); closeSheet(); toast('PIN을 바꿨어요');
+      });
+    });
+  }
+
+  // ================= 토스트 =================
+  let toastTimer;
+  function toast(msg) {
+    const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  // ================= 시작 =================
+  (async () => {
+    const saved = ls.get('om.pin');
+    if (saved && (await Store.check(saved)).ok) return unlock(saved);
+    lock.show();
+  })();
+
+  // 다른 가족이 입력한 내용 자동 반영
+  if (REMOTE) {
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('#sheet-root').innerHTML) reload(true); });
+    setInterval(() => { if (!document.hidden && !$('#sheet-root').innerHTML) reload(true); }, 30000);
+  }
+})();
