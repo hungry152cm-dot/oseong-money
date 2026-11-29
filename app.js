@@ -317,12 +317,10 @@
       </section>
       ${fixedExp ? `<p class="hero-sub">이 중 고정지출 ${won(fixedExp)}</p>` : ''}
 
-      <section class="list">
-        ${expGroups.length || incGroups.length ? `
+      ${expGroups.length || incGroups.length ? `<section class="list">
           ${expGroups.length ? `<div class="group-h">소비</div>${expGroups.map(groupHTML).join('')}` : ''}
           ${incGroups.length ? `<div class="group-h">수입</div>${incGroups.map(groupHTML).join('')}` : ''}
-        ` : `<div class="empty">이번 달 내역이 없어요.<br/>아래 추가하기 버튼으로 넣어보세요</div>`}
-      </section>
+        </section>` : `<p class="empty">이번 달 내역이 없어요.<br/>아래 추가하기 버튼으로 넣어보세요</p>`}
     `;
     state._occs = occs;
   }
