@@ -15,6 +15,10 @@
 - 월별 남는 돈, 사람별 지출/수입 요약
 - JSON 백업 다운로드, 홈 화면에 추가 가능(PWA)
 
+## 지금 상태
+- Supabase 프로젝트 연결 완료 (`config.js`), DB 설정 완료, 저장·불러오기·삭제·PIN 잠금 테스트 통과
+- 남은 것: 저장소 공개 + GitHub Pages 켜기 (아래 2번)
+
 ## 1. 가족이 함께 쓰도록 설정 (Supabase, 무료)
 `config.js`가 비어 있으면 **이 기기에만 저장되는 테스트 모드**로 돌아갑니다.
 
@@ -28,7 +32,8 @@
 
 ## 2. 웹에 공개 (GitHub Pages, 무료)
 1. GitHub 저장소 **Settings › Pages**
-2. Source: *Deploy from a branch* → 브랜치 선택, 폴더 `/ (root)` → Save
+2. Source: *Deploy from a branch* → 브랜치 `claude/eager-babbage-drjiw4`, 폴더 `/ (root)` → Save
+   (무료 플랜은 저장소가 **공개(public)** 여야 Pages를 쓸 수 있음. 공개돼도 가계부 내역은 Supabase에 PIN으로 잠겨 있어 안 보임)
 3. 1~2분 뒤 `https://<아이디>.github.io/oseong-money/` 주소가 생깁니다. 이 주소를 남편분께 보내면 끝.
    (Netlify, Vercel, Cloudflare Pages에 폴더째 올려도 됩니다. 빌드 과정 없음)
 
