@@ -35,6 +35,15 @@
   const catOf = (e) => (CATS[e.kind][e.category] ? e.category : 'etc');
   // 고정지출 = 반복(매주·매월·매년) 지출. 예전 '구분(일반/고정)' 항목은 없앰
   const isFixed = (e) => e.cycle && e.cycle !== 'once';
+  // 반복 기준일: 매월은 monthDay(1~31, 없는 달은 말일), 매주·매년은 시작 날짜의 요일·월일
+  const monthDayOf = (e) => Number(e.monthDay) || Number(e.date.slice(8, 10));
+  const addDays = (ds, n) => { const [y, m, d] = ds.split('-').map(Number); const t = new Date(y, m - 1, d + n); return `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`; };
+  const cycleText = (e) => {
+    if (e.cycle === 'weekly') return `매주 ${WD[weekday(e.date)]}요일`;
+    if (e.cycle === 'monthly') return `매월 ${monthDayOf(e)}일`;
+    if (e.cycle === 'yearly') return `매년 ${Number(e.date.slice(5, 7))}월 ${Number(e.date.slice(8, 10))}일`;
+    return '한 번';
+  };
   const CYCLES = { once: '한 번', weekly: '매주', monthly: '매월', yearly: '매년' };
 
   // ================= 유틸 =================
@@ -49,6 +58,7 @@
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const GEAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>';
   const CHEV_L = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>';
+  const CHEV_D = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
   const CHEV_R = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>';
   const WD = ['일', '월', '화', '수', '목', '금', '토'];
 
@@ -135,13 +145,14 @@
     if (ov.skip) return [];
     const dim = daysIn(M);
     const day = Number(e.date.slice(8, 10));
+    const mday = monthDayOf(e);
     const mk = (d) => ({
       e, key: `${e.id}@${M}-${pad(d)}`, date: `${M}-${pad(d)}`,
       amount: ov.amount ?? e.amount, title: ov.title ?? e.title, level: ov.level ?? e.level, memo: ov.memo ?? e.memo,
       overridden: Object.keys(ov).length > 0,
     });
     switch (e.cycle) {
-      case 'monthly': return [mk(Math.min(day, dim))];
+      case 'monthly': return [mk(Math.min(mday, dim))];
       case 'yearly': return M.slice(5) === startM.slice(5) ? [mk(Math.min(day, dim))] : [];
       case 'weekly': {
         const wd = weekday(e.date), out = [];
@@ -266,7 +277,7 @@
 
     const itemHTML = (o) => {
       const e = o.e, ow = OWNERS[e.owner] || OWNERS.common;
-      const sub = [`${Number(o.date.slice(8))}일`, ow.label, e.cycle !== 'once' ? CYCLES[e.cycle] : null, o.memo].filter(Boolean).join(' · ');
+      const sub = [`${Number(o.date.slice(8))}일`, ow.label, e.cycle !== 'once' ? cycleText(e) : null, o.memo].filter(Boolean).join(' · ');
       return `<button class="item" data-key="${esc(o.key)}">
         <div class="owner-ic" style="--c:${ow.color}">${ow.short}</div>
         <div class="item-main">
@@ -400,12 +411,33 @@
   function openForm(occ) {
     const e = occ?.e;
     const f = e
-      ? { kind: e.kind, category: catOf(e), owner: e.owner, title: occ.title, amount: occ.amount, date: occ.date, cycle: e.cycle, level: occ.level || 0, memo: occ.memo || '' }
-      : { kind: 'expense', category: 'food', owner: state.owner === 'all' ? 'common' : state.owner, title: '', amount: '', date: state.month === todayStr().slice(0, 7) ? todayStr() : `${state.month}-01`, cycle: 'once', level: 0, memo: '' };
+      ? { kind: e.kind, category: catOf(e), owner: e.owner, title: occ.title, amount: occ.amount, date: occ.date, cycle: e.cycle, monthDay: monthDayOf(e), level: occ.level || 0, memo: occ.memo || '' }
+      : { kind: 'expense', category: 'food', owner: state.owner === 'all' ? 'common' : state.owner, title: '', amount: '', date: state.month === todayStr().slice(0, 7) ? todayStr() : `${state.month}-01`, cycle: 'once', monthDay: 0, level: 0, memo: '' };
 
     const segBtns = (name, opts, cur, extra = '') => Object.entries(opts).map(([k, v]) =>
       `<button type="button" data-${name}="${k}" class="${String(cur) === k ? 'active ' + extra : ''}">${v}</button>`).join('');
 
+    if (!f.monthDay) f.monthDay = Number(f.date.slice(8, 10));
+    // 매주: 요일 / 매월: 날짜(1~31) / 매년: 월·일
+    const repeatPicker = () => {
+      if (f.cycle === 'weekly') {
+        const cur = weekday(f.date);
+        return `<div class="seg dense" role="group" aria-label="요일">${[1, 2, 3, 4, 5, 6, 0].map((w) =>
+          `<button type="button" data-wd="${w}" class="${cur === w ? 'active' : ''}">${WD[w]}</button>`).join('')}</div>`;
+      }
+      if (f.cycle === 'monthly') {
+        return `<div class="day-pick" role="group" aria-label="매월 날짜">${Array.from({ length: 31 }, (_, i) => i + 1).map((d) =>
+          `<button type="button" data-md="${d}" class="${f.monthDay === d ? 'active' : ''}">${d}</button>`).join('')}</div>`;
+      }
+      if (f.cycle === 'yearly') {
+        const cm = Number(f.date.slice(5, 7)), cd = Number(f.date.slice(8, 10));
+        return `<div class="pick-row">
+          <label class="select"><select id="f-ym" class="text-input" aria-label="월">${Array.from({ length: 12 }, (_, i) => i + 1).map((m) => `<option value="${m}" ${m === cm ? 'selected' : ''}>${m}월</option>`).join('')}</select>${CHEV_D}</label>
+          <label class="select"><select id="f-yd" class="text-input" aria-label="일">${Array.from({ length: 31 }, (_, i) => i + 1).map((d) => `<option value="${d}" ${d === cd ? 'selected' : ''}>${d}일</option>`).join('')}</select>${CHEV_D}</label>
+        </div>`;
+      }
+      return '';
+    };
     const draw = () => {
       const ownerOpts = f.kind === 'income' ? { mom: '엄마', dad: '아빠' } : { mom: '엄마', dad: '아빠', common: '공통' };
       if (f.kind === 'income' && f.owner === 'common') f.owner = 'mom';
@@ -430,8 +462,9 @@
             <div class="cat-pick" role="group" aria-label="카테고리">${Object.entries(CATS[f.kind]).map(([k, [name]]) =>
               `<button type="button" data-category="${k}" class="${f.category === k ? 'active' : ''}">${name}</button>`).join('')}</div>
             <div class="seg" role="group" aria-label="주기">${segBtns('cycle', CYCLES, f.cycle)}</div>
+            ${repeatPicker()}
           </div>
-          <p class="hint">${f.cycle === 'once' ? '이 날짜에 한 번만 기록돼요' : `위 날짜를 시작으로 ${CYCLES[f.cycle]} 자동으로 들어가요${f.kind === 'expense' ? '. 고정지출로 계산돼요' : ''}`}</p></div>
+          <p class="hint">${f.cycle === 'once' ? '이 날짜에 한 번만 기록돼요' : `${cycleText(f)}마다 자동으로 들어가요${f.cycle === 'monthly' && f.monthDay > 28 ? ' (그 날짜가 없는 달은 말일)' : ''}${f.kind === 'expense' ? '. 고정지출로 계산돼요' : ''}`}</p></div>
         <div class="field"><label class="label" for="f-memo">메모</label>
           <input id="f-memo" class="text-input" placeholder="선택" value="${esc(f.memo)}" maxlength="60" /></div>
         <button class="btn" data-act="save">${e ? '저장' : '추가하기'}</button>
@@ -443,7 +476,9 @@
       const sync = () => {
         f.amount = Number(($('#f-amount', el).value || '').replace(/[^0-9]/g, '')) || '';
         f.title = $('#f-title', el).value.trim();
+        const prev = f.date;
         f.date = $('#f-date', el).value || f.date;
+        if (f.date !== prev) f.monthDay = Number(f.date.slice(8, 10));
         f.memo = $('#f-memo', el).value.trim();
       };
       const redraw = () => { sync(); const st = el.scrollTop; el.innerHTML = draw(); el.scrollTop = st; bindAmount(); };
@@ -456,6 +491,18 @@
       };
       bindAmount();
 
+      el.addEventListener('change', (ev) => {
+        if (ev.target.id === 'f-date') return redraw();
+        if (ev.target.id === 'f-ym' || ev.target.id === 'f-yd') {
+          sync();
+          const m = Number($('#f-ym', el).value), dd = Number($('#f-yd', el).value);
+          const make = (y) => `${y}-${pad(m)}-${pad(Math.min(dd, daysIn(`${y}-${pad(m)}`)))}`;
+          // 고른 월·일이 오늘보다 지났으면 내년부터 (수정 중이면 원래 해 유지)
+          let ds = make(Number(f.date.slice(0, 4)));
+          if (!e && ds < todayStr()) ds = make(Number(todayStr().slice(0, 4)) + 1);
+          f.date = ds; $('#f-date', el).value = ds; redraw();
+        }
+      });
       el.addEventListener('click', async (ev) => {
         const b = ev.target.closest('button'); if (!b) return;
         const d = b.dataset;
@@ -463,6 +510,10 @@
         if (d.owner) { f.owner = d.owner; return redraw(); }
         if (d.category) { f.category = d.category; return redraw(); }
         if (d.cycle) { f.cycle = d.cycle; return redraw(); }
+        // 요일·날짜를 고르면 시작 날짜도 그에 맞게 옮김
+        const setDate = (ds) => { sync(); f.date = ds; $('#f-date', el).value = ds; };
+        if (d.wd) { const mon = addDays(f.date, -((weekday(f.date) + 6) % 7)); setDate(addDays(mon, (Number(d.wd) + 6) % 7)); return redraw(); }
+        if (d.md) { const md = Number(d.md), ym = f.date.slice(0, 7); setDate(`${ym}-${pad(Math.min(md, daysIn(ym)))}`); f.monthDay = md; return redraw(); }
         if (d.level) { f.level = lvOf(d.level); return redraw(); }
         if (d.act === 'save') { sync(); return saveForm(occ, f); }
         if (d.act === 'delete') return deleteOcc(occ);
@@ -473,13 +524,13 @@
   async function saveForm(occ, f) {
     if (!f.amount) return toast('금액을 입력해 주세요');
     if (!f.title) return toast('내용을 입력해 주세요');
-    const base = { kind: f.kind, category: f.category, owner: f.owner, title: f.title, amount: f.amount, date: f.date, cycle: f.cycle, level: f.level, memo: f.memo };
+    const base = { kind: f.kind, category: f.category, owner: f.owner, title: f.title, amount: f.amount, date: f.date, cycle: f.cycle, monthDay: f.cycle === 'monthly' ? f.monthDay : undefined, level: f.level, memo: f.memo };
 
     if (!occ) {
       const ent = { id: uid(), ...base, overrides: {}, createdAt: new Date().toISOString() };
       closeSheet();
       if (await persist([ent])) toast(ent.cycle === 'once' ? '추가했어요' : `추가했어요. ${CYCLES[ent.cycle]} 자동으로 들어가요`);
-      if (ent.date.slice(0, 7) !== state.month) { state.month = ent.date.slice(0, 7); render(); }
+      if (!occurrences(ent, state.month).length) { state.month = ent.date.slice(0, 7); render(); }
       return;
     }
 
@@ -492,7 +543,7 @@
 
     // 반복 항목 수정: 이번 달만 vs 이번 달부터 계속
     const M = occ.date.slice(0, 7);
-    const structural = ['kind', 'owner', 'cycle'].some((k) => e[k] !== base[k]) || catOf(e) !== base.category || base.date !== occ.date;
+    const structural = ['kind', 'owner', 'cycle'].some((k) => e[k] !== base[k]) || catOf(e) !== base.category || base.date !== occ.date || (e.cycle === 'monthly' && monthDayOf(e) !== base.monthDay);
     let scope = 'forward';
     if (!structural) {
       scope = await choose('어떻게 바꿀까요?', '매번 반복되는 내역이에요.', [
@@ -531,7 +582,7 @@
       await persist([], [e.id]);
       return toast('삭제했어요');
     }
-    const k = await choose('반복 내역 삭제', `${e.title} · ${CYCLES[e.cycle]}`, [
+    const k = await choose('반복 내역 삭제', `${e.title} · ${cycleText(e)}`, [
       { key: 'skip', label: `${mm}월만 빼기` },
       { key: 'stop', label: `${mm}월부터 그만 (지난 기록은 유지)` },
       { key: 'all', label: '처음부터 전부 삭제', kind: 'danger' },

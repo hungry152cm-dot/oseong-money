@@ -147,6 +147,7 @@
 | **사람 탭 (토글)** | `.owner-tabs` | `--line` 바탕 + 안쪽 버튼 `--control-h-xs`, 최대 `--tabs-max-w` | 선택: 흰 바탕 + `--shadow-s` + `--text` |
 | **선택 버튼** | `.seg` | `--bg` 바탕, `--control-h-s`, `--fs-body` semibold, 사이 `--space-1` | 선택: `--primary-weak` + 파랑 테두리(`--border-mid`) / 지출 선택은 빨강 |
 | **카테고리 선택** | `.cat-pick` | 4열 격자, `--control-h-s`, `--fs-caption`, 사이 `--space-1` | 선택 버튼과 같음 |
+| **반복 날짜 선택** | `.seg.dense`(요일) / `.day-pick`(1~31, 7열) / `.pick-row` + `.select`(월·일) | 주기 바로 아래. 매주→요일, 매월→날짜, 매년→월·일. 선택지 사이 `--space-1` | 선택 버튼과 같음 |
 | **중요도 선택** | `.level-pick` | 7칸 한 줄, 점(`--size-dot-l`) + 이름 | 선택: 흰 바탕 + 검정 테두리 |
 | **입력칸** | `.text-input` | `--bg` 바탕, `--control-h-m`, `--radius-s`, `--fs-body-l` | 호버 얇은 테두리, 포커스 파랑 테두리(`--border-bold`) |
 | **금액 입력** | `.amount-input` | 밑줄형, `--fs-headline` bold + "원" | 포커스 밑줄 파랑 |
