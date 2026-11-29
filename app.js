@@ -12,7 +12,7 @@
   };
   // 중요도 색. 번호는 저장되는 값이라 바꾸지 말 것 (3번 주황은 없앰 → 중요로 표시)
   const LEVELS = {
-    7: { short: '고정', color: 'var(--lv7)' }, // 검정
+    7: { short: '절대', color: 'var(--lv7)' }, // 검정
     6: { short: '선물', color: 'var(--lv6)' }, // 파랑
     4: { short: '중요', color: 'var(--lv4)' }, // 빨강
     2: { short: '보통', color: 'var(--lv2)' }, // 노랑
@@ -33,6 +33,8 @@
     income: { salary: ['월급', '월급'], side: ['부수입', '부수'], etc: ['기타', '기타'] },
   };
   const catOf = (e) => (CATS[e.kind][e.category] ? e.category : 'etc');
+  // 고정지출 = 반복(매주·매월·매년) 지출. 예전 '구분(일반/고정)' 항목은 없앰
+  const isFixed = (e) => e.cycle && e.cycle !== 'once';
   const CYCLES = { once: '한 번', weekly: '매주', monthly: '매월', yearly: '매년' };
 
   // ================= 유틸 =================
@@ -247,7 +249,7 @@
     // 탭: 전체(공통 포함) / 엄마 / 아빠
     const list = state.owner === 'all' ? occs.slice() : occs.filter((o) => o.e.owner === state.owner);
     const exp = list.filter((o) => o.e.kind === 'expense');
-    const totalExp = sum(exp), fixedExp = sum(exp.filter((o) => o.e.fixed));
+    const totalExp = sum(exp), fixedExp = sum(exp.filter((o) => isFixed(o.e)));
     const totalInc = sum(list.filter((o) => o.e.kind === 'income'));
 
     // 카테고리별 묶음 (금액 큰 순)
@@ -268,7 +270,7 @@
       return `<button class="item" data-key="${esc(o.key)}">
         <div class="owner-ic" style="--c:${ow.color}">${ow.short}</div>
         <div class="item-main">
-          <div class="item-title"><i class="dot" style="--c:${LEVELS[lvOf(o.level)].color}"></i><span>${esc(o.title || '(이름 없음)')}</span>${e.fixed ? '<em class="tag fixed">고정</em>' : ''}${o.overridden ? '<em class="tag">이번 달 수정</em>' : ''}</div>
+          <div class="item-title"><i class="dot" style="--c:${LEVELS[lvOf(o.level)].color}"></i><span>${esc(o.title || '(이름 없음)')}</span>${isFixed(e) && e.kind === 'expense' ? '<em class="tag fixed">고정</em>' : ''}${o.overridden ? '<em class="tag">이번 달 수정</em>' : ''}</div>
           <div class="item-sub">${esc(sub)}</div>
         </div>
         <div class="item-amt ${e.kind === 'income' ? 'income' : ''}">${e.kind === 'income' ? '+' : '-'}${won(o.amount)}</div>
@@ -398,8 +400,8 @@
   function openForm(occ) {
     const e = occ?.e;
     const f = e
-      ? { kind: e.kind, category: catOf(e), owner: e.owner, title: occ.title, amount: occ.amount, date: occ.date, cycle: e.cycle, fixed: !!e.fixed, level: occ.level || 0, memo: occ.memo || '' }
-      : { kind: 'expense', category: 'food', owner: state.owner === 'all' ? 'common' : state.owner, title: '', amount: '', date: state.month === todayStr().slice(0, 7) ? todayStr() : `${state.month}-01`, cycle: 'once', fixed: false, level: 0, memo: '' };
+      ? { kind: e.kind, category: catOf(e), owner: e.owner, title: occ.title, amount: occ.amount, date: occ.date, cycle: e.cycle, level: occ.level || 0, memo: occ.memo || '' }
+      : { kind: 'expense', category: 'food', owner: state.owner === 'all' ? 'common' : state.owner, title: '', amount: '', date: state.month === todayStr().slice(0, 7) ? todayStr() : `${state.month}-01`, cycle: 'once', level: 0, memo: '' };
 
     const segBtns = (name, opts, cur, extra = '') => Object.entries(opts).map(([k, v]) =>
       `<button type="button" data-${name}="${k}" class="${String(cur) === k ? 'active ' + extra : ''}">${v}</button>`).join('');
@@ -429,8 +431,7 @@
               `<button type="button" data-category="${k}" class="${f.category === k ? 'active' : ''}">${name}</button>`).join('')}</div>
             <div class="seg" role="group" aria-label="주기">${segBtns('cycle', CYCLES, f.cycle)}</div>
           </div>
-          <p class="hint">${f.cycle === 'once' ? '이 날짜에 한 번만 기록돼요' : `위 날짜를 시작으로 ${CYCLES[f.cycle]} 자동으로 들어가요. 다음 달에도 따로 입력할 필요 없어요`}</p></div>
-        <div class="field"><span class="label">구분</span><div class="seg">${segBtns('fixed', { false: '일반', true: '고정' }, f.fixed)}</div></div>
+          <p class="hint">${f.cycle === 'once' ? '이 날짜에 한 번만 기록돼요' : `위 날짜를 시작으로 ${CYCLES[f.cycle]} 자동으로 들어가요${f.kind === 'expense' ? '. 고정지출로 계산돼요' : ''}`}</p></div>
         <div class="field"><label class="label" for="f-memo">메모</label>
           <input id="f-memo" class="text-input" placeholder="선택" value="${esc(f.memo)}" maxlength="60" /></div>
         <button class="btn" data-act="save">${e ? '저장' : '추가하기'}</button>
@@ -461,8 +462,7 @@
         if (d.kind) { f.kind = d.kind; if (!CATS[f.kind][f.category]) f.category = f.kind === 'income' ? 'salary' : 'food'; if (d.kind === 'income' && f.owner === 'common') f.owner = 'mom'; return redraw(); }
         if (d.owner) { f.owner = d.owner; return redraw(); }
         if (d.category) { f.category = d.category; return redraw(); }
-        if (d.cycle) { f.cycle = d.cycle; if (d.cycle !== 'once' && f.kind === 'expense' && !e) f.fixed = true; if (d.cycle === 'once' && !e) f.fixed = false; return redraw(); }
-        if (d.fixed) { f.fixed = d.fixed === 'true'; return redraw(); }
+        if (d.cycle) { f.cycle = d.cycle; return redraw(); }
         if (d.level) { f.level = lvOf(d.level); return redraw(); }
         if (d.act === 'save') { sync(); return saveForm(occ, f); }
         if (d.act === 'delete') return deleteOcc(occ);
@@ -473,7 +473,7 @@
   async function saveForm(occ, f) {
     if (!f.amount) return toast('금액을 입력해 주세요');
     if (!f.title) return toast('내용을 입력해 주세요');
-    const base = { kind: f.kind, category: f.category, owner: f.owner, title: f.title, amount: f.amount, date: f.date, cycle: f.cycle, fixed: f.fixed, level: f.level, memo: f.memo };
+    const base = { kind: f.kind, category: f.category, owner: f.owner, title: f.title, amount: f.amount, date: f.date, cycle: f.cycle, level: f.level, memo: f.memo };
 
     if (!occ) {
       const ent = { id: uid(), ...base, overrides: {}, createdAt: new Date().toISOString() };
@@ -492,7 +492,7 @@
 
     // 반복 항목 수정: 이번 달만 vs 이번 달부터 계속
     const M = occ.date.slice(0, 7);
-    const structural = ['kind', 'owner', 'cycle', 'fixed'].some((k) => e[k] !== base[k]) || catOf(e) !== base.category || base.date !== occ.date;
+    const structural = ['kind', 'owner', 'cycle'].some((k) => e[k] !== base[k]) || catOf(e) !== base.category || base.date !== occ.date;
     let scope = 'forward';
     if (!structural) {
       scope = await choose('어떻게 바꿀까요?', '매번 반복되는 내역이에요.', [
