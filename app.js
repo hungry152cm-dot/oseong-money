@@ -226,9 +226,13 @@
     closeSheet(); lock.show();
   }
 
+  // 저장이 진행되는 동안 도착한 예전 목록이 화면을 덮어쓰지 않도록 버전 번호로 막음
+  let rev = 0, saving = 0;
   async function reload(silent) {
     if (!state.pin) return;
+    const myRev = rev;
     const r = await Store.list(state.pin);
+    if (myRev !== rev || saving) return; // 그 사이에 새로 저장함 → 이 결과는 버림
     if (!r.ok) {
       if (r.error === 'pin' || r.error === 'locked') return doLock();
       if (!silent) toast('불러오지 못했어요. 인터넷 연결을 확인해 주세요');
@@ -239,13 +243,14 @@
   }
 
   async function persist(upserts = [], deletes = []) {
+    rev++; saving++;
     // 화면 먼저 반영
     const map = new Map(state.entries.map((e) => [e.id, e]));
     upserts.forEach((e) => map.set(e.id, e));
     deletes.forEach((id) => map.delete(id));
     state.entries = [...map.values()];
     render();
-    const r = await Store.save(state.pin, upserts, deletes);
+    const r = await Store.save(state.pin, upserts, deletes).finally(() => { saving--; });
     if (!r.ok) { toast('저장하지 못했어요. 다시 시도해 주세요'); await reload(true); return false; }
     return true;
   }
