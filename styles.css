@@ -84,9 +84,9 @@
   /* ---------- 여백 (4px 단위) ----------
      원칙: 가까운 관계일수록 작은 여백. 한 덩어리 안 < 같은 묶음 < 다른 묶음 < 다른 영역 */
   --space-half: 2px;        /* 아주 작은 표시 안쪽 (태그) */
-  --space-1: 4px;           /* 한 덩어리 안: 라벨↔숫자, 이름↔설명 */
-  --space-2: 8px;           /* 라벨↔입력칸, 버튼 묶음 사이, 숫자↔보조 설명 */
-  --space-3: 12px;          /* 한 줄 안 요소 사이(아이콘↔글자), 목록 줄 위아래, 서로 이어지는 조작(월↔탭) */
+  --space-1: 4px;           /* 한 덩어리 안: 라벨↔숫자, 이름↔설명, 한 조작 안 선택지 사이 */
+  --space-2: 8px;           /* 라벨↔입력칸, 숫자↔보조 설명, 따로 동작하는 버튼 사이 */
+  --space-3: 12px;          /* 아이콘↔글자, 목록 줄 위아래, 입력 묶음 안 조작 사이, 월↔탭 */
   --space-4: 16px;          /* 화면 좌우 여백, 설정 메뉴 줄 */
   --space-5: 20px;          /* 카드·시트 안쪽 좌우, 목록 묶음 제목 위 */
   --space-6: 24px;          /* 입력 항목 사이 */
@@ -257,7 +257,7 @@ p { margin: 0; }
 .btn-row .btn { flex: 1; }
 
 /* ===== 바텀시트 ===== */
-/* 위계: 라벨 ↔ 입력 : space-2 / 입력 항목 사이 : space-6 / 마지막 항목 ↔ 저장 : space-8 */
+/* 위계: 선택지 사이 space-1 < 라벨↔입력 space-2 < 묶음 안 조작 사이 space-3 < 항목 사이 space-6 < 마지막 항목↔저장 space-8 */
 .dim { position: fixed; inset: 0; background: var(--dim); z-index: var(--z-dim); animation: fade var(--dur-base); transition: opacity var(--dur-base); }
 .sheet {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-sheet); max-width: var(--layout-max-w); margin: 0 auto;
@@ -281,8 +281,8 @@ p { margin: 0; }
 
 /* 입력 */
 .field { margin-bottom: var(--space-6); }
-/* 한 라벨 아래 여러 입력을 묶을 때: 같은 묶음이라 사이 간격은 space-2 */
-.field-stack { display: grid; gap: var(--space-2); }
+/* 한 라벨 아래 여러 조작을 묶을 때: 조작 사이 space-3 (선택지 사이 space-1보다 멀고, 항목 사이 space-6보다 가깝게) */
+.field-stack { display: grid; gap: var(--space-3); }
 .label { display: block; margin-bottom: var(--space-2); font-size: var(--fs-caption); font-weight: var(--fw-medium); color: var(--text-2); }
 .amount-input { display: flex; align-items: baseline; gap: var(--space-1); border-bottom: var(--border-bold) solid var(--line); padding-bottom: var(--space-2); }
 .amount-input:focus-within { border-color: var(--primary); }
@@ -295,11 +295,11 @@ input[type="date"].text-input { line-height: var(--control-h-m); }
 .hint { margin-top: var(--space-2); font-size: var(--fs-caption); color: var(--text-3); line-height: var(--lh-text); }
 
 /* 선택 버튼 */
-.seg { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.seg { display: flex; gap: var(--space-1); flex-wrap: wrap; }
 .seg button { flex: 1; min-width: var(--control-h-xl); height: var(--control-h-s); border-radius: var(--radius-s); background: var(--bg); font-size: var(--fs-body); font-weight: var(--fw-semibold); color: var(--text-2); }
 .seg button.active { background: var(--primary-weak); color: var(--primary); box-shadow: inset 0 0 0 var(--border-mid) var(--primary); }
 .seg.kind button.active.expense { background: var(--danger-weak); color: var(--danger); box-shadow: inset 0 0 0 var(--border-mid) var(--danger); }
-.cat-pick { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-2); }
+.cat-pick { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-1); }
 .cat-pick button { height: var(--control-h-s); padding: 0 var(--space-1); border-radius: var(--radius-s); background: var(--bg); font-size: var(--fs-caption); font-weight: var(--fw-semibold); color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cat-pick button.active { background: var(--primary-weak); color: var(--primary); box-shadow: inset 0 0 0 var(--border-mid) var(--primary); }
 .level-pick { display: flex; gap: var(--space-1); }

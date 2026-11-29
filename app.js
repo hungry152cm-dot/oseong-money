@@ -423,9 +423,12 @@
         </div>
         <div class="field"><label class="label" for="f-title">내용</label>
           <input id="f-title" class="text-input" placeholder="${f.kind === 'income' ? '예) 월급, 부수입' : '예) 관리비, 장보기, 보험료'}" value="${esc(f.title)}" maxlength="40" /></div>
-        <div class="field"><span class="label">카테고리</span><div class="cat-pick">${Object.entries(CATS[f.kind]).map(([k, [name]]) =>
-          `<button type="button" data-category="${k}" class="${f.category === k ? 'active' : ''}">${name}</button>`).join('')}</div></div>
-        <div class="field"><span class="label">주기</span><div class="seg">${segBtns('cycle', CYCLES, f.cycle)}</div>
+        <div class="field"><span class="label">카테고리 · 주기</span>
+          <div class="field-stack">
+            <div class="cat-pick" role="group" aria-label="카테고리">${Object.entries(CATS[f.kind]).map(([k, [name]]) =>
+              `<button type="button" data-category="${k}" class="${f.category === k ? 'active' : ''}">${name}</button>`).join('')}</div>
+            <div class="seg" role="group" aria-label="주기">${segBtns('cycle', CYCLES, f.cycle)}</div>
+          </div>
           <p class="hint">${f.cycle === 'once' ? '이 날짜에 한 번만 기록돼요' : `위 날짜를 시작으로 ${CYCLES[f.cycle]} 자동으로 들어가요. 다음 달에도 따로 입력할 필요 없어요`}</p></div>
         <div class="field"><span class="label">구분</span><div class="seg">${segBtns('fixed', { false: '일반', true: '고정' }, f.fixed)}</div></div>
         <div class="field"><label class="label" for="f-memo">메모</label>
