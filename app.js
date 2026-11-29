@@ -215,11 +215,17 @@
     else if (ev.key === 'Backspace') lock.press('del');
   });
 
+  // 처음 불러오는 동안: 0.3초 안에 끝나면 아무것도 안 보여주고, 더 걸리면 스켈레톤을 보여줌
+  const SKELETON_DELAY = 300;
   async function unlock(pin) {
     state.pin = pin;
     ls.set('om.pin', pin);
+    state.loading = true; state.skeleton = false;
+    const t = setTimeout(() => { if (state.loading) { state.skeleton = true; render(); } }, SKELETON_DELAY);
     $('#lock').hidden = true; $('#app').hidden = false; $('#add-bar').hidden = false;
+    render();
     await reload();
+    clearTimeout(t);
   }
   function doLock() {
     state.pin = null; state.entries = []; ls.del('om.pin');
@@ -233,6 +239,7 @@
     const myRev = rev;
     const r = await Store.list(state.pin);
     if (myRev !== rev || saving) return; // 그 사이에 새로 저장함 → 이 결과는 버림
+    state.loading = false; state.skeleton = false;
     if (!r.ok) {
       if (r.error === 'pin' || r.error === 'locked') return doLock();
       if (!silent) toast('불러오지 못했어요. 인터넷 연결을 확인해 주세요');
@@ -306,6 +313,15 @@
         ${open ? `<div class="cat-items">${items.map(itemHTML).join('')}</div>` : ''}`;
     };
 
+    const skeletonHTML = () => `
+      <section class="hero" aria-busy="true" aria-label="불러오는 중">
+        ${['소비', '수입'].map(() => `<div class="hero-col"><i class="skel skel-label"></i><i class="skel skel-amount"></i></div>`).join('')}
+      </section>
+      <section class="list skel-list" aria-hidden="true">
+        <i class="skel skel-group"></i>
+        ${[0, 1, 2].map(() => `<div class="cat-row"><i class="skel skel-avatar"></i><div class="item-main"><i class="skel skel-title"></i><i class="skel skel-sub"></i></div><i class="skel skel-amt"></i></div>`).join('')}
+      </section>`;
+
     const tab = (k, label) => `<button class="${state.owner === k ? 'active' : ''}" data-owner="${k}" aria-pressed="${state.owner === k}">${label}</button>`;
 
     $('#app').innerHTML = `
@@ -324,6 +340,7 @@
 
       <nav class="owner-tabs">${tab('all', '전체')}${tab('mom', '엄마')}${tab('dad', '아빠')}</nav>
 
+      ${state.loading ? (state.skeleton ? skeletonHTML() : '') : `
       <section class="hero">
         <div class="hero-col">
           <p class="hero-label">소비</p>
@@ -339,7 +356,7 @@
       ${expGroups.length || incGroups.length ? `<section class="list">
           ${expGroups.length ? `<div class="group-h">소비</div>${expGroups.map(groupHTML).join('')}` : ''}
           ${incGroups.length ? `<div class="group-h">수입</div>${incGroups.map(groupHTML).join('')}` : ''}
-        </section>` : `<p class="empty">이번 달 내역이 없어요.<br/>아래 추가하기 버튼으로 넣어보세요</p>`}
+        </section>` : `<p class="empty">이번 달 내역이 없어요.<br/>아래 추가하기 버튼으로 넣어보세요</p>`}`}
     `;
     state._occs = occs;
   }
@@ -661,7 +678,8 @@
   // ================= 시작 =================
   (async () => {
     const saved = ls.get('om.pin');
-    if (saved && (await Store.check(saved)).ok) return unlock(saved);
+    // 저장된 PIN은 목록을 불러오면서 함께 확인 (틀리면 잠금 화면으로)
+    if (saved) return unlock(saved);
     lock.show();
   })();
 
