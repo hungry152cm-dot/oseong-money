@@ -15,5 +15,9 @@
 - **화면 구조(홈 금액 칸, 목록 줄 모양 등)를 바꾸면 스켈레톤(`skeletonHTML`, `.skel-*`)도 같은 자리·크기로 같이 고친다.**
 - 움직임은 `prefers-reduced-motion`이면 끈다.
 
+## 배포
+- 푸시하기 전에 **항상 `scripts/bump-version.sh` 실행**. 그래야 가족 폰에 열려 있는 앱이 새 버전을 알아채고 바로 바뀜 (GitHub Pages 10분 캐시 우회).
+- 실제 주소: https://hungry152cm-dot.github.io/oseong-money/ (브랜치 `claude/eager-babbage-drjiw4`에서 배포)
+
 ## 기타
 - 처음 PIN은 `0313` (`app.js`의 `DEFAULT_PIN`, `supabase/schema.sql`), 앱 설정에서 변경 가능.

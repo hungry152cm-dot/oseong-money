@@ -2,6 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
+  const APP_VERSION = '20261129152346'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -258,9 +259,25 @@
     render();
   }
 
-  // 새로고침: 가족이 입력한 최신 내용 불러오기 (아이콘이 도는 동안 다시 누르면 무시)
+  // 새 버전이 올라왔으면 앱을 새 버전으로 다시 불러옴 (주소를 바꿔서 휴대폰 캐시를 건너뜀)
+  async function checkUpdate() {
+    try {
+      const res = await fetch(`version.json?t=${Date.now()}`, { cache: 'no-store' });
+      if (!res.ok) return false;
+      const { v } = await res.json();
+      if (v && v !== APP_VERSION && APP_VERSION !== '0') {
+        // 같은 버전으로는 한 번만 시도 (서버 쪽이 아직 덜 바뀌었을 때 무한 새로고침 방지)
+        try { if (sessionStorage.getItem('om.upd') === v) return false; sessionStorage.setItem('om.upd', v); } catch {}
+        location.replace(`${location.pathname}?v=${v}`); return true;
+      }
+    } catch {}
+    return false;
+  }
+
+  // 새로고침: 앱 새 버전 확인 + 가족이 입력한 최신 내용 불러오기 (아이콘이 도는 동안 다시 누르면 무시)
   async function refresh() {
     if (state.refreshing) return;
+    if (await checkUpdate()) return;
     state.refreshing = true; render();
     const started = Date.now();
     await reload();
@@ -704,7 +721,6 @@
     openSheet(`<h2>PIN 변경</h2>
       <div class="field"><label class="label" for="p1">새 PIN 4자리</label><input id="p1" class="text-input" inputmode="numeric" maxlength="4" type="password" autocomplete="off" /></div>
       <div class="field"><label class="label" for="p2">한 번 더</label><input id="p2" class="text-input" inputmode="numeric" maxlength="4" type="password" autocomplete="off" /></div>
-      <p class="hint">바꾸면 가족 모두 새 PIN으로 들어와야 해요.</p>
       <button class="btn" data-act="ok">변경하기</button>`, (el) => {
       el.addEventListener('click', async (ev) => {
         if (!ev.target.closest('[data-act="ok"]')) return;
@@ -733,6 +749,8 @@
   document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 
   // ================= 시작 =================
+  checkUpdate();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
   (async () => {
     const saved = ls.get('om.pin');
     // 저장된 PIN은 목록을 불러오면서 함께 확인 (틀리면 잠금 화면으로)
