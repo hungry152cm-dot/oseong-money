@@ -72,6 +72,15 @@ input, select, textarea { font: inherit; color: inherit; }
 /* ===== 메인 레이아웃 ===== */
 .app { max-width: 480px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 8px) 16px 120px; }
 .topbar { display: flex; align-items: center; justify-content: space-between; height: 52px; }
+.owner-tabs { display: flex; gap: 16px; }
+.owner-tabs button { font-size: 20px; font-weight: 700; color: var(--text-3); height: 40px; }
+.owner-tabs button.active { color: var(--text); }
+.hero { padding: 28px 4px 8px; }
+.hero-month { display: flex; align-items: center; gap: 2px; margin-left: -10px; font-size: 15px; font-weight: 500; color: var(--text-2); }
+.hero-month button { width: 32px; height: 32px; border-radius: 50%; font-size: 18px; color: var(--text-3); }
+.hero-month button:active { background: var(--line); }
+.hero .big-amount { font-size: 34px; margin-top: 6px; }
+.hero-sub { margin: 8px 0 0; font-size: 14px; color: var(--text-3); }
 .month-nav { display: flex; align-items: center; gap: 4px; font-size: 20px; font-weight: 700; }
 .month-nav button { width: 36px; height: 36px; border-radius: 50%; font-size: 18px; color: var(--text-3); }
 .month-nav button:active, .icon-btn:active { background: var(--line); }
@@ -132,12 +141,13 @@ input, select, textarea { font: inherit; color: inherit; }
 .tag.fixed { background: var(--primary-weak); color: var(--primary); }
 .empty { text-align: center; color: var(--text-3); padding: 48px 20px; line-height: 1.6; }
 
-.fab {
-  position: fixed; right: max(16px, calc(50% - 224px)); bottom: calc(env(safe-area-inset-bottom) + 20px);
-  width: 60px; height: 60px; border-radius: 50%; background: var(--primary); color: #fff; font-size: 30px; font-weight: 300;
-  box-shadow: 0 8px 20px rgba(49,130,246,.35);
+.add-bar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
+  padding: 12px 16px calc(env(safe-area-inset-bottom, 0px) + 16px);
+  background: linear-gradient(to bottom, transparent, var(--bg) 24px);
 }
-.fab:active { transform: scale(.95); }
+.add-bar .btn { display: block; max-width: 448px; margin: 0 auto; }
+.add-bar .btn:active { transform: scale(.98); }
 
 /* ===== 바텀시트 ===== */
 .dim { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 10; animation: fade .2s; }

@@ -100,8 +100,7 @@
     pin: null,
     entries: [],
     month: todayStr().slice(0, 7),
-    owner: 'all',   // all | mom | dad | common
-    level: null,    // null | 0..4
+    owner: 'all',   // all | mom | dad
   };
 
   // ================= 반복 내역 펼치기 =================
@@ -140,7 +139,7 @@
   const lock = {
     buf: '', mode: 'enter', first: null, busy: false,
     async show() {
-      $('#app').hidden = true; $('#fab').hidden = true; $('#lock').hidden = false;
+      $('#app').hidden = true; $('#add-bar').hidden = true; $('#lock').hidden = false;
       this.buf = ''; this.first = null;
       this.mode = (await Store.needsSetup()) ? 'setup' : 'enter';
       this.msg(this.mode === 'setup' ? '사용할 PIN 4자리를 정해주세요' : '비밀번호를 입력하세요',
@@ -186,7 +185,7 @@
   async function unlock(pin) {
     state.pin = pin;
     ls.set('om.pin', pin);
-    $('#lock').hidden = true; $('#app').hidden = false; $('#fab').hidden = false;
+    $('#lock').hidden = true; $('#app').hidden = false; $('#add-bar').hidden = false;
     await reload();
   }
   function doLock() {
@@ -223,33 +222,14 @@
     if (!state.pin) return;
     const M = state.month;
     const occs = monthOccs(M);
-    const exp = occs.filter((o) => o.e.kind === 'expense');
-    const inc = occs.filter((o) => o.e.kind === 'income');
     const sum = (arr) => arr.reduce((s, o) => s + Number(o.amount || 0), 0);
-    const totalExp = sum(exp), totalInc = sum(inc), fixedExp = sum(exp.filter((o) => o.e.fixed));
-    const left = totalInc - totalExp;
-    const [y, m] = M.split('-');
+    const [, m] = M.split('-');
 
-    const person = (k) => {
-      const pe = sum(exp.filter((o) => o.e.owner === k));
-      const pi = sum(inc.filter((o) => o.e.owner === k));
-      return `<button class="person ${state.owner === k ? 'active' : ''}" data-owner="${k}" style="--c:${OWNERS[k].color}">
-        <div class="person-name">${OWNERS[k].label}</div>
-        <div class="person-exp">${won(pe)}</div>
-        <div class="person-inc">${pi ? '+' + won(pi) : ''}</div>
-      </button>`;
-    };
-
-    // 필터
-    let list = occs;
-    if (state.owner !== 'all') list = list.filter((o) => o.e.owner === state.owner);
-    const levelBase = list.filter((o) => o.e.kind === 'expense');
-    if (state.level != null) list = list.filter((o) => (o.level || 0) === state.level);
-
-    const levelChips = LEVELS.map((lv, i) => {
-      const s = sum(levelBase.filter((o) => (o.level || 0) === i));
-      return `<button class="chip ${state.level === i ? 'active' : ''}" data-level="${i}"><i class="dot" style="--c:${lv.color}"></i>${lv.short} <b>${s ? won(s) : '0'}</b></button>`;
-    }).join('');
+    // 탭: 전체(공통 포함) / 엄마 / 아빠
+    const list = state.owner === 'all' ? occs.slice() : occs.filter((o) => o.e.owner === state.owner);
+    const exp = list.filter((o) => o.e.kind === 'expense');
+    const totalExp = sum(exp), fixedExp = sum(exp.filter((o) => o.e.fixed));
+    const totalInc = sum(list.filter((o) => o.e.kind === 'income'));
 
     // 날짜별 그룹 (최근 날짜 먼저)
     list.sort((a, b) => b.date.localeCompare(a.date) || (b.e.fixed - a.e.fixed) || (b.level || 0) - (a.level || 0));
@@ -273,41 +253,33 @@
       </button>`;
     };
 
-    const tab = (k, label) => `<button class="${state.owner === k ? 'active' : ''}" data-owner="${k}">${label}</button>`;
+    const tab = (k, label) => `<button class="${state.owner === k ? 'active' : ''}" data-owner="${k}" aria-pressed="${state.owner === k}">${label}</button>`;
+    const subParts = [fixedExp ? `고정 ${won(fixedExp)}` : null, totalInc ? `수입 ${won(totalInc)}` : null].filter(Boolean);
 
     $('#app').innerHTML = `
       <header class="topbar">
-        <div class="month-nav">
-          <button data-act="prev" aria-label="이전 달">‹</button>
-          <span>${Number(y)}년 ${Number(m)}월</span>
-          <button data-act="next" aria-label="다음 달">›</button>
-        </div>
+        <nav class="owner-tabs">${tab('all', '전체')}${tab('mom', '엄마')}${tab('dad', '아빠')}</nav>
         <div style="display:flex;align-items:center">
           ${REMOTE ? '' : '<span class="mode-badge">이 기기 저장</span>'}
           <button class="icon-btn" data-act="menu" aria-label="설정">⋯</button>
         </div>
       </header>
 
-      <section class="card">
-        <p class="card-title">이번 달 남는 돈</p>
-        <p class="big-amount ${left < 0 ? 'neg' : ''}">${left < 0 ? '-' : ''}${won(Math.abs(left))}</p>
-        <div class="sum-rows">
-          <div class="sum-row income"><span>수입</span><strong>${won(totalInc)}</strong></div>
-          <div class="sum-row"><span>지출</span><strong>${won(totalExp)}</strong></div>
-          <div class="sum-row"><span class="sub">└ 고정지출</span><span class="sub">${won(fixedExp)}</span></div>
+      <section class="hero">
+        <div class="hero-month">
+          <button data-act="prev" aria-label="이전 달">‹</button>
+          <span>${Number(m)}월 소비</span>
+          <button data-act="next" aria-label="다음 달">›</button>
         </div>
+        <p class="big-amount">${won(totalExp)}</p>
+        ${subParts.length ? `<p class="hero-sub">${subParts.join(' · ')}</p>` : ''}
       </section>
-
-      <div class="people">${person('mom')}${person('dad')}${person('common')}</div>
-
-      <div class="tabs">${tab('all', '전체')}${tab('mom', '엄마')}${tab('dad', '아빠')}${tab('common', '공통')}</div>
-      <div class="levels">${levelChips}</div>
 
       <section class="list">
         ${groups.length ? groups.map((g) => {
           const [, gm, gd] = g.date.split('-');
           return `<div class="group-h">${Number(gm)}월 ${Number(gd)}일 ${WD[weekday(g.date)]}요일</div>${g.items.map(itemHTML).join('')}`;
-        }).join('') : `<div class="empty">${state.level != null || state.owner !== 'all' ? '조건에 맞는 내역이 없어요' : '아직 내역이 없어요.<br/>오른쪽 아래 ＋ 버튼으로 추가해 보세요'}</div>`}
+        }).join('') : `<div class="empty">이번 달 내역이 없어요.<br/>아래 추가하기 버튼으로 넣어보세요</div>`}
       </section>
     `;
     state._occs = occs;
@@ -318,11 +290,10 @@
     if (t.dataset.act === 'prev') { state.month = addMonth(state.month, -1); return render(); }
     if (t.dataset.act === 'next') { state.month = addMonth(state.month, 1); return render(); }
     if (t.dataset.act === 'menu') return openMenu();
-    if (t.dataset.owner) { state.owner = state.owner === t.dataset.owner && t.classList.contains('person') ? 'all' : t.dataset.owner; return render(); }
-    if (t.dataset.level != null) { const l = Number(t.dataset.level); state.level = state.level === l ? null : l; return render(); }
+    if (t.dataset.owner) { state.owner = t.dataset.owner; return render(); }
     if (t.dataset.key) { const o = state._occs.find((x) => x.key === t.dataset.key); if (o) openForm(o); }
   });
-  $('#fab').addEventListener('click', () => openForm(null));
+  $('#add-btn').addEventListener('click', () => openForm(null));
 
   // ================= 바텀시트 공통 =================
   let sheetResolve = null;
@@ -353,7 +324,7 @@
     const e = occ?.e;
     const f = e
       ? { kind: e.kind, owner: e.owner, title: occ.title, amount: occ.amount, date: occ.date, cycle: e.cycle, fixed: !!e.fixed, level: occ.level || 0, memo: occ.memo || '' }
-      : { kind: 'expense', owner: 'common', title: '', amount: '', date: state.month === todayStr().slice(0, 7) ? todayStr() : `${state.month}-01`, cycle: 'once', fixed: false, level: 0, memo: '' };
+      : { kind: 'expense', owner: state.owner === 'all' ? 'common' : state.owner, title: '', amount: '', date: state.month === todayStr().slice(0, 7) ? todayStr() : `${state.month}-01`, cycle: 'once', fixed: false, level: 0, memo: '' };
 
     const segBtns = (name, opts, cur, extra = '') => Object.entries(opts).map(([k, v]) =>
       `<button type="button" data-${name}="${k}" class="${String(cur) === k ? 'active ' + extra : ''}">${v}</button>`).join('');
