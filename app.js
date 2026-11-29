@@ -18,6 +18,16 @@
     { label: '매우 높음', short: '심각', color: 'var(--lv4)' },
   ];
   const DEFAULT_PIN = '0313';
+  // 카테고리: key → [이름, 아이콘 글자]
+  const CATS = {
+    expense: {
+      food: ['식비', '식비'], house: ['주거·관리비', '주거'], transport: ['교통·차량', '교통'], phone: ['통신', '통신'],
+      insurance: ['보험', '보험'], edu: ['교육·육아', '교육'], health: ['의료·건강', '의료'], living: ['생활·쇼핑', '생활'],
+      event: ['경조사·선물', '경조'], leisure: ['여가·외식', '여가'], etc: ['기타', '기타'],
+    },
+    income: { salary: ['월급', '월급'], side: ['부수입', '부수'], etc: ['기타', '기타'] },
+  };
+  const catOf = (e) => (CATS[e.kind][e.category] ? e.category : 'etc');
   const CYCLES = { once: '한 번', weekly: '매주', monthly: '매월', yearly: '매년' };
 
   // ================= 유틸 =================
@@ -104,6 +114,7 @@
     entries: [],
     month: todayStr().slice(0, 7),
     owner: 'all',   // all | mom | dad
+    open: new Set(), // 홈에서 펼친 카테고리 (kind:category)
   };
 
   // ================= 반복 내역 펼치기 =================
@@ -234,18 +245,21 @@
     const totalExp = sum(exp), fixedExp = sum(exp.filter((o) => o.e.fixed));
     const totalInc = sum(list.filter((o) => o.e.kind === 'income'));
 
-    // 날짜별 그룹 (최근 날짜 먼저)
-    list.sort((a, b) => b.date.localeCompare(a.date) || (b.e.fixed - a.e.fixed) || (b.level || 0) - (a.level || 0));
-    const groups = [];
-    list.forEach((o) => {
-      let g = groups[groups.length - 1];
-      if (!g || g.date !== o.date) groups.push((g = { date: o.date, items: [] }));
-      g.items.push(o);
-    });
+    // 카테고리별 묶음 (금액 큰 순)
+    const groupBy = (kind) => {
+      const map = new Map();
+      list.filter((o) => o.e.kind === kind).forEach((o) => {
+        const c = catOf(o.e);
+        if (!map.has(c)) map.set(c, { kind, cat: c, items: [], total: 0 });
+        const g = map.get(c); g.items.push(o); g.total += Number(o.amount || 0);
+      });
+      return [...map.values()].sort((x, y) => y.total - x.total);
+    };
+    const expGroups = groupBy('expense'), incGroups = groupBy('income');
 
     const itemHTML = (o) => {
       const e = o.e, ow = OWNERS[e.owner] || OWNERS.common;
-      const sub = [ow.label, e.kind === 'income' ? '수입' : null, e.cycle !== 'once' ? CYCLES[e.cycle] : null, o.memo].filter(Boolean).join(' · ');
+      const sub = [`${Number(o.date.slice(8))}일`, ow.label, e.cycle !== 'once' ? CYCLES[e.cycle] : null, o.memo].filter(Boolean).join(' · ');
       return `<button class="item" data-key="${esc(o.key)}">
         <div class="owner-ic" style="--c:${ow.color}">${ow.short}</div>
         <div class="item-main">
@@ -254,6 +268,18 @@
         </div>
         <div class="item-amt ${e.kind === 'income' ? 'income' : ''}">${e.kind === 'income' ? '+' : '-'}${won(o.amount)}</div>
       </button>`;
+    };
+
+    const groupHTML = (g) => {
+      const id = `${g.kind}:${g.cat}`, open = state.open.has(id), [name, short] = CATS[g.kind][g.cat];
+      const items = g.items.slice().sort((x, y) => y.date.localeCompare(x.date) || (y.level || 0) - (x.level || 0));
+      return `<button class="cat-row ${open ? 'open' : ''}" data-cat="${id}" aria-expanded="${open}">
+          <div class="cat-ic">${short}</div>
+          <div class="item-main"><div class="item-title"><span>${name}</span></div><div class="item-sub">${g.items.length}건</div></div>
+          <div class="item-amt ${g.kind === 'income' ? 'income' : ''}">${won(g.total)}</div>
+          <span class="cat-chev">${CHEV_R}</span>
+        </button>
+        ${open ? `<div class="cat-items">${items.map(itemHTML).join('')}</div>` : ''}`;
     };
 
     const tab = (k, label) => `<button class="${state.owner === k ? 'active' : ''}" data-owner="${k}" aria-pressed="${state.owner === k}">${label}</button>`;
@@ -287,10 +313,10 @@
       ${fixedExp ? `<p class="hero-sub">이 중 고정지출 ${won(fixedExp)}</p>` : ''}
 
       <section class="list">
-        ${groups.length ? groups.map((g) => {
-          const [, gm, gd] = g.date.split('-');
-          return `<div class="group-h">${Number(gm)}월 ${Number(gd)}일 ${WD[weekday(g.date)]}요일</div>${g.items.map(itemHTML).join('')}`;
-        }).join('') : `<div class="empty">이번 달 내역이 없어요.<br/>아래 추가하기 버튼으로 넣어보세요</div>`}
+        ${expGroups.length || incGroups.length ? `
+          ${expGroups.length ? `<div class="group-h">소비</div>${expGroups.map(groupHTML).join('')}` : ''}
+          ${incGroups.length ? `<div class="group-h">수입</div>${incGroups.map(groupHTML).join('')}` : ''}
+        ` : `<div class="empty">이번 달 내역이 없어요.<br/>아래 추가하기 버튼으로 넣어보세요</div>`}
       </section>
     `;
     state._occs = occs;
@@ -302,6 +328,7 @@
     if (t.dataset.act === 'next') { state.month = addMonth(state.month, 1); return render(); }
     if (t.dataset.act === 'menu') return openMenu();
     if (t.dataset.owner) { state.owner = t.dataset.owner; return render(); }
+    if (t.dataset.cat) { const id = t.dataset.cat; state.open.has(id) ? state.open.delete(id) : state.open.add(id); return render(); }
     if (t.dataset.key) { const o = state._occs.find((x) => x.key === t.dataset.key); if (o) openForm(o); }
   });
   $('#add-btn').addEventListener('click', () => openForm(null));
@@ -334,8 +361,8 @@
   function openForm(occ) {
     const e = occ?.e;
     const f = e
-      ? { kind: e.kind, owner: e.owner, title: occ.title, amount: occ.amount, date: occ.date, cycle: e.cycle, fixed: !!e.fixed, level: occ.level || 0, memo: occ.memo || '' }
-      : { kind: 'expense', owner: state.owner === 'all' ? 'common' : state.owner, title: '', amount: '', date: state.month === todayStr().slice(0, 7) ? todayStr() : `${state.month}-01`, cycle: 'once', fixed: false, level: 0, memo: '' };
+      ? { kind: e.kind, category: catOf(e), owner: e.owner, title: occ.title, amount: occ.amount, date: occ.date, cycle: e.cycle, fixed: !!e.fixed, level: occ.level || 0, memo: occ.memo || '' }
+      : { kind: 'expense', category: 'food', owner: state.owner === 'all' ? 'common' : state.owner, title: '', amount: '', date: state.month === todayStr().slice(0, 7) ? todayStr() : `${state.month}-01`, cycle: 'once', fixed: false, level: 0, memo: '' };
 
     const segBtns = (name, opts, cur, extra = '') => Object.entries(opts).map(([k, v]) =>
       `<button type="button" data-${name}="${k}" class="${String(cur) === k ? 'active ' + extra : ''}">${v}</button>`).join('');
@@ -352,6 +379,8 @@
         </div>
         <div class="field"><label class="label" for="f-title">내용</label>
           <input id="f-title" class="text-input" placeholder="${f.kind === 'income' ? '예) 월급, 부수입' : '예) 관리비, 장보기, 보험료'}" value="${esc(f.title)}" maxlength="40" /></div>
+        <div class="field"><span class="label">카테고리</span><div class="cat-pick">${Object.entries(CATS[f.kind]).map(([k, [name]]) =>
+          `<button type="button" data-category="${k}" class="${f.category === k ? 'active' : ''}">${name}</button>`).join('')}</div></div>
         <div class="field"><span class="label">누구 ${f.kind === 'income' ? '수입' : '지출'}인가요?</span><div class="seg">${segBtns('owner', ownerOpts, f.owner)}</div></div>
         <div class="field"><span class="label">주기</span><div class="seg">${segBtns('cycle', CYCLES, f.cycle)}</div>
           <p class="hint">${f.cycle === 'once' ? '이 날짜에 한 번만 기록돼요' : `${CYCLES[f.cycle]} 자동으로 들어가요. 다음 달에도 따로 입력할 필요 없어요`}</p></div>
@@ -388,8 +417,9 @@
       el.addEventListener('click', async (ev) => {
         const b = ev.target.closest('button'); if (!b) return;
         const d = b.dataset;
-        if (d.kind) { f.kind = d.kind; if (d.kind === 'income' && f.owner === 'common') f.owner = 'mom'; return redraw(); }
+        if (d.kind) { f.kind = d.kind; if (!CATS[f.kind][f.category]) f.category = f.kind === 'income' ? 'salary' : 'food'; if (d.kind === 'income' && f.owner === 'common') f.owner = 'mom'; return redraw(); }
         if (d.owner) { f.owner = d.owner; return redraw(); }
+        if (d.category) { f.category = d.category; return redraw(); }
         if (d.cycle) { f.cycle = d.cycle; if (d.cycle !== 'once' && f.kind === 'expense' && !e) f.fixed = true; if (d.cycle === 'once' && !e) f.fixed = false; return redraw(); }
         if (d.fixed) { f.fixed = d.fixed === 'true'; return redraw(); }
         if (d.level) { f.level = Number(d.level); return redraw(); }
@@ -402,7 +432,7 @@
   async function saveForm(occ, f) {
     if (!f.amount) return toast('금액을 입력해 주세요');
     if (!f.title) return toast('내용을 입력해 주세요');
-    const base = { kind: f.kind, owner: f.owner, title: f.title, amount: f.amount, date: f.date, cycle: f.cycle, fixed: f.fixed, level: f.level, memo: f.memo };
+    const base = { kind: f.kind, category: f.category, owner: f.owner, title: f.title, amount: f.amount, date: f.date, cycle: f.cycle, fixed: f.fixed, level: f.level, memo: f.memo };
 
     if (!occ) {
       const ent = { id: uid(), ...base, overrides: {}, createdAt: new Date().toISOString() };
@@ -421,7 +451,7 @@
 
     // 반복 항목 수정: 이번 달만 vs 이번 달부터 계속
     const M = occ.date.slice(0, 7);
-    const structural = ['kind', 'owner', 'cycle', 'fixed'].some((k) => e[k] !== base[k]) || base.date !== occ.date;
+    const structural = ['kind', 'owner', 'cycle', 'fixed'].some((k) => e[k] !== base[k]) || catOf(e) !== base.category || base.date !== occ.date;
     let scope = 'forward';
     if (!structural) {
       scope = await choose('어떻게 바꿀까요?', '매번 반복되는 내역이에요.', [
