@@ -653,6 +653,11 @@
     clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
   }
 
+  // ================= 확대·축소 막기 =================
+  // 아이폰 사파리는 viewport 설정을 무시할 때가 있어서, 두 손가락 제스처를 직접 막음
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach((t) => document.addEventListener(t, (e) => e.preventDefault(), { passive: false }));
+  document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+
   // ================= 시작 =================
   (async () => {
     const saved = ls.get('om.pin');

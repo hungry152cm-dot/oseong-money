@@ -139,6 +139,8 @@
 
 /* ===== 기본 ===== */
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+/* 앱처럼: 두 번 탭 확대 막기 (두 손가락 확대는 app.js에서 막음) */
+html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
 html, body { margin: 0; }
 body {
   background: var(--bg);
