@@ -143,7 +143,7 @@
       $('#app').hidden = true; $('#fab').hidden = true; $('#lock').hidden = false;
       this.buf = ''; this.first = null;
       this.mode = (await Store.needsSetup()) ? 'setup' : 'enter';
-      this.msg(this.mode === 'setup' ? '사용할 PIN 4자리를 정해주세요' : 'PIN 4자리를 입력해 주세요',
+      this.msg(this.mode === 'setup' ? '사용할 PIN 4자리를 정해주세요' : '비밀번호를 입력하세요',
         this.mode === 'setup' ? '이 기기에만 저장되는 테스트 모드예요' : '');
       this.draw();
     },
@@ -151,7 +151,7 @@
       $('#lock-title').textContent = title;
       const s = $('#lock-sub'); s.textContent = sub || ''; s.classList.toggle('err', !!err);
     },
-    draw() { [...$('#pin-dots').children].forEach((d, i) => d.classList.toggle('on', i < this.buf.length)); },
+    draw() { [...$('#pin-dots').children].forEach((d, i) => { d.classList.toggle('on', i < this.buf.length); d.classList.toggle('cur', i === this.buf.length); }); },
     shake() { const d = $('#pin-dots'); d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake'); },
     async press(k) {
       if (this.busy) return;
@@ -171,7 +171,7 @@
         const r = await Store.check(pin);
         if (r.ok) return unlock(pin);
         this.buf = ''; this.shake(); this.draw();
-        this.msg('PIN 4자리를 입력해 주세요',
+        this.msg('비밀번호를 입력하세요',
           r.error === 'locked' ? '여러 번 틀려서 5분간 잠겼어요' : r.error === 'network' ? '서버에 연결하지 못했어요' : 'PIN이 맞지 않아요', true);
       } finally { this.busy = false; }
     },
