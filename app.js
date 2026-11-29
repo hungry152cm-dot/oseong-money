@@ -475,14 +475,12 @@
     openSheet(`<h2>설정</h2>
       <button class="menu-item" data-m="pin">PIN 변경 <small>›</small></button>
       <button class="menu-item" data-m="export">백업 파일 받기 <small>JSON</small></button>
-      <button class="menu-item" data-m="refresh">새로고침 <small>${REMOTE ? '가족이 입력한 내용 불러오기' : ''}</small></button>
       <button class="menu-item" data-m="lock">잠그기 <small>PIN 다시 입력</small></button>
       <p class="hint">${REMOTE ? '온라인 저장 중 · 가족 모두 같은 내용을 봐요' : '지금은 이 기기에만 저장되는 테스트 모드예요. README의 Supabase 설정을 하면 가족과 공유돼요.'}</p>`,
     (el) => el.addEventListener('click', async (ev) => {
       const b = ev.target.closest('[data-m]'); if (!b) return;
       const m = b.dataset.m;
       if (m === 'lock') return doLock();
-      if (m === 'refresh') { closeSheet(); await reload(); return toast('최신 내용을 불러왔어요'); }
       if (m === 'export') {
         const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), entries: state.entries }, null, 2)], { type: 'application/json' });
         const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `oseong-money-${todayStr()}.json`; a.click();
