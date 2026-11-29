@@ -1,5 +1,14 @@
 # 오성머니 작업 규칙
 
+## 새 세션에서 이어서 작업할 때 (먼저 읽기)
+- 가족(엄마·아빠)이 같이 쓰는 모바일 가계부 웹앱. 사용자는 비개발자 → **한국어로, 쉬운 말로, 한 단계씩**. 할 수 있는 건 묻지 말고 직접 하고, 화면 캡처로 안내.
+- 실제 주소: https://hungry152cm-dot.github.io/oseong-money/ (PIN 처음 `0313`)
+- 작업 브랜치: `claude/eager-babbage-drjiw4` (여기서 바로 GitHub Pages 배포. 저장소는 public)
+- DB: Supabase 프로젝트 `ndqmpguitahiklnxjnaf` (서울). 테이블 직접 접근 막힘, `ledger_*` RPC 함수로만 읽기/쓰기 (`supabase/schema.sql`). publishable 키는 `config.js`.
+- 클라우드 환경 `oseong-money`에 `ndqmpguitahiklnxjnaf.supabase.co`, `hungry152cm-dot.github.io` 접속 허용돼 있음. 테스트로 실제 DB에 쓰면 반드시 지울 것 (가능하면 Playwright `route`로 가짜 서버).
+- 구조: `index.html` + `styles.css`(토큰·컴포넌트) + `app.js`(전부) + `config.js`. 빌드 없음.
+- 데이터: 내역 1개 = `{id, kind(expense|saving|income), category, owner(mom|dad|common), title, amount, date, cycle(once|weekly|monthly|yearly), monthDay, level, memo, overrides{YYYY-MM:{amount,title,level,memo,skip}}, endMonth}`. 반복은 한 번만 저장하고 달마다 계산(`occurrences`). 저장 번호(level 등)는 바꾸지 말 것.
+
 ## 디자인
 - **요청은 웬만하면 디자인 시스템으로 반영한다.** 비슷한 값·컴포넌트가 이미 있으면 그걸 먼저 제안해서 쓰고, 없을 때만 토큰·컴포넌트를 추가한 뒤 `DESIGN.md`를 고친다.
 - 디자인 시스템: **토스풍**. 토큰은 `styles.css` 맨 위 `:root`, 쓰임새 설명은 `DESIGN.md`.
