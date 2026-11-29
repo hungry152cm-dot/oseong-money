@@ -260,15 +260,16 @@
     $('#app').innerHTML = `
       <header class="topbar">
         <div class="topbar-side">${REMOTE ? '' : '<span class="mode-badge">이 기기 저장</span>'}</div>
-        <div class="month-nav">
-          <button data-act="prev" aria-label="이전 달">‹</button>
-          <span>${Number(m)}월</span>
-          <button data-act="next" aria-label="다음 달">›</button>
-        </div>
         <div class="topbar-side end">
           <button class="icon-btn" data-act="menu" aria-label="설정" title="설정">${GEAR}</button>
         </div>
       </header>
+
+      <div class="month-nav">
+        <button data-act="prev" aria-label="이전 달">‹</button>
+        <span>${Number(m)}월</span>
+        <button data-act="next" aria-label="다음 달">›</button>
+      </div>
 
       <nav class="owner-tabs">${tab('all', '전체')}${tab('mom', '엄마')}${tab('dad', '아빠')}</nav>
 

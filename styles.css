@@ -74,7 +74,7 @@ input, select, textarea { font: inherit; color: inherit; }
 
 /* ===== 메인 레이아웃 ===== */
 .app { max-width: 480px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 8px) 16px 150px; }
-.topbar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 52px; }
+.topbar { display: flex; align-items: center; justify-content: space-between; height: 52px; }
 .topbar-side { display: flex; align-items: center; }
 .topbar-side.end { justify-content: flex-end; }
 .owner-tabs { display: flex; max-width: 280px; margin: 16px auto 0; background: var(--line); border-radius: var(--radius-s); padding: 3px; }
@@ -86,7 +86,7 @@ input, select, textarea { font: inherit; color: inherit; }
 .hero-month button:active { background: var(--line); }
 .hero .big-amount { font-size: 34px; }
 .hero-sub { margin: 8px 0 0; font-size: 14px; color: var(--text-3); }
-.month-nav { display: flex; align-items: center; gap: 4px; font-size: 20px; font-weight: 700; }
+.month-nav { display: flex; align-items: center; justify-content: center; margin-top: 12px; gap: 4px; font-size: 20px; font-weight: 700; }
 .month-nav button { width: 36px; height: 36px; border-radius: 50%; font-size: 18px; color: var(--text-3); }
 .month-nav button:active, .icon-btn:active { background: var(--line); }
 .icon-btn { width: 40px; height: 40px; border-radius: 50%; font-size: 20px; color: var(--text-2); display: grid; place-items: center; }
