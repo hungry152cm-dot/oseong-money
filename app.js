@@ -30,6 +30,7 @@
   const addMonth = (ym, n) => { const [y, m] = ym.split('-').map(Number); const d = new Date(y, m - 1 + n, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
   const weekday = (ds) => { const [y, m, d] = ds.split('-').map(Number); return new Date(y, m - 1, d).getDay(); };
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const GEAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>';
   const WD = ['일', '월', '화', '수', '목', '금', '토'];
 
   async function sha256(s) {
@@ -258,10 +259,10 @@
 
     $('#app').innerHTML = `
       <header class="topbar">
+        <div class="topbar-side">${REMOTE ? '' : '<span class="mode-badge">이 기기 저장</span>'}</div>
         <nav class="owner-tabs">${tab('all', '전체')}${tab('mom', '엄마')}${tab('dad', '아빠')}</nav>
-        <div style="display:flex;align-items:center">
-          ${REMOTE ? '' : '<span class="mode-badge">이 기기 저장</span>'}
-          <button class="icon-btn" data-act="menu" aria-label="설정">⋯</button>
+        <div class="topbar-side end">
+          <button class="icon-btn" data-act="menu" aria-label="설정" title="설정">${GEAR}</button>
         </div>
       </header>
 
