@@ -47,9 +47,9 @@ input, select, textarea { font: inherit; color: inherit; }
 /* ===== 잠금 화면 ===== */
 .lock {
   min-height: 100dvh; display: flex; flex-direction: column; justify-content: space-between;
-  background: var(--surface); padding: env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 16px);
-  max-width: 480px; margin: 0 auto;
+  background: var(--primary-weak); padding: env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 16px);
 }
+.lock > * { width: 100%; max-width: 480px; margin-inline: auto; }
 .lock-top { padding: 72px 24px 0; text-align: center; }
 .lock-logo {
   width: 56px; height: 56px; border-radius: 18px; margin: 0 auto 20px;
@@ -60,13 +60,13 @@ input, select, textarea { font: inherit; color: inherit; }
 .lock-sub { color: var(--text-3); margin: 0; min-height: 1.4em; }
 .lock-sub.err { color: var(--danger); }
 .pin-dots { display: flex; gap: 16px; justify-content: center; margin-top: 36px; }
-.pin-dots i { width: 14px; height: 14px; border-radius: 50%; background: var(--line); transition: background .15s, transform .15s; }
+.pin-dots i { width: 14px; height: 14px; border-radius: 50%; background: var(--surface); transition: background .15s, transform .15s; }
 .pin-dots i.on { background: var(--primary); transform: scale(1.1); }
 .pin-dots.shake { animation: shake .35s; }
 @keyframes shake { 20%,60% { transform: translateX(-8px); } 40%,80% { transform: translateX(8px); } }
 .keypad { display: grid; grid-template-columns: repeat(3, 1fr); padding: 0 24px; }
 .keypad button { height: 68px; font-size: 26px; font-weight: 600; border-radius: var(--radius-m); }
-.keypad button:active { background: var(--bg); }
+.keypad button:active { background: var(--surface); }
 
 /* ===== 메인 레이아웃 ===== */
 .app { max-width: 480px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 8px) 16px 120px; }
