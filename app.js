@@ -10,13 +10,18 @@
     dad: { label: '아빠', short: '아빠', color: 'var(--dad)' },
     common: { label: '공통', short: '공통', color: 'var(--common)' },
   };
-  const LEVELS = [
-    { label: '표시 없음', short: '없음', color: 'var(--lv0)' },
-    { label: '낮음', short: '낮음', color: 'var(--lv1)' },
-    { label: '보통', short: '보통', color: 'var(--lv2)' },
-    { label: '높음', short: '높음', color: 'var(--lv3)' },
-    { label: '매우 높음', short: '심각', color: 'var(--lv4)' },
-  ];
+  // 중요도 색. 번호는 저장되는 값이라 바꾸지 말 것 (3번 '높음/주황'은 없앰 → 심각으로 표시)
+  const LEVELS = {
+    4: { short: '심각', color: 'var(--lv4)' },
+    2: { short: '보통', color: 'var(--lv2)' },
+    1: { short: '낮음', color: 'var(--lv1)' },
+    5: { short: '보라', color: 'var(--lv5)' },
+    6: { short: '파랑', color: 'var(--lv6)' },
+    7: { short: '검정', color: 'var(--lv7)' },
+    0: { short: '없음', color: 'var(--lv0)' },
+  };
+  const LEVEL_ORDER = [4, 2, 1, 5, 6, 7, 0]; // 화면에 보이는 순서
+  const lvOf = (l) => { const n = Number(l) || 0; return n === 3 ? 4 : LEVELS[n] ? n : 0; };
   const DEFAULT_PIN = '0313';
   // 카테고리: key → [이름, 아이콘 글자]
   const CATS = {
@@ -263,7 +268,7 @@
       return `<button class="item" data-key="${esc(o.key)}">
         <div class="owner-ic" style="--c:${ow.color}">${ow.short}</div>
         <div class="item-main">
-          <div class="item-title"><i class="dot" style="--c:${LEVELS[o.level || 0].color}"></i><span>${esc(o.title || '(이름 없음)')}</span>${e.fixed ? '<em class="tag fixed">고정</em>' : ''}${o.overridden ? '<em class="tag">이번 달 수정</em>' : ''}</div>
+          <div class="item-title"><i class="dot" style="--c:${LEVELS[lvOf(o.level)].color}"></i><span>${esc(o.title || '(이름 없음)')}</span>${e.fixed ? '<em class="tag fixed">고정</em>' : ''}${o.overridden ? '<em class="tag">이번 달 수정</em>' : ''}</div>
           <div class="item-sub">${esc(sub)}</div>
         </div>
         <div class="item-amt ${e.kind === 'income' ? 'income' : ''}">${e.kind === 'income' ? '+' : '-'}${won(o.amount)}</div>
@@ -272,7 +277,7 @@
 
     const groupHTML = (g) => {
       const id = `${g.kind}:${g.cat}`, open = state.open.has(id), [name, short] = CATS[g.kind][g.cat];
-      const items = g.items.slice().sort((x, y) => y.date.localeCompare(x.date) || (y.level || 0) - (x.level || 0));
+      const items = g.items.slice().sort((x, y) => y.date.localeCompare(x.date) || LEVEL_ORDER.indexOf(lvOf(x.level)) - LEVEL_ORDER.indexOf(lvOf(y.level)));
       return `<button class="cat-row ${open ? 'open' : ''}" data-cat="${id}" aria-expanded="${open}">
           <div class="cat-ic">${short}</div>
           <div class="item-main"><div class="item-title"><span>${name}</span></div><div class="item-sub">${g.items.length}건</div></div>
@@ -372,7 +377,12 @@
       if (f.kind === 'income' && f.owner === 'common') f.owner = 'mom';
       return `
         <h2>${e ? '내역 수정' : '내역 추가'}</h2>
-        <div class="field"><div class="seg kind">${segBtns('kind', { expense: '지출', income: '수입' }, f.kind, f.kind)}</div></div>
+        <div class="field"><label class="label" for="f-date">${f.cycle === 'once' ? '날짜' : '시작일 (이 날짜 기준으로 반복)'}</label>
+          <input id="f-date" type="date" class="text-input" value="${f.date}" /></div>
+        <div class="field"><span class="label">누구</span><div class="seg">${segBtns('owner', ownerOpts, f.owner)}</div></div>
+        <div class="field"><span class="label">지출 / 수입</span><div class="seg kind">${segBtns('kind', { expense: '지출', income: '수입' }, f.kind, f.kind)}</div></div>
+        <div class="field"><span class="label">중요도</span><div class="level-pick">${LEVEL_ORDER.map((i) =>
+          `<button type="button" data-level="${i}" class="${lvOf(f.level) === i ? 'active' : ''}"><i class="dot" style="--c:${LEVELS[i].color}"></i>${LEVELS[i].short}</button>`).join('')}</div></div>
         <div class="field">
           <label class="label" for="f-amount">금액</label>
           <div class="amount-input"><input id="f-amount" inputmode="numeric" autocomplete="off" placeholder="0" value="${f.amount ? Number(f.amount).toLocaleString('ko-KR') : ''}" /><span>원</span></div>
@@ -381,14 +391,9 @@
           <input id="f-title" class="text-input" placeholder="${f.kind === 'income' ? '예) 월급, 부수입' : '예) 관리비, 장보기, 보험료'}" value="${esc(f.title)}" maxlength="40" /></div>
         <div class="field"><span class="label">카테고리</span><div class="cat-pick">${Object.entries(CATS[f.kind]).map(([k, [name]]) =>
           `<button type="button" data-category="${k}" class="${f.category === k ? 'active' : ''}">${name}</button>`).join('')}</div></div>
-        <div class="field"><span class="label">누구 ${f.kind === 'income' ? '수입' : '지출'}인가요?</span><div class="seg">${segBtns('owner', ownerOpts, f.owner)}</div></div>
         <div class="field"><span class="label">주기</span><div class="seg">${segBtns('cycle', CYCLES, f.cycle)}</div>
           <p class="hint">${f.cycle === 'once' ? '이 날짜에 한 번만 기록돼요' : `${CYCLES[f.cycle]} 자동으로 들어가요. 다음 달에도 따로 입력할 필요 없어요`}</p></div>
         <div class="field"><span class="label">구분</span><div class="seg">${segBtns('fixed', { false: '일반', true: '고정' }, f.fixed)}</div></div>
-        <div class="field"><span class="label">중요도</span><div class="level-pick">${LEVELS.map((lv, i) =>
-          `<button type="button" data-level="${i}" class="${f.level === i ? 'active' : ''}"><i class="dot" style="--c:${lv.color}"></i>${lv.short}</button>`).join('')}</div></div>
-        <div class="field"><label class="label" for="f-date">${f.cycle === 'once' ? '날짜' : '시작일 (이 날짜 기준으로 반복)'}</label>
-          <input id="f-date" type="date" class="text-input" value="${f.date}" /></div>
         <div class="field"><label class="label" for="f-memo">메모</label>
           <input id="f-memo" class="text-input" placeholder="선택" value="${esc(f.memo)}" maxlength="60" /></div>
         <button class="btn" data-act="save">${e ? '저장' : '추가하기'}</button>
@@ -412,7 +417,6 @@
         });
       };
       bindAmount();
-      if (!e) setTimeout(() => $('#f-amount', el)?.focus(), 250);
 
       el.addEventListener('click', async (ev) => {
         const b = ev.target.closest('button'); if (!b) return;
@@ -422,7 +426,7 @@
         if (d.category) { f.category = d.category; return redraw(); }
         if (d.cycle) { f.cycle = d.cycle; if (d.cycle !== 'once' && f.kind === 'expense' && !e) f.fixed = true; if (d.cycle === 'once' && !e) f.fixed = false; return redraw(); }
         if (d.fixed) { f.fixed = d.fixed === 'true'; return redraw(); }
-        if (d.level) { f.level = Number(d.level); return redraw(); }
+        if (d.level) { f.level = lvOf(d.level); return redraw(); }
         if (d.act === 'save') { sync(); return saveForm(occ, f); }
         if (d.act === 'delete') return deleteOcc(occ);
       });

@@ -33,12 +33,15 @@
   --dad: #3182f6;
   --common: #00b386;
 
-  /* ---------- 색: 중요도 5단계 ---------- */
-  --lv0: #d1d6db;           /* 없음 */
-  --lv1: #00c471;           /* 낮음 */
-  --lv2: #ffc342;           /* 보통 */
-  --lv3: #ff8a3d;           /* 높음 */
-  --lv4: #f04452;           /* 심각 */
+  /* ---------- 색: 중요도 7가지 ---------- */
+  /* (화면 순서: 심각 · 보통 · 낮음 · 보라 · 파랑 · 검정 · 없음, lv3 주황은 없앰) */
+  --lv4: #f04452;           /* 심각 (빨강) */
+  --lv2: #ffc342;           /* 보통 (노랑) */
+  --lv1: #00c471;           /* 낮음 (초록) */
+  --lv5: #8b5cf6;           /* 보라 */
+  --lv6: var(--primary);    /* 파랑 */
+  --lv7: var(--text);       /* 검정 */
+  --lv0: #d1d6db;           /* 없음 (회색) */
 
   /* ---------- 색: 겹침 ---------- */
   --dim: rgba(0, 0, 0, 0.4);          /* 시트 뒤 어두운 막 */
@@ -232,7 +235,7 @@ input[type="date"].text-input { line-height: var(--control-h-m); }
 .cat-pick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .cat-pick button { height: var(--control-h-s); padding: 0 4px; border-radius: var(--radius-s); background: var(--bg); font-size: var(--fs-caption); font-weight: var(--fw-semibold); color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cat-pick button.active { background: var(--primary-weak); color: var(--primary); box-shadow: inset 0 0 0 1.5px var(--primary); }
-.level-pick { display: flex; gap: 6px; }
+.level-pick { display: flex; gap: 4px; }
 .level-pick button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 0; border-radius: var(--radius-s); background: var(--bg); font-size: var(--fs-caption); color: var(--text-2); }
 .level-pick button .dot { width: 16px; height: 16px; }
 .level-pick button.active { background: var(--surface); color: var(--text); font-weight: var(--fw-semibold); box-shadow: inset 0 0 0 1.5px var(--text); }
