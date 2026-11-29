@@ -10,17 +10,17 @@
     dad: { label: '아빠', short: '아빠', color: 'var(--dad)' },
     common: { label: '공통', short: '공통', color: 'var(--common)' },
   };
-  // 중요도 색. 번호는 저장되는 값이라 바꾸지 말 것 (3번 '높음/주황'은 없앰 → 심각으로 표시)
+  // 중요도 색. 번호는 저장되는 값이라 바꾸지 말 것 (3번 주황은 없앰 → 중요로 표시)
   const LEVELS = {
-    4: { short: '심각', color: 'var(--lv4)' },
-    2: { short: '보통', color: 'var(--lv2)' },
-    1: { short: '낮음', color: 'var(--lv1)' },
-    5: { short: '보라', color: 'var(--lv5)' },
-    6: { short: '파랑', color: 'var(--lv6)' },
-    7: { short: '검정', color: 'var(--lv7)' },
-    0: { short: '없음', color: 'var(--lv0)' },
+    7: { short: '고정', color: 'var(--lv7)' }, // 검정
+    6: { short: '선물', color: 'var(--lv6)' }, // 파랑
+    4: { short: '중요', color: 'var(--lv4)' }, // 빨강
+    2: { short: '보통', color: 'var(--lv2)' }, // 노랑
+    1: { short: '생활', color: 'var(--lv1)' }, // 초록
+    5: { short: '사치', color: 'var(--lv5)' }, // 보라
+    0: { short: '없음', color: 'var(--lv0)' }, // 회색
   };
-  const LEVEL_ORDER = [4, 2, 1, 5, 6, 7, 0]; // 화면에 보이는 순서
+  const LEVEL_ORDER = [7, 6, 4, 2, 1, 5, 0]; // 화면에 보이는 순서
   const lvOf = (l) => { const n = Number(l) || 0; return n === 3 ? 4 : LEVELS[n] ? n : 0; };
   const DEFAULT_PIN = '0313';
   // 카테고리: key → [이름, 아이콘 글자]
