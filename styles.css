@@ -9,6 +9,7 @@
   --text-3: #8b95a1;
   --primary: #3182f6;
   --primary-weak: #e8f3ff;
+  --primary-weak-2: #c9e2ff; /* primary-weak 보다 한 톤 진한 파랑 (눌림/호버) */
   --income: #3182f6;
   --expense: #191f28;
   --danger: #f04452;
@@ -54,20 +55,19 @@ input, select, textarea { font: inherit; color: inherit; }
 .lock h1 { font-size: 22px; font-weight: 700; margin: 0 0 8px; }
 .lock-sub { color: var(--text-3); margin: 0; min-height: 1.4em; }
 .lock-sub.err { color: var(--danger); }
-.pin-dots { display: flex; gap: 10px; justify-content: center; margin-top: 32px; }
-.pin-dots i {
-  width: 56px; height: 64px; border-radius: var(--radius-s); background: var(--surface);
-  border: 2px solid var(--line); display: grid; place-items: center; transition: border-color .15s;
+.pin-dots {
+  display: flex; gap: 20px; justify-content: center; align-items: center;
+  width: 220px; height: 64px; margin: 32px auto 0;
+  background: var(--surface); border: 2px solid var(--primary); border-radius: var(--radius-m);
 }
-.pin-dots i::after { content: ""; width: 14px; height: 14px; border-radius: 50%; background: var(--text); transform: scale(0); transition: transform .15s; }
-.pin-dots i.on { border-color: var(--text); }
-.pin-dots i.on::after { transform: scale(1); }
-.pin-dots i.cur { border-color: var(--primary); }
+.pin-dots i { width: 14px; height: 14px; border-radius: 50%; background: var(--line); transition: background .15s, transform .15s; }
+.pin-dots i.on { background: var(--text); transform: scale(1.1); }
 .pin-dots.shake { animation: shake .35s; }
 @keyframes shake { 20%,60% { transform: translateX(-8px); } 40%,80% { transform: translateX(8px); } }
 .keypad { display: grid; grid-template-columns: repeat(3, 1fr); padding: 0 24px; }
 .keypad button { height: 68px; font-size: 26px; font-weight: 600; border-radius: var(--radius-m); }
-.keypad button:active { background: var(--surface); }
+@media (hover: hover) { .keypad button:hover { background: var(--primary-weak-2); } }
+.keypad button:active { background: var(--primary-weak-2); }
 
 /* ===== 메인 레이아웃 ===== */
 .app { max-width: 480px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 8px) 16px 120px; }

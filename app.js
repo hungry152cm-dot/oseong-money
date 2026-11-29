@@ -151,7 +151,7 @@
       $('#lock-title').textContent = title;
       const s = $('#lock-sub'); s.textContent = sub || ''; s.classList.toggle('err', !!err);
     },
-    draw() { [...$('#pin-dots').children].forEach((d, i) => { d.classList.toggle('on', i < this.buf.length); d.classList.toggle('cur', i === this.buf.length); }); },
+    draw() { [...$('#pin-dots').children].forEach((d, i) => { d.classList.toggle('on', i < this.buf.length); }); },
     shake() { const d = $('#pin-dots'); d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake'); },
     async press(k) {
       if (this.busy) return;
