@@ -46,4 +46,4 @@
 | `config.js` | Supabase 연결 정보 |
 | `supabase/schema.sql` | DB 테이블과 PIN 확인 함수 |
 
-로컬에서 보기: `python3 -m http.server` 후 http://localhost:8000
+로컬에서 보기: `python3 -m http.server` 후 http://localhost:8000 (배포 전 `scripts/bump-version.sh`)
