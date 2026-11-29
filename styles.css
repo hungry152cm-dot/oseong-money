@@ -46,13 +46,6 @@
   --lv0: #d1d6db;           /* 없음 (회색) */
 
   /* ---------- 그라데이션 ---------- */
-  /* 잠금 화면 오로라: 파랑·보라·민트·분홍 빛이 흐릿하게 번지며 천천히 움직임 (색은 모두 기존 토큰) */
-  --grad-lock:
-    radial-gradient(38% 30% at 22% 18%, color-mix(in srgb, var(--primary) 55%, transparent), transparent 70%),
-    radial-gradient(34% 28% at 82% 14%, color-mix(in srgb, var(--lv5) 45%, transparent), transparent 70%),
-    radial-gradient(42% 32% at 72% 48%, color-mix(in srgb, var(--saving) 28%, transparent), transparent 70%),
-    radial-gradient(36% 28% at 20% 52%, color-mix(in srgb, var(--mom) 26%, transparent), transparent 70%);
-  --glass: color-mix(in srgb, var(--surface) 72%, transparent); /* 오로라 위 반투명 흰 판 */
 
   /* ---------- 색: 겹침 ---------- */
   --dim: rgba(0, 0, 0, 0.4);          /* 시트 뒤 어두운 막 */
@@ -136,7 +129,6 @@
   --dur-slow: .25s;         /* 바텀시트 올라옴 */
   --dur-shake: .35s;        /* PIN 틀림 흔들림 */
   --dur-pulse: 1.2s;        /* 스켈레톤 깜빡임 한 번 */
-  --dur-aurora: 14s;        /* 잠금 화면 오로라 한 번 흔들림 */
   --dur-spin: .8s;          /* 새로고침 아이콘 한 바퀴 */
   --dur-count: .5s;         /* 홈 금액 숫자 굴러가기 (app.js COUNT_MS와 같게) */
   --ease-out: cubic-bezier(.2, .8, .2, 1);
@@ -177,18 +169,7 @@ p { margin: 0; }
 /* ===== 잠금 화면 ===== */
 .lock {
   min-height: 100dvh; display: flex; flex-direction: column; justify-content: space-between;
-  position: relative; isolation: isolate; overflow: hidden;
-  background: var(--surface); padding: env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + var(--space-4));
-}
-.lock::before {
-  content: ""; position: absolute; inset: -20%; z-index: -1; pointer-events: none;
-  background: var(--grad-lock); filter: blur(var(--space-8));
-  animation: aurora var(--dur-aurora) ease-in-out infinite alternate;
-}
-@keyframes aurora {
-  0% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
-  50% { transform: translate3d(4%, -3%, 0) rotate(10deg) scale(1.06); }
-  100% { transform: translate3d(-4%, 3%, 0) rotate(-8deg) scale(1); }
+  background: var(--primary-weak); padding: env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + var(--space-4));
 }
 .lock > * { width: 100%; max-width: var(--layout-max-w); margin-inline: auto; }
 .lock-top { padding: calc(var(--space-16) + var(--space-12)) var(--space-6) 0; text-align: center; }
@@ -198,7 +179,7 @@ p { margin: 0; }
 .pin-dots {
   display: flex; gap: var(--space-5); justify-content: center; align-items: center;
   width: var(--size-pin-w); height: var(--control-h-xl); margin: var(--space-8) auto 0;
-  background: var(--glass); -webkit-backdrop-filter: blur(var(--space-4)); backdrop-filter: blur(var(--space-4));
+  background: var(--surface);
   border: var(--border-bold) solid var(--primary); border-radius: var(--radius-m);
 }
 .pin-dots i { width: var(--size-dot-m); height: var(--size-dot-m); border-radius: var(--radius-full); background: var(--line); transition: background var(--dur-fast), transform var(--dur-fast); }
@@ -289,7 +270,7 @@ p { margin: 0; }
 .skel-sub { width: 20%; height: var(--fs-caption); margin-top: var(--space-1); }
 .skel-amt { flex: none; width: 22%; height: var(--fs-body-l); }
 @keyframes skel-pulse { 50% { opacity: .45; } }
-@media (prefers-reduced-motion: reduce) { .lock::before, .skel, .amount-input input.tick, .icon-btn.spinning svg { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .skel, .amount-input input.tick, .icon-btn.spinning svg { animation: none; } }
 .empty { margin-top: var(--space-8); padding: var(--space-12) var(--space-5); text-align: center; color: var(--text-3); line-height: var(--lh-text); }
 
 /* 하단 추가하기 */
