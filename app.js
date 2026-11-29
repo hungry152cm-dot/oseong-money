@@ -340,9 +340,43 @@
   let sheetResolve = null;
   function openSheet(html, onMount) {
     closeSheet();
-    $('#sheet-root').innerHTML = `<div class="dim"></div><div class="sheet" role="dialog">${html}</div>`;
+    $('#sheet-root').innerHTML = `<div class="dim"></div><div class="sheet" role="dialog"><div class="sheet-handle" aria-hidden="true"></div><div class="sheet-body">${html}</div></div>`;
     $('#sheet-root .dim').addEventListener('click', () => closeSheet());
-    onMount && onMount($('#sheet-root .sheet'));
+    enableDragClose($('#sheet-root .sheet'), $('#sheet-root .sheet-body'), $('#sheet-root .sheet-handle'), $('#sheet-root .dim'));
+    onMount && onMount($('#sheet-root .sheet-body'));
+  }
+  // 아래로 끌어서 닫기: 손잡이는 언제나, 내용은 맨 위에서 더 내릴 때
+  function enableDragClose(sheet, body, handle, dim) {
+    let startY = null, dy = 0, dragging = false;
+    const move = (y, ev) => {
+      if (startY == null) return;
+      dy = y - startY;
+      if (dy > 0 && (dragging || body.scrollTop <= 0)) {
+        dragging = true;
+        if (ev.cancelable) ev.preventDefault();
+        sheet.style.transition = 'none';
+        sheet.style.transform = `translateY(${dy}px)`;
+        dim.style.opacity = String(Math.max(0, 1 - dy / 400));
+      } else if (!dragging) startY = null;
+    };
+    const end = () => {
+      if (dragging) {
+        sheet.style.transition = ''; dim.style.transition = '';
+        if (dy > 96) {
+          sheet.style.transform = 'translateY(100%)'; dim.style.opacity = '0';
+          setTimeout(() => closeSheet(), 200);
+        } else { sheet.style.transform = ''; dim.style.opacity = ''; }
+      }
+      startY = null; dragging = false; dy = 0;
+    };
+    body.addEventListener('touchstart', (e) => { startY = body.scrollTop <= 0 ? e.touches[0].clientY : null; }, { passive: true });
+    body.addEventListener('touchmove', (e) => move(e.touches[0].clientY, e), { passive: false });
+    body.addEventListener('touchend', end); body.addEventListener('touchcancel', end);
+    handle.addEventListener('pointerdown', (e) => {
+      startY = e.clientY; dragging = true; dy = 0; handle.setPointerCapture(e.pointerId);
+    });
+    handle.addEventListener('pointermove', (e) => { if (startY != null) move(e.clientY, e); });
+    handle.addEventListener('pointerup', end); handle.addEventListener('pointercancel', end);
   }
   function closeSheet(val = null) {
     $('#sheet-root').innerHTML = '';
