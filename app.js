@@ -409,10 +409,12 @@
       if (f.kind === 'income' && f.owner === 'common') f.owner = 'mom';
       return `
         <h2>${e ? '내역 수정' : '내역 추가'}</h2>
-        <div class="field"><label class="label" for="f-date">${f.cycle === 'once' ? '날짜' : '시작일 (이 날짜 기준으로 반복)'}</label>
-          <input id="f-date" type="date" class="text-input" value="${f.date}" /></div>
-        <div class="field"><span class="label">누구</span><div class="seg">${segBtns('owner', ownerOpts, f.owner)}</div></div>
-        <div class="field"><span class="label">지출 / 수입</span><div class="seg kind">${segBtns('kind', { expense: '지출', income: '수입' }, f.kind, f.kind)}</div></div>
+        <div class="field"><label class="label" for="f-date">기본 정보</label>
+          <div class="field-stack">
+            <input id="f-date" type="date" class="text-input" value="${f.date}" aria-label="${f.cycle === 'once' ? '날짜' : '시작일'}" />
+            <div class="seg" role="group" aria-label="누구">${segBtns('owner', ownerOpts, f.owner)}</div>
+            <div class="seg kind" role="group" aria-label="지출 또는 수입">${segBtns('kind', { expense: '지출', income: '수입' }, f.kind, f.kind)}</div>
+          </div></div>
         <div class="field"><span class="label">중요도</span><div class="level-pick">${LEVEL_ORDER.map((i) =>
           `<button type="button" data-level="${i}" class="${lvOf(f.level) === i ? 'active' : ''}"><i class="dot" style="--c:${LEVELS[i].color}"></i>${LEVELS[i].short}</button>`).join('')}</div></div>
         <div class="field">
@@ -424,7 +426,7 @@
         <div class="field"><span class="label">카테고리</span><div class="cat-pick">${Object.entries(CATS[f.kind]).map(([k, [name]]) =>
           `<button type="button" data-category="${k}" class="${f.category === k ? 'active' : ''}">${name}</button>`).join('')}</div></div>
         <div class="field"><span class="label">주기</span><div class="seg">${segBtns('cycle', CYCLES, f.cycle)}</div>
-          <p class="hint">${f.cycle === 'once' ? '이 날짜에 한 번만 기록돼요' : `${CYCLES[f.cycle]} 자동으로 들어가요. 다음 달에도 따로 입력할 필요 없어요`}</p></div>
+          <p class="hint">${f.cycle === 'once' ? '이 날짜에 한 번만 기록돼요' : `위 날짜를 시작으로 ${CYCLES[f.cycle]} 자동으로 들어가요. 다음 달에도 따로 입력할 필요 없어요`}</p></div>
         <div class="field"><span class="label">구분</span><div class="seg">${segBtns('fixed', { false: '일반', true: '고정' }, f.fixed)}</div></div>
         <div class="field"><label class="label" for="f-memo">메모</label>
           <input id="f-memo" class="text-input" placeholder="선택" value="${esc(f.memo)}" maxlength="60" /></div>

@@ -281,6 +281,8 @@ p { margin: 0; }
 
 /* 입력 */
 .field { margin-bottom: var(--space-6); }
+/* 한 라벨 아래 여러 입력을 묶을 때: 같은 묶음이라 사이 간격은 space-2 */
+.field-stack { display: grid; gap: var(--space-2); }
 .label { display: block; margin-bottom: var(--space-2); font-size: var(--fs-caption); font-weight: var(--fw-medium); color: var(--text-2); }
 .amount-input { display: flex; align-items: baseline; gap: var(--space-1); border-bottom: var(--border-bold) solid var(--line); padding-bottom: var(--space-2); }
 .amount-input:focus-within { border-color: var(--primary); }
