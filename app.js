@@ -144,7 +144,7 @@
       this.buf = ''; this.first = null;
       this.mode = (await Store.needsSetup()) ? 'setup' : 'enter';
       this.msg(this.mode === 'setup' ? '사용할 PIN 4자리를 정해주세요' : 'PIN 4자리를 입력해 주세요',
-        this.mode === 'setup' ? '이 기기에만 저장되는 테스트 모드예요' : '우리 가족 가계부');
+        this.mode === 'setup' ? '이 기기에만 저장되는 테스트 모드예요' : '');
       this.draw();
     },
     msg(title, sub, err) {
