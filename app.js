@@ -30,9 +30,17 @@
       insurance: ['보험', '보험'], edu: ['교육·육아', '교육'], health: ['의료·건강', '의료'], living: ['생활·쇼핑', '생활'],
       event: ['경조사·선물', '경조'], leisure: ['여가·외식', '여가'], etc: ['기타', '기타'],
     },
+    saving: { deposit: ['적금', '적금'], savings: ['예금', '예금'], invest: ['투자', '투자'], emergency: ['비상금', '비상'], etc: ['기타', '기타'] },
     income: { salary: ['월급', '월급'], side: ['부수입', '부수'], etc: ['기타', '기타'] },
   };
-  const catOf = (e) => (CATS[e.kind][e.category] ? e.category : 'etc');
+  // 내역 종류 3가지: 지출 / 저금 / 수입
+  const KINDS = {
+    expense: { label: '지출', sign: '-', cls: '', firstCat: 'food', placeholder: '예) 관리비, 장보기, 보험료' },
+    saving: { label: '저금', sign: '', cls: 'saving', firstCat: 'deposit', placeholder: '예) 청약, 적금, 아이 통장' },
+    income: { label: '수입', sign: '+', cls: 'income', firstCat: 'salary', placeholder: '예) 월급, 부수입' },
+  };
+  const KIND_ORDER = ['expense', 'saving', 'income'];
+  const catOf = (e) => ((CATS[e.kind] || {})[e.category] ? e.category : 'etc');
   // 고정지출 = 반복(매주·매월·매년) 지출. 예전 '구분(일반/고정)' 항목은 없앰
   const isFixed = (e) => e.cycle && e.cycle !== 'once';
   // 반복 기준일: 매월은 monthDay(1~31, 없는 달은 말일), 매주·매년은 시작 날짜의 요일·월일
@@ -223,12 +231,14 @@
     state.loading = true; state.skeleton = false;
     const t = setTimeout(() => { if (state.loading) { state.skeleton = true; render(); } }, SKELETON_DELAY);
     $('#lock').hidden = true; $('#app').hidden = false; $('#add-bar').hidden = false;
+    document.body.classList.add('home');
     render();
     await reload();
     clearTimeout(t);
   }
   function doLock() {
     state.pin = null; state.entries = []; ls.del('om.pin');
+    document.body.classList.remove('home');
     closeSheet(); lock.show();
   }
 
@@ -274,7 +284,7 @@
     const list = state.owner === 'all' ? occs.slice() : occs.filter((o) => o.e.owner === state.owner);
     const exp = list.filter((o) => o.e.kind === 'expense');
     const totalExp = sum(exp), fixedExp = sum(exp.filter((o) => isFixed(o.e)));
-    const totalInc = sum(list.filter((o) => o.e.kind === 'income'));
+    const totals = Object.fromEntries(KIND_ORDER.map((k) => [k, sum(list.filter((o) => o.e.kind === k))]));
 
     // 카테고리별 묶음 (금액 큰 순)
     const groupBy = (kind) => {
@@ -286,7 +296,7 @@
       });
       return [...map.values()].sort((x, y) => y.total - x.total);
     };
-    const expGroups = groupBy('expense'), incGroups = groupBy('income');
+    const groups = KIND_ORDER.map((k) => [k, groupBy(k)]).filter(([, g]) => g.length);
 
     const itemHTML = (o) => {
       const e = o.e, ow = OWNERS[e.owner] || OWNERS.common;
@@ -297,7 +307,7 @@
           <div class="item-title"><i class="dot" style="--c:${LEVELS[lvOf(o.level)].color}"></i><span>${esc(o.title || '(이름 없음)')}</span>${isFixed(e) && e.kind === 'expense' ? '<em class="tag fixed">고정</em>' : ''}${o.overridden ? '<em class="tag">이번 달 수정</em>' : ''}</div>
           <div class="item-sub">${esc(sub)}</div>
         </div>
-        <div class="item-amt ${e.kind === 'income' ? 'income' : ''}">${e.kind === 'income' ? '+' : '-'}${won(o.amount)}</div>
+        <div class="item-amt ${KINDS[e.kind].cls}">${KINDS[e.kind].sign}${won(o.amount)}</div>
       </button>`;
     };
 
@@ -307,7 +317,7 @@
       return `<button class="cat-row ${open ? 'open' : ''}" data-cat="${id}" aria-expanded="${open}">
           <div class="cat-ic">${short}</div>
           <div class="item-main"><div class="item-title"><span>${name}</span></div><div class="item-sub">${g.items.length}건</div></div>
-          <div class="item-amt ${g.kind === 'income' ? 'income' : ''}">${won(g.total)}</div>
+          <div class="item-amt ${KINDS[g.kind].cls}">${won(g.total)}</div>
           <span class="cat-chev">${CHEV_R}</span>
         </button>
         ${open ? `<div class="cat-items">${items.map(itemHTML).join('')}</div>` : ''}`;
@@ -315,7 +325,7 @@
 
     const skeletonHTML = () => `
       <section class="hero" aria-busy="true" aria-label="불러오는 중">
-        ${['소비', '수입'].map(() => `<div class="hero-col"><i class="skel skel-label"></i><i class="skel skel-amount"></i></div>`).join('')}
+        ${KIND_ORDER.map(() => `<div class="hero-col"><i class="skel skel-label"></i><i class="skel skel-amount"></i></div>`).join('')}
       </section>
       <section class="list skel-list" aria-hidden="true">
         <i class="skel skel-group"></i>
@@ -342,23 +352,42 @@
 
       ${state.loading ? (state.skeleton ? skeletonHTML() : '') : `
       <section class="hero">
-        <div class="hero-col">
-          <p class="hero-label">소비</p>
-          <p class="hero-amount">${won(totalExp)}</p>
-        </div>
-        <div class="hero-col">
-          <p class="hero-label">수입</p>
-          <p class="hero-amount income">${won(totalInc)}</p>
-        </div>
+        ${KIND_ORDER.map((k) => `<div class="hero-col">
+          <p class="hero-label">${KINDS[k].label}</p>
+          <p class="hero-amount ${KINDS[k].cls} ${heroSize(totals[k])}"><span data-count="${k}" data-value="${totals[k]}">${Math.round(totals[k]).toLocaleString('ko-KR')}</span><small>원</small></p>
+        </div>`).join('')}
       </section>
-      ${fixedExp ? `<p class="hero-sub">이 중 고정지출 ${won(fixedExp)}</p>` : ''}
+      ${fixedExp ? `<p class="hero-sub">지출 중 고정지출 ${won(fixedExp)}</p>` : ''}
 
-      ${expGroups.length || incGroups.length ? `<section class="list">
-          ${expGroups.length ? `<div class="group-h">소비</div>${expGroups.map(groupHTML).join('')}` : ''}
-          ${incGroups.length ? `<div class="group-h">수입</div>${incGroups.map(groupHTML).join('')}` : ''}
+      ${groups.length ? `<section class="list">
+          ${groups.map(([k, g]) => `<div class="group-h">${KINDS[k].label}</div>${g.map(groupHTML).join('')}`).join('')}
         </section>` : `<p class="empty">이번 달 내역이 없어요.<br/>아래 추가하기 버튼으로 넣어보세요</p>`}`}
     `;
     state._occs = occs;
+    animateCounts();
+  }
+
+  // 홈 금액이 바뀌면 이전 값에서 새 값까지 숫자가 올라가거나 내려가는 애니메이션
+  const COUNT_MS = 500;
+  // 세 금액이 한 줄에 들어가도록 자릿수가 많으면 한 단계씩 작은 글자 토큰으로
+  const heroSize = (n) => { const len = Math.round(n).toLocaleString('ko-KR').length; return len > 11 ? 'size-s' : len > 9 ? 'size-m' : ''; };
+  const lastCounts = {};
+  function animateCounts() {
+    const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.querySelectorAll('[data-count]').forEach((el) => {
+      const to = Number(el.dataset.value) || 0;
+      const from = lastCounts[el.dataset.count] ?? 0;
+      lastCounts[el.dataset.count] = to;
+      if (reduce || from === to) return;
+      const t0 = performance.now();
+      const step = (now) => {
+        if (!el.isConnected) return;
+        const k = Math.min(1, (now - t0) / COUNT_MS), ease = 1 - Math.pow(1 - k, 3);
+        el.textContent = Math.round(from + (to - from) * ease).toLocaleString('ko-KR');
+        if (k < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
   }
 
   $('#app').addEventListener('click', (ev) => {
@@ -462,7 +491,7 @@
       return '';
     };
     const draw = () => {
-      const ownerOpts = f.kind === 'income' ? { mom: '엄마', dad: '아빠' } : { mom: '엄마', dad: '아빠', common: '공통' };
+      const ownerOpts = f.kind === 'income' ? { mom: '엄마', dad: '아빠' } : { mom: '엄마', dad: '아빠', common: '공통' }; // 수입만 공통 없음
       if (f.kind === 'income' && f.owner === 'common') f.owner = 'mom';
       return `
         <h2>${e ? '내역 수정' : '내역 추가'}</h2>
@@ -470,7 +499,7 @@
           <div class="field-stack">
             <input id="f-date" type="date" class="text-input" value="${f.date}" aria-label="${f.cycle === 'once' ? '날짜' : '시작일'}" />
             <div class="seg" role="group" aria-label="누구">${segBtns('owner', ownerOpts, f.owner)}</div>
-            <div class="seg kind" role="group" aria-label="지출 또는 수입">${segBtns('kind', { expense: '지출', income: '수입' }, f.kind, f.kind)}</div>
+            <div class="seg kind" role="group" aria-label="지출, 저금, 수입">${segBtns('kind', Object.fromEntries(KIND_ORDER.map((k) => [k, KINDS[k].label])), f.kind, f.kind)}</div>
           </div></div>
         <div class="field"><span class="label">중요도</span><div class="level-pick">${LEVEL_ORDER.map((i) =>
           `<button type="button" data-level="${i}" class="${lvOf(f.level) === i ? 'active' : ''}"><i class="dot" style="--c:${LEVELS[i].color}"></i>${LEVELS[i].short}</button>`).join('')}</div></div>
@@ -479,7 +508,7 @@
           <div class="amount-input"><input id="f-amount" inputmode="numeric" autocomplete="off" placeholder="0" value="${f.amount ? Number(f.amount).toLocaleString('ko-KR') : ''}" /><span>원</span></div>
         </div>
         <div class="field"><label class="label" for="f-title">내용</label>
-          <input id="f-title" class="text-input" placeholder="${f.kind === 'income' ? '예) 월급, 부수입' : '예) 관리비, 장보기, 보험료'}" value="${esc(f.title)}" maxlength="40" /></div>
+          <input id="f-title" class="text-input" placeholder="${KINDS[f.kind].placeholder}" value="${esc(f.title)}" maxlength="40" /></div>
         <div class="field"><span class="label">카테고리 · 주기</span>
           <div class="field-stack">
             <div class="cat-pick" role="group" aria-label="카테고리">${Object.entries(CATS[f.kind]).map(([k, [name]]) =>
@@ -510,6 +539,8 @@
         a.addEventListener('input', () => {
           const n = a.value.replace(/[^0-9]/g, '').slice(0, 12);
           a.value = n ? Number(n).toLocaleString('ko-KR') : '';
+          // 숫자 입력할 때마다 살짝 튀어오르는 애니메이션
+          a.classList.remove('tick'); void a.offsetWidth; a.classList.add('tick');
         });
       };
       bindAmount();
@@ -529,7 +560,7 @@
       el.addEventListener('click', async (ev) => {
         const b = ev.target.closest('button'); if (!b) return;
         const d = b.dataset;
-        if (d.kind) { f.kind = d.kind; if (!CATS[f.kind][f.category]) f.category = f.kind === 'income' ? 'salary' : 'food'; if (d.kind === 'income' && f.owner === 'common') f.owner = 'mom'; return redraw(); }
+        if (d.kind) { f.kind = d.kind; if (!CATS[f.kind][f.category]) f.category = KINDS[f.kind].firstCat; if (d.kind === 'income' && f.owner === 'common') f.owner = 'mom'; return redraw(); }
         if (d.owner) { f.owner = d.owner; return redraw(); }
         if (d.category) { f.category = d.category; return redraw(); }
         if (d.cycle) { f.cycle = d.cycle; return redraw(); }

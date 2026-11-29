@@ -24,6 +24,9 @@
 
   /* ---------- 색: 의미 ---------- */
   --income: #3182f6;        /* 수입 금액 */
+  --saving: #00b386;        /* 저금 금액·선택 */
+  --saving-weak: #e5f8f3;   /* 저금 선택 바탕 */
+  --saving-weak-2: #c2efe2; /* 저금 선택 호버 */
   --danger: #f04452;        /* 오류, 삭제, 지출 선택 */
   --danger-weak: #fff0f1;
   --danger-weak-2: #ffd4d6; /* danger-weak 한 톤 진하게 (호버) */
@@ -41,6 +44,9 @@
   --lv1: #00c471;           /* 생활 (초록) */
   --lv5: #8b5cf6;           /* 사치 (보라) */
   --lv0: #d1d6db;           /* 없음 (회색) */
+
+  /* ---------- 그라데이션 ---------- */
+  --grad-home: linear-gradient(180deg, var(--primary-weak) 0, var(--bg) 360px); /* 홈 위쪽 옅은 파랑 → 회색 */
 
   /* ---------- 색: 겹침 ---------- */
   --dim: rgba(0, 0, 0, 0.4);          /* 시트 뒤 어두운 막 */
@@ -124,6 +130,7 @@
   --dur-slow: .25s;         /* 바텀시트 올라옴 */
   --dur-shake: .35s;        /* PIN 틀림 흔들림 */
   --dur-pulse: 1.2s;        /* 스켈레톤 깜빡임 한 번 */
+  --dur-count: .5s;         /* 홈 금액 숫자 굴러가기 (app.js COUNT_MS와 같게) */
   --ease-out: cubic-bezier(.2, .8, .2, 1);
 
   /* ---------- 쌓임 순서 ---------- */
@@ -153,6 +160,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 [hidden] { display: none !important; }
+body.home { background: var(--grad-home) no-repeat, var(--bg); }
 button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; transition: background-color var(--dur-fast), color var(--dur-fast), box-shadow var(--dur-fast); }
 input, select, textarea { font: inherit; color: inherit; }
 p { margin: 0; }
@@ -204,12 +212,17 @@ p { margin: 0; }
 .owner-tabs button { flex: 1; height: var(--control-h-xs); border-radius: var(--radius-xs); font-size: var(--fs-body); font-weight: var(--fw-semibold); color: var(--text-3); }
 .owner-tabs button.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow-s); }
 
-.hero { display: grid; grid-template-columns: 1fr 1fr; margin-top: var(--space-8); text-align: center; }
+.hero { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: var(--space-8); text-align: center; }
 .hero-col { min-width: 0; padding: 0 var(--space-2); }
 .hero-col + .hero-col { border-left: var(--border-hair) solid var(--line); }
 .hero-label { font-size: var(--fs-caption); font-weight: var(--fw-medium); color: var(--text-3); }
-.hero-amount { margin-top: var(--space-1); font-size: var(--fs-headline); font-weight: var(--fw-bold); letter-spacing: var(--ls-tight); overflow-wrap: anywhere; }
+.hero-amount { margin-top: var(--space-1); font-size: var(--fs-title); font-weight: var(--fw-bold); letter-spacing: var(--ls-tight); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .hero-amount.income { color: var(--income); }
+.hero-amount.saving { color: var(--saving); }
+.hero-amount { white-space: nowrap; overflow-wrap: normal; }
+.hero-amount small { margin-left: var(--space-half); font-size: var(--fs-caption); font-weight: var(--fw-semibold); }
+.hero-amount.size-m { font-size: var(--fs-body-l); }  /* 10~11자리 (예: 13,500,000) */
+.hero-amount.size-s { font-size: var(--fs-body); }    /* 12자리 이상 */
 .hero-sub { margin-top: var(--space-2); text-align: center; font-size: var(--fs-caption); color: var(--text-3); }
 
 /* 목록 */
@@ -227,6 +240,7 @@ p { margin: 0; }
 .item-sub { margin-top: var(--space-1); font-size: var(--fs-caption); color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .item-amt { flex: none; font-size: var(--fs-body-l); font-weight: var(--fw-semibold); }
 .item-amt.income { color: var(--income); }
+.item-amt.saving { color: var(--saving); }
 .tag { font-style: normal; display: inline-block; padding: var(--space-half) var(--space-2); border-radius: var(--radius-xs); background: var(--bg); color: var(--text-2); font-size: var(--fs-micro); font-weight: var(--fw-semibold); vertical-align: var(--border-hair); }
 .tag.fixed { background: var(--primary-weak); color: var(--primary); }
 .cat-row { display: flex; align-items: center; gap: var(--space-3); width: 100%; padding: var(--space-3) var(--space-4) var(--space-3) var(--space-5); text-align: left; }
@@ -243,7 +257,7 @@ p { margin: 0; }
 .skel { display: block; background: var(--line); border-radius: var(--radius-xs); animation: skel-pulse var(--dur-pulse) ease-in-out infinite; }
 .list .skel { background: var(--bg); }
 .skel-label { width: 32%; height: var(--fs-caption); margin: 0 auto; }
-.skel-amount { width: 72%; height: var(--fs-headline); margin: var(--space-1) auto 0; }
+.skel-amount { width: 72%; height: var(--fs-title); margin: var(--space-1) auto 0; }
 .skel-list { padding-bottom: var(--space-3); }
 .skel-group { width: var(--size-avatar); height: var(--fs-caption); margin: var(--space-5) var(--space-5) var(--space-1); }
 .skel-avatar { flex: none; width: var(--size-avatar); height: var(--size-avatar); border-radius: var(--radius-s); }
@@ -251,7 +265,7 @@ p { margin: 0; }
 .skel-sub { width: 20%; height: var(--fs-caption); margin-top: var(--space-1); }
 .skel-amt { flex: none; width: 22%; height: var(--fs-body-l); }
 @keyframes skel-pulse { 50% { opacity: .45; } }
-@media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .skel, .amount-input input.tick { animation: none; } }
 .empty { margin-top: var(--space-8); padding: var(--space-12) var(--space-5); text-align: center; color: var(--text-3); line-height: var(--lh-text); }
 
 /* 하단 추가하기 */
@@ -302,6 +316,8 @@ p { margin: 0; }
 .amount-input { display: flex; align-items: baseline; gap: var(--space-1); border-bottom: var(--border-bold) solid var(--line); padding-bottom: var(--space-2); }
 .amount-input:focus-within { border-color: var(--primary); }
 .amount-input input { flex: 1; min-width: 0; border: 0; outline: 0; padding: 0; background: none; font-size: var(--fs-headline); font-weight: var(--fw-bold); }
+.amount-input input.tick { animation: num-tick var(--dur-fast) var(--ease-out); }
+@keyframes num-tick { from { transform: translateY(var(--space-1)); opacity: .5; } }
 .amount-input span { font-size: var(--fs-title); font-weight: var(--fw-semibold); }
 .text-input { display: block; width: 100%; min-width: 0; max-width: 100%; height: var(--control-h-m); -webkit-appearance: none; appearance: none; padding: 0 var(--space-4); border: 0; outline: 0; border-radius: var(--radius-s); background: var(--bg); font-size: var(--fs-body-l); }
 input[type="date"].text-input { line-height: var(--control-h-m); }
@@ -313,6 +329,7 @@ input[type="date"].text-input { line-height: var(--control-h-m); }
 .seg { display: flex; gap: var(--space-1); flex-wrap: wrap; }
 .seg button { flex: 1; min-width: var(--control-h-xl); height: var(--control-h-s); border-radius: var(--radius-s); background: var(--bg); font-size: var(--fs-body); font-weight: var(--fw-semibold); color: var(--text-2); }
 .seg button.active { background: var(--primary-weak); color: var(--primary); box-shadow: inset 0 0 0 var(--border-mid) var(--primary); }
+.seg.kind button.active.saving { background: var(--saving-weak); color: var(--saving); box-shadow: inset 0 0 0 var(--border-mid) var(--saving); }
 .seg.kind button.active.expense { background: var(--danger-weak); color: var(--danger); box-shadow: inset 0 0 0 var(--border-mid) var(--danger); }
 .seg.dense button { min-width: 0; }
 .day-pick { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--space-1); }
@@ -358,6 +375,7 @@ input[type="date"].text-input { line-height: var(--control-h-m); }
   .seg button:not(.active):hover, .level-pick button:not(.active):hover { background: var(--line); }
   .seg button.active:hover { background: var(--primary-weak-2); }
   .seg.kind button.active.expense:hover { background: var(--danger-weak-2); }
+  .seg.kind button.active.saving:hover { background: var(--saving-weak-2); }
   .text-input:not(:focus):hover { box-shadow: inset 0 0 0 var(--border-hair) var(--text-3); }
   .amount-input:not(:focus-within):hover { border-color: var(--text-3); }
   .menu-item:hover { background: var(--bg); }
