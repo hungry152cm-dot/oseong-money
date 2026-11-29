@@ -82,7 +82,8 @@
           headers: {
             'Content-Type': 'application/json',
             apikey: CFG.SUPABASE_ANON_KEY,
-            Authorization: `Bearer ${CFG.SUPABASE_ANON_KEY}`,
+            // 예전 anon 키(JWT)일 때만 Authorization도 보냄. 새 publishable 키는 apikey만
+            ...(CFG.SUPABASE_ANON_KEY.startsWith('eyJ') ? { Authorization: `Bearer ${CFG.SUPABASE_ANON_KEY}` } : {}),
           },
           body: JSON.stringify(body),
         });
