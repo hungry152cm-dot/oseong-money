@@ -66,6 +66,7 @@
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const GEAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>';
   const CHEV_L = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>';
+  const REFRESH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
   const CHEV_D = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
   const CHEV_R = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>';
   const WD = ['일', '월', '화', '수', '목', '금', '토'];
@@ -231,14 +232,12 @@
     state.loading = true; state.skeleton = false;
     const t = setTimeout(() => { if (state.loading) { state.skeleton = true; render(); } }, SKELETON_DELAY);
     $('#lock').hidden = true; $('#app').hidden = false; $('#add-bar').hidden = false;
-    document.body.classList.add('home');
     render();
     await reload();
     clearTimeout(t);
   }
   function doLock() {
     state.pin = null; state.entries = []; ls.del('om.pin');
-    document.body.classList.remove('home');
     closeSheet(); lock.show();
   }
 
@@ -257,6 +256,18 @@
     }
     state.entries = (r.entries || []).filter(Boolean);
     render();
+  }
+
+  // 새로고침: 가족이 입력한 최신 내용 불러오기 (아이콘이 도는 동안 다시 누르면 무시)
+  async function refresh() {
+    if (state.refreshing) return;
+    state.refreshing = true; render();
+    const started = Date.now();
+    await reload();
+    // 너무 빨리 끝나도 한 바퀴는 돌아서 눌렸다는 걸 알 수 있게
+    await new Promise((r) => setTimeout(r, Math.max(0, 600 - (Date.now() - started))));
+    state.refreshing = false; render();
+    toast('최신 내용으로 바꿨어요');
   }
 
   async function persist(upserts = [], deletes = []) {
@@ -336,9 +347,12 @@
 
     $('#app').innerHTML = `
       <header class="topbar">
-        <div class="topbar-side">${REMOTE ? '' : '<span class="mode-badge">이 기기 저장</span>'}</div>
-        <div class="topbar-side end">
+        <div class="topbar-side">
           <button class="icon-btn" data-act="menu" aria-label="설정" title="설정">${GEAR}</button>
+          ${REMOTE ? '' : '<span class="mode-badge">이 기기 저장</span>'}
+        </div>
+        <div class="topbar-side end">
+          <button class="icon-btn ${state.refreshing ? 'spinning' : ''}" data-act="refresh" aria-label="새로고침" title="새로고침">${REFRESH}</button>
         </div>
       </header>
 
@@ -354,7 +368,7 @@
       <section class="hero">
         ${KIND_ORDER.map((k) => `<div class="hero-col">
           <p class="hero-label">${KINDS[k].label}</p>
-          <p class="hero-amount ${KINDS[k].cls} ${heroSize(totals[k])}"><span data-count="${k}" data-value="${totals[k]}">${Math.round(totals[k]).toLocaleString('ko-KR')}</span><small>원</small></p>
+          <p class="hero-amount ${KINDS[k].cls}"><span data-count="${k}" data-value="${totals[k]}">${Math.round(totals[k]).toLocaleString('ko-KR')}</span><small>원</small></p>
         </div>`).join('')}
       </section>
       ${fixedExp ? `<p class="hero-sub">지출 중 고정지출 ${won(fixedExp)}</p>` : ''}
@@ -364,13 +378,22 @@
         </section>` : `<p class="empty">이번 달 내역이 없어요.<br/>아래 추가하기 버튼으로 넣어보세요</p>`}`}
     `;
     state._occs = occs;
+    fitHero();
     animateCounts();
   }
 
   // 홈 금액이 바뀌면 이전 값에서 새 값까지 숫자가 올라가거나 내려가는 애니메이션
   const COUNT_MS = 500;
-  // 세 금액이 한 줄에 들어가도록 자릿수가 많으면 한 단계씩 작은 글자 토큰으로
-  const heroSize = (n) => { const len = Math.round(n).toLocaleString('ko-KR').length; return len > 11 ? 'size-s' : len > 9 ? 'size-m' : ''; };
+  // 세 금액은 항상 같은 크기. 한 줄에 안 들어가면 셋 다 한 단계씩 작은 글자 토큰으로 (실제로 재서 맞춤)
+  const HERO_SIZES = ['', 'size-m', 'size-s', 'size-xs'];
+  function fitHero() {
+    const hero = document.querySelector('#app .hero:not([aria-busy])'); if (!hero) return;
+    const amts = [...hero.querySelectorAll('.hero-amount')];
+    for (const s of HERO_SIZES) {
+      HERO_SIZES.forEach((c) => c && hero.classList.remove(c)); if (s) hero.classList.add(s);
+      if (amts.every((a) => a.scrollWidth <= a.clientWidth)) break;
+    }
+  }
   const lastCounts = {};
   function animateCounts() {
     const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -395,6 +418,7 @@
     if (t.dataset.act === 'prev') { state.month = addMonth(state.month, -1); return render(); }
     if (t.dataset.act === 'next') { state.month = addMonth(state.month, 1); return render(); }
     if (t.dataset.act === 'menu') return openMenu();
+    if (t.dataset.act === 'refresh') return refresh();
     if (t.dataset.owner) { state.owner = t.dataset.owner; return render(); }
     if (t.dataset.cat) { const id = t.dataset.cat; state.open.has(id) ? state.open.delete(id) : state.open.add(id); return render(); }
     if (t.dataset.key) { const o = state._occs.find((x) => x.key === t.dataset.key); if (o) openForm(o); }
@@ -700,6 +724,8 @@
     const t = $('#toast'); t.textContent = msg; t.classList.add('show');
     clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
   }
+
+  window.addEventListener('resize', fitHero);
 
   // ================= 확대·축소 막기 =================
   // 아이폰 사파리는 viewport 설정을 무시할 때가 있어서, 두 손가락 제스처를 직접 막음
