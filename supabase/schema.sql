@@ -20,9 +20,9 @@ create table if not exists public.ledger_auth (
 alter table public.ledger_entries enable row level security;
 alter table public.ledger_auth enable row level security;
 
--- ★ 초기 PIN: 아래 '0000' 을 원하는 숫자 4자리로 바꾸고 실행하세요. (앱 설정에서도 변경 가능)
+-- ★ 처음 PIN은 0313. 로그인 후 앱의 설정 › PIN 변경에서 바꿀 수 있어요.
 insert into public.ledger_auth (id, pin_hash)
-values (1, extensions.crypt('0000', extensions.gen_salt('bf')))
+values (1, extensions.crypt('0313', extensions.gen_salt('bf')))
 on conflict (id) do nothing;
 
 -- 내부용: PIN 확인 (5번 틀리면 5분 잠금)

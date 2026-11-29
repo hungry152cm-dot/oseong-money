@@ -17,6 +17,7 @@
     { label: '높음', short: '높음', color: 'var(--lv3)' },
     { label: '매우 높음', short: '심각', color: 'var(--lv4)' },
   ];
+  const DEFAULT_PIN = '0313';
   const CYCLES = { once: '한 번', weekly: '매주', monthly: '매월', yearly: '매년' };
 
   // ================= 유틸 =================
@@ -69,9 +70,12 @@
   };
 
   const LocalStore = {
-    async needsSetup() { return !ls.get('om.pinhash'); },
-    async setup(pin) { ls.set('om.pinhash', await sha256(pin)); return { ok: true }; },
-    async check(pin) { return (await sha256(pin)) === ls.get('om.pinhash') ? { ok: true } : { ok: false, error: 'pin' }; },
+    // 처음 PIN은 DEFAULT_PIN. 설정 › PIN 변경으로 바꾸면 그 값으로 저장됨
+    async needsSetup() { return false; },
+    async check(pin) {
+      const hash = ls.get('om.pinhash') || (await sha256(DEFAULT_PIN));
+      return (await sha256(pin)) === hash ? { ok: true } : { ok: false, error: 'pin' };
+    },
     async list(pin) {
       const c = await LocalStore.check(pin); if (!c.ok) return c;
       return { ok: true, entries: Object.values(ls.get('om.entries', {})) };
@@ -162,7 +166,6 @@
         if (this.mode === 'setup') {
           if (!this.first) { this.first = pin; this.buf = ''; this.msg('한 번 더 입력해 주세요', ''); return this.draw(); }
           if (this.first !== pin) { this.first = null; this.buf = ''; this.shake(); this.msg('사용할 PIN 4자리를 정해주세요', 'PIN이 서로 달라요. 다시 정해주세요', true); return this.draw(); }
-          await LocalStore.setup(pin);
           return unlock(pin);
         }
         const r = await Store.check(pin);
