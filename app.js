@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261201041543'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261201041703'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -311,7 +311,10 @@
     // 탭: 전체(공통 포함) / 엄마 / 아빠
     const list = state.owner === 'all' ? occs.slice() : occs.filter((o) => o.e.owner === state.owner);
     const exp = list.filter((o) => o.e.kind === 'expense');
-    const totalExp = sum(exp), fixedExp = sum(exp.filter((o) => isFixed(o.e)));
+    const totalExp = sum(exp);
+    // 고정 = 반복(매주·매월·매년) 내역. 지출·수입 칸 아래에 작게 표시
+    const fixedOf = (k) => sum(list.filter((o) => o.e.kind === k && isFixed(o.e)));
+    const FIXED_SHOWN = { expense: '고정지출', income: '고정수입' };
     const totals = Object.fromEntries(KIND_ORDER.map((k) => [k, sum(list.filter((o) => o.e.kind === k))]));
 
     // 카테고리별 묶음 (금액 큰 순)
@@ -353,7 +356,7 @@
 
     const skeletonHTML = () => `
       <section class="hero" aria-busy="true" aria-label="불러오는 중">
-        ${KIND_ORDER.map(() => `<div class="hero-col"><i class="skel skel-label"></i><i class="skel skel-amount"></i></div>`).join('')}
+        ${KIND_ORDER.map((k) => `<div class="hero-col"><div class="hero-main"><i class="skel skel-label"></i><i class="skel skel-amount"></i></div>${k === 'saving' ? '' : '<i class="skel skel-hero-sub"></i>'}</div>`).join('')}
       </section>
       <section class="list skel-list" aria-hidden="true">
         <i class="skel skel-group"></i>
@@ -384,11 +387,13 @@
       ${state.loading ? (state.skeleton ? skeletonHTML() : '') : `
       <section class="hero">
         ${KIND_ORDER.map((k) => `<div class="hero-col">
-          <p class="hero-label">${KINDS[k].label}</p>
-          <p class="hero-amount ${KINDS[k].cls}"><span data-count="${k}" data-value="${totals[k]}">${Math.round(totals[k]).toLocaleString('ko-KR')}</span><small>원</small></p>
+          <div class="hero-main">
+            <p class="hero-label">${KINDS[k].label}</p>
+            <p class="hero-amount ${KINDS[k].cls}"><span data-count="${k}" data-value="${totals[k]}">${Math.round(totals[k]).toLocaleString('ko-KR')}</span><small>원</small></p>
+          </div>
+          ${FIXED_SHOWN[k] && fixedOf(k) ? `<p class="hero-sub">${FIXED_SHOWN[k]} ${won(fixedOf(k))}</p>` : ''}
         </div>`).join('')}
       </section>
-      ${fixedExp ? `<p class="hero-sub">지출 중 고정지출 ${won(fixedExp)}</p>` : ''}
 
       ${groups.length ? `<section class="list">
           ${groups.map(([k, g]) => `<div class="group-h">${KINDS[k].label}</div>${g.map(groupHTML).join('')}`).join('')}

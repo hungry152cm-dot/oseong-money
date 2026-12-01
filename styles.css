@@ -215,12 +215,12 @@ p { margin: 0; }
 .owner-tabs button.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow-s); }
 
 .hero { display: grid; grid-template-columns: 1fr 1fr; row-gap: var(--space-3); margin-top: var(--space-8); text-align: center; }
-/* 칸 안: 라벨과 금액을 가로로 (글자 아래선 맞춤) */
-.hero-col { min-width: 0; padding: 0 var(--space-2); display: flex; justify-content: center; align-items: baseline; gap: var(--space-2); }
+/* 칸 안: [라벨 금액] 가로 한 줄 + 그 아래 고정지출/고정수입 */
+.hero-col { min-width: 0; padding: 0 var(--space-2); display: flex; flex-direction: column; align-items: center; gap: var(--space-1); }
+.hero-main { max-width: 100%; display: flex; justify-content: center; align-items: baseline; gap: var(--space-2); }
 /* 첫 줄: 지출 │ 저금, 둘째 줄: 수입 (가운데, 두 칸 너비) */
 .hero-col:nth-child(2) { border-left: var(--border-hair) solid var(--line); }
 .hero-col:nth-child(3) { grid-column: 1 / -1; }
-.hero-col:nth-child(3) .skel-amount { width: 25%; }
 .hero-label { flex: none; font-size: var(--fs-caption); font-weight: var(--fw-medium); color: var(--text-3); }
 .hero-amount { min-width: 0; font-size: var(--fs-title); font-weight: var(--fw-bold); letter-spacing: var(--ls-tight); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .hero-amount.income { color: var(--income); }
@@ -232,7 +232,7 @@ p { margin: 0; }
 .hero.size-m .hero-amount { font-size: var(--fs-body-l); }
 .hero.size-s .hero-amount { font-size: var(--fs-body); }
 .hero.size-xs .hero-amount { font-size: var(--fs-caption); }
-.hero-sub { margin-top: var(--space-2); text-align: center; font-size: var(--fs-caption); color: var(--text-3); }
+.hero-sub { font-size: var(--fs-caption); color: var(--text-3); white-space: nowrap; }
 
 /* 목록 */
 .list { background: var(--surface); border-radius: var(--radius-l); margin-top: var(--space-8); padding: var(--space-1) 0 var(--space-2); overflow: hidden; }
@@ -267,7 +267,9 @@ p { margin: 0; }
 .list .skel { background: var(--bg); }
 .hero .skel { align-self: center; }
 .skel-label { flex: none; width: var(--space-8); height: var(--fs-caption); }
-.skel-amount { width: 50%; height: var(--fs-title); }
+.hero-main .skel-amount { width: calc(var(--space-16) + var(--space-8)); }
+.skel-amount { height: var(--fs-title); }
+.skel-hero-sub { width: calc(var(--space-16) + var(--space-4)); height: var(--fs-caption); }
 .skel-list { padding-bottom: var(--space-3); }
 .skel-group { width: var(--size-avatar); height: var(--fs-caption); margin: var(--space-5) var(--space-5) var(--space-1); }
 .skel-avatar { flex: none; width: var(--size-avatar); height: var(--size-avatar); border-radius: var(--radius-s); }
