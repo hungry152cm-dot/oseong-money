@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261201041703'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261201042032'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -347,7 +347,7 @@
       const items = g.items.slice().sort((x, y) => y.date.localeCompare(x.date) || LEVEL_ORDER.indexOf(lvOf(x.level)) - LEVEL_ORDER.indexOf(lvOf(y.level)));
       return `<button class="cat-row ${open ? 'open' : ''}" data-cat="${id}" aria-expanded="${open}">
           <div class="cat-ic">${short}</div>
-          <div class="item-main"><div class="item-title"><span>${name}</span></div><div class="item-sub">${g.items.length}건</div></div>
+          <div class="item-main"><div class="item-title"><span>${name}</span></div></div>
           <div class="item-amt ${KINDS[g.kind].cls}">${won(g.total)}</div>
           <span class="cat-chev">${CHEV_R}</span>
         </button>
@@ -360,7 +360,7 @@
       </section>
       <section class="list skel-list" aria-hidden="true">
         <i class="skel skel-group"></i>
-        ${[0, 1, 2].map(() => `<div class="cat-row"><i class="skel skel-avatar"></i><div class="item-main"><i class="skel skel-title"></i><i class="skel skel-sub"></i></div><i class="skel skel-amt"></i></div>`).join('')}
+        ${[0, 1, 2].map(() => `<div class="cat-row"><i class="skel skel-avatar"></i><div class="item-main"><i class="skel skel-title"></i></div><i class="skel skel-amt"></i></div>`).join('')}
       </section>`;
 
     const tab = (k, label) => `<button class="${state.owner === k ? 'active' : ''}" data-owner="${k}" aria-pressed="${state.owner === k}">${label}</button>`;

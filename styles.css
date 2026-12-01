@@ -274,7 +274,6 @@ p { margin: 0; }
 .skel-group { width: var(--size-avatar); height: var(--fs-caption); margin: var(--space-5) var(--space-5) var(--space-1); }
 .skel-avatar { flex: none; width: var(--size-avatar); height: var(--size-avatar); border-radius: var(--radius-s); }
 .skel-title { width: 44%; height: var(--fs-body-l); }
-.skel-sub { width: 20%; height: var(--fs-caption); margin-top: var(--space-1); }
 .skel-amt { flex: none; width: 22%; height: var(--fs-body-l); }
 @keyframes skel-pulse { 50% { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) { .skel, .amount-input input.tick, .icon-btn.spinning svg { animation: none; } }
