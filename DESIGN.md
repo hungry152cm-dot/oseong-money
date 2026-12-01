@@ -148,6 +148,7 @@
 | **주 버튼 (CTA)** | `.btn` | 파랑 바탕, `--on-color`, `--control-h-l`, `--radius-m`, `--fs-body-l` semibold | 호버 `--primary-strong`, 비활성 `--opacity-disabled` |
 | **하단 추가하기** | `.add-bar .btn` | 주 버튼 + bold (`--control-h-l`, `--fs-body-l`). 화면 아래 고정, 바닥에서 최소 `--space-8` | 눌림 살짝 작아짐 |
 | **보조 버튼** | `.btn.ghost` | `--bg` 바탕, `--text-2` | 호버 `--line` |
+| **텍스트 버튼** | `.btn.text` | 배경 없음, `--text-3` 글자. 높이·글자 크기는 다른 버튼과 같음. 취소처럼 덜 중요한 동작 | 호버 `--bg` 바탕 + `--text-2` |
 | **삭제 버튼** | `.btn.danger` | `--danger-weak` 바탕, `--danger` 글자 | 호버 `--danger-weak-2` |
 | **아이콘 버튼** | `.icon-btn` | `--control-h-s` 동그라미, 24px 선 아이콘 (‹ › 설정 새로고침) | 호버·눌림 `--line` |
 | **사람 탭 (토글)** | `.owner-tabs` | `--line` 바탕 + 안쪽 버튼 `--control-h-xs`, 최대 `--tabs-max-w` | 선택: 흰 바탕 + `--shadow-s` + `--text` |

@@ -290,6 +290,7 @@ p { margin: 0; }
 .btn:disabled { opacity: var(--opacity-disabled); }
 .btn.ghost { background: var(--bg); color: var(--text-2); }
 .btn.danger { background: var(--danger-weak); color: var(--danger); }
+.btn.text { background: transparent; color: var(--text-3); } /* 배경 없는 버튼: 취소처럼 덜 중요한 동작 */
 .btn-row { display: flex; gap: var(--space-2); margin-top: var(--space-2); }
 .btn-row .btn { flex: 1; }
 
@@ -380,6 +381,7 @@ input[type="date"].text-input { line-height: var(--control-h-m); }
   .btn:hover { background: var(--primary-strong); }
   .btn.ghost:hover { background: var(--line); }
   .btn.danger:hover { background: var(--danger-weak-2); }
+  .btn.text:hover { background: var(--bg); color: var(--text-2); }
   .seg button:not(.active):hover, .level-pick button:not(.active):hover { background: var(--line); }
   .seg button.active:hover { background: var(--primary-weak-2); }
   .seg.kind button.active.expense:hover { background: var(--danger-weak-2); }

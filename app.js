@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261201041307'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261201041410'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -493,7 +493,7 @@
     return new Promise((resolve) => {
       openSheet(`<h2>${esc(title)}</h2><div class="actions">${desc ? `<p class="desc">${esc(desc)}</p>` : ''}
         ${options.map((o) => `<button class="btn ${o.kind || 'ghost'}" data-k="${o.key}">${esc(o.label)}</button>`).join('')}
-        <button class="btn ghost" data-k="">취소</button></div>`, (el) => {
+        <button class="btn text" data-k="">취소</button></div>`, (el) => {
         el.addEventListener('click', (ev) => { const b = ev.target.closest('button[data-k]'); if (b) closeSheet(b.dataset.k || null); });
       });
       sheetResolve = resolve;
