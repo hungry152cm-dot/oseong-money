@@ -214,20 +214,23 @@ p { margin: 0; }
 .owner-tabs button { flex: 1; height: var(--control-h-xs); border-radius: var(--radius-xs); font-size: var(--fs-body); font-weight: var(--fw-semibold); color: var(--text-3); }
 .owner-tabs button.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow-s); }
 
-.hero { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: var(--space-8); text-align: center; }
-.hero-col { min-width: 0; padding: 0 var(--space-1); }
-.hero-col + .hero-col { border-left: var(--border-hair) solid var(--line); }
+.hero { display: grid; grid-template-columns: 1fr 1fr; row-gap: var(--space-5); margin-top: var(--space-8); text-align: center; }
+.hero-col { min-width: 0; padding: 0 var(--space-2); }
+/* 첫 줄: 지출 │ 저금, 둘째 줄: 수입 (가운데, 두 칸 너비) */
+.hero-col:nth-child(2) { border-left: var(--border-hair) solid var(--line); }
+.hero-col:nth-child(3) { grid-column: 1 / -1; }
+.hero-col:nth-child(3) .skel-amount { width: 30%; }
 .hero-label { font-size: var(--fs-caption); font-weight: var(--fw-medium); color: var(--text-3); }
-.hero-amount { margin-top: var(--space-1); font-size: var(--fs-title); font-weight: var(--fw-bold); letter-spacing: var(--ls-tight); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.hero-amount { margin-top: var(--space-1); font-size: var(--fs-headline); font-weight: var(--fw-bold); letter-spacing: var(--ls-tight); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .hero-amount.income { color: var(--income); }
 .hero-amount.saving { color: var(--saving); }
 .hero-amount { white-space: nowrap; overflow-wrap: normal; }
 /* 단위(원)는 숫자와 같은 글자 크기·굵기 */
 .hero-amount small { font-size: inherit; font-weight: inherit; }
 /* 세 칸 중 하나라도 안 들어가면 셋 다 같이 한 단계씩 작게 (app.js fitHero) */
-.hero.size-m .hero-amount { font-size: var(--fs-body-l); }
-.hero.size-s .hero-amount { font-size: var(--fs-body); }
-.hero.size-xs .hero-amount { font-size: var(--fs-caption); }
+.hero.size-m .hero-amount { font-size: var(--fs-title); }
+.hero.size-s .hero-amount { font-size: var(--fs-body-l); }
+.hero.size-xs .hero-amount { font-size: var(--fs-body); }
 .hero-sub { margin-top: var(--space-2); text-align: center; font-size: var(--fs-caption); color: var(--text-3); }
 
 /* 목록 */
@@ -261,8 +264,8 @@ p { margin: 0; }
 .cat-items .item { padding-left: var(--space-8); }
 .skel { display: block; background: var(--line); border-radius: var(--radius-xs); animation: skel-pulse var(--dur-pulse) ease-in-out infinite; }
 .list .skel { background: var(--bg); }
-.skel-label { width: 32%; height: var(--fs-caption); margin: 0 auto; }
-.skel-amount { width: 72%; height: var(--fs-title); margin: var(--space-1) auto 0; }
+.skel-label { width: var(--space-12); height: var(--fs-caption); margin: 0 auto; }
+.skel-amount { width: 60%; height: var(--fs-headline); margin: var(--space-1) auto 0; }
 .skel-list { padding-bottom: var(--space-3); }
 .skel-group { width: var(--size-avatar); height: var(--fs-caption); margin: var(--space-5) var(--space-5) var(--space-1); }
 .skel-avatar { flex: none; width: var(--size-avatar); height: var(--size-avatar); border-radius: var(--radius-s); }
