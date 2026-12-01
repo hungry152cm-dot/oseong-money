@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261129152642'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261201040651'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -505,7 +505,7 @@
     const e = occ?.e;
     const f = e
       ? { kind: e.kind, category: catOf(e), owner: e.owner, title: occ.title, amount: occ.amount, date: occ.date, cycle: e.cycle, monthDay: monthDayOf(e), level: occ.level || 0, memo: occ.memo || '' }
-      : { kind: 'expense', category: 'food', owner: state.owner === 'all' ? 'common' : state.owner, title: '', amount: '', date: state.month === todayStr().slice(0, 7) ? todayStr() : `${state.month}-01`, cycle: 'once', monthDay: 0, level: 0, memo: '' };
+      : newFormDefaults();
 
     const segBtns = (name, opts, cur, extra = '') => Object.entries(opts).map(([k, v]) =>
       `<button type="button" data-${name}="${k}" class="${String(cur) === k ? 'active ' + extra : ''}">${v}</button>`).join('');
@@ -616,6 +616,19 @@
     });
   }
 
+  // 새 내역: 지난번에 고른 기본 정보(날짜·누구·지출/저금/수입)와 중요도를 그대로 골라둠 (이 기기에만 기억)
+  // 날짜는 같은 날 이어서 입력할 때만 기억하고, 다음 날이 되면 다시 오늘 날짜로
+  function newFormDefaults() {
+    const last = ls.get('om.lastForm', {}) || {};
+    const kind = KINDS[last.kind] ? last.kind : 'expense';
+    let owner = OWNERS[last.owner] ? last.owner : (state.owner === 'all' ? 'common' : state.owner);
+    if (kind === 'income' && owner === 'common') owner = 'mom';
+    const fallbackDate = state.month === todayStr().slice(0, 7) ? todayStr() : `${state.month}-01`;
+    const date = last.savedOn === todayStr() && last.date ? last.date : fallbackDate;
+    return { kind, category: KINDS[kind].firstCat, owner, title: '', amount: '', date, cycle: 'once', monthDay: 0, level: LEVELS[last.level] ? Number(last.level) : 0, memo: '' };
+  }
+  const rememberForm = (f) => ls.set('om.lastForm', { kind: f.kind, owner: f.owner, level: f.level, date: f.date, savedOn: todayStr() });
+
   async function saveForm(occ, f) {
     if (!f.amount) return toast('금액을 입력해 주세요');
     if (!f.title) return toast('내용을 입력해 주세요');
@@ -623,6 +636,7 @@
 
     if (!occ) {
       const ent = { id: uid(), ...base, overrides: {}, createdAt: new Date().toISOString() };
+      rememberForm(f);
       closeSheet();
       if (await persist([ent])) toast(ent.cycle === 'once' ? '추가했어요' : `추가했어요. ${CYCLES[ent.cycle]} 자동으로 들어가요`);
       if (!occurrences(ent, state.month).length) { state.month = ent.date.slice(0, 7); render(); }
