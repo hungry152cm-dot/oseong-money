@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261202143052'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261202143254'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -550,7 +550,7 @@
             <div class="seg kind" role="group" aria-label="지출, 저금, 수입">${segBtns('kind', Object.fromEntries(KIND_ORDER.map((k) => [k, KINDS[k].label])), f.kind, f.kind)}</div>
           </div></div>
         <div class="field"><span class="label">중요도</span><div class="level-pick">${LEVEL_ORDER.map((i) =>
-          `<button type="button" data-level="${i}" class="${lvOf(f.level) === i ? 'active' : ''}"><i class="dot" style="--c:${LEVELS[i].color}"></i>${LEVELS[i].short}</button>`).join('')}</div></div>
+          `<button type="button" data-level="${i}" style="--c:${LEVELS[i].color}" class="${lvOf(f.level) === i ? 'active' : ''}"><i class="dot" style="--c:${LEVELS[i].color}"></i>${LEVELS[i].short}</button>`).join('')}</div></div>
         <div class="field">
           <label class="label" for="f-amount">금액</label>
           <div class="amount-input"><input id="f-amount" inputmode="numeric" autocomplete="off" placeholder="0" value="${f.amount ? Number(f.amount).toLocaleString('ko-KR') : ''}" /><span>원</span></div>
@@ -668,8 +668,8 @@
     let scope = 'forward';
     if (!structural) {
       scope = await choose('어떻게 바꿀까요?', '매번 반복되는 내역이에요.', [
-        { key: 'month', label: `${Number(M.slice(5))}월만 바꾸기` },
-        { key: 'forward', label: `${Number(M.slice(5))}월부터 계속 바꾸기`, kind: '' },
+        { key: 'month', label: '이번만 바꾸기' },
+        { key: 'forward', label: '앞으로 모두 바꾸기', kind: '' },
       ]);
       if (!scope) return;
     }
@@ -680,7 +680,7 @@
       const ov = { ...(e.overrides || {}) };
       ov[M] = { ...(ov[M] || {}), amount: base.amount, title: base.title, level: base.level, memo: base.memo, pay: base.pay };
       await persist([{ ...e, overrides: ov, updatedAt: now }]);
-      return toast(`${Number(M.slice(5))}월만 바꿨어요`);
+      return toast('이번만 바꿨어요');
     }
 
     // 이번 달부터: 시작 달이면 통째로 수정, 아니면 지난달까지 끊고 새로 이어감 (과거 기록 보존)
@@ -704,8 +704,8 @@
       return toast('삭제했어요');
     }
     const k = await choose('반복 내역 삭제', `${e.title} · ${cycleText(e)}`, [
-      { key: 'skip', label: `${mm}월만 빼기` },
-      { key: 'stop', label: `${mm}월부터 그만 (지난 기록은 유지)` },
+      { key: 'skip', label: '이번만 빼기' },
+      { key: 'stop', label: '앞으로 모두 그만하기 (지난 기록은 남아요)' },
       { key: 'all', label: '처음부터 전부 삭제', kind: 'danger' },
     ]);
     if (!k) return;
@@ -713,10 +713,10 @@
     if (k === 'skip') {
       const ov = { ...(e.overrides || {}) }; ov[M] = { ...(ov[M] || {}), skip: true };
       await persist([{ ...e, overrides: ov, updatedAt: now }]);
-      toast(`${mm}월에서 뺐어요`);
+      toast('이번만 뺐어요');
     } else if (k === 'stop' && e.date.slice(0, 7) < M) {
       await persist([{ ...e, endMonth: addMonth(M, -1), updatedAt: now }]);
-      toast(`${mm}월부터 더 이상 들어가지 않아요`);
+      toast('앞으로는 더 이상 들어가지 않아요');
     } else {
       await persist([], [e.id]);
       toast('삭제했어요');

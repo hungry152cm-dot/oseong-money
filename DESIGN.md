@@ -137,6 +137,7 @@
 | `--ease-out` | cubic-bezier(.2,.8,.2,1) | 바텀시트 |
 | `--z-bar` / `--z-dim` / `--z-sheet` / `--z-toast` | 5 / 10 / 11 / 20 | 하단 버튼 < 어두운 막 < 시트 < 알림 |
 | `--opacity-disabled` | .4 | 비활성 버튼 |
+| `--tint` | 16% | 색을 옅게 깔 때 섞는 양 (선택한 중요도 바탕) |
 
 ---
 
@@ -156,7 +157,7 @@
 | **선택 버튼** | `.seg` | `--bg` 바탕, `--control-h-s`, `--fs-body` semibold, 사이 `--space-1` | 선택: `--primary-weak` + 파랑 테두리(`--border-bold`, 진짜 테두리라 아이폰에서도 두께가 고름) / 지출 선택은 빨강 |
 | **카테고리 선택** | `.cat-pick` | 4열 격자, `--control-h-s`, `--fs-caption`, 사이 `--space-1` | 선택 버튼과 같음 |
 | **반복 날짜 선택** | `.seg.dense`(요일) / `.day-pick`(1~31, 7열) / `.pick-row` + `.select`(월·일) | 주기 바로 아래. 매주→요일, 매월→날짜, 매년→월·일. 선택지 사이 `--space-1` | 선택 버튼과 같음 |
-| **중요도 선택** | `.level-pick` | 7칸 한 줄, 점(`--size-dot-l`) + 이름 | 선택: 흰 바탕 + 검정 테두리 |
+| **중요도 선택** | `.level-pick` | 7칸 한 줄, 점(`--size-dot-l`) + 이름 | 선택: 그 점 색을 옅게 섞은 바탕(`--tint` 16%) + 점 색 테두리 |
 | **입력칸** | `.text-input` | `--bg` 바탕, `--control-h-m`, `--radius-s`, `--fs-body-l` | 호버 얇은 테두리, 포커스 파랑 테두리(`--border-bold`) |
 | **금액 입력** | `.amount-input` | 밑줄형, `--fs-headline` bold + "원" | 포커스 밑줄 파랑. 숫자를 칠 때마다 살짝 튀어오름(`.tick`, `--dur-fast`) |
 | **입력 묶음** | `.field` > `.label` + `.field-stack` | 라벨 하나 아래 여러 조작을 쌓음. 조작 사이 `--space-3` (선택지 사이 `--space-1`보다 멀고, 항목 사이 `--space-6`보다 가깝게) | — |
