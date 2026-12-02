@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261202145342'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261202145840'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -34,8 +34,8 @@
     saving: { deposit: ['적금', '적금'], savings: ['예금', '예금'], invest: ['투자', '투자'], emergency: ['비상금', '비상'], etc: ['기타', '기타'] },
     income: { salary: ['월급', '월급'], side: ['부수입', '부수'], etc: ['기타', '기타'] },
   };
-  // 카테고리 그림: Fluent Emoji(마이크로소프트, MIT) 컬러 그림. 파일은 emoji/<카테고리 키>.svg
-  const catIcon = (kind, key) => `<div class="cat-ic"><img src="emoji/${key}.svg" alt="" width="28" height="28" decoding="async" /></div>`;
+  // 카테고리 그림: Fluent Emoji Flat(마이크로소프트, MIT) 납작한 그림. 파일은 emoji/<카테고리 키>.svg
+  const catIcon = (kind, key) => `<div class="cat-ic"><img src="emoji/${key}.svg?v=${APP_VERSION}" alt="" width="28" height="28" decoding="async" /></div>`;
 
   // 내역 종류 3가지: 지출 / 저금 / 수입
   const KINDS = {
