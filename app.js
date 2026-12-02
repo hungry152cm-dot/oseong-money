@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261202143723'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261202143858'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -330,23 +330,27 @@
       });
       return [...map.values()].sort((x, y) => y.total - x.total);
     };
+    const splitRow = (key, name, short, pick) => {
+      const items = list.filter((o) => o.e.kind === 'expense' && pick(o));
+      return items.length ? { kind: 'expense', cat: key, name, short, items, total: sum(items) } : null;
+    };
     const sections = fixedTab
       ? [['고정지출', groupBy('expense')], ['고정저금', groupBy('saving')], ['고정수입', groupBy('income')]]
       : [
-        ['고정지출', groupBy('expense', (o) => isFixed(o.e), 'fixed')],
-        ['일반지출', groupBy('expense', (o) => !isFixed(o.e), 'normal')],
+        // 지출은 카테고리 대신 '고정지출' / '일반지출' 두 줄. 누르면 그 안의 내역이 펼쳐짐
+        [KINDS.expense.label, [splitRow('fixed', '고정지출', '고정', (o) => isFixed(o.e)), splitRow('normal', '일반지출', '일반', (o) => !isFixed(o.e))].filter(Boolean)],
         [KINDS.saving.label, groupBy('saving')],
         [KINDS.income.label, groupBy('income')],
       ];
     const groups = sections.filter(([, g]) => g.length);
 
-    const itemHTML = (o) => {
+    const itemHTML = (o, inFixedRow) => {
       const e = o.e, ow = OWNERS[e.owner] || OWNERS.common;
       const sub = [`${Number(o.date.slice(8))}일`, ow.label, e.cycle !== 'once' ? cycleText(e) : null, e.kind === 'expense' ? PAYS[o.pay] : null, o.memo].filter(Boolean).join(' · ');
       return `<button class="item" data-key="${esc(o.key)}">
         <div class="owner-ic" style="--c:${ow.color}">${ow.short}</div>
         <div class="item-main">
-          <div class="item-title"><i class="dot" style="--c:${LEVELS[lvOf(o.level)].color}"></i><span>${esc(o.title || '(이름 없음)')}</span>${isFixed(e) && e.kind === 'expense' ? '<em class="tag fixed">고정</em>' : ''}${o.overridden ? '<em class="tag">이번 달 수정</em>' : ''}</div>
+          <div class="item-title"><i class="dot" style="--c:${LEVELS[lvOf(o.level)].color}"></i><span>${esc(o.title || '(이름 없음)')}</span>${isFixed(e) && e.kind === 'expense' && !inFixedRow ? '<em class="tag fixed">고정</em>' : ''}${o.overridden ? '<em class="tag">이번 달 수정</em>' : ''}</div>
           <div class="item-sub">${esc(sub)}</div>
         </div>
         <div class="item-amt ${KINDS[e.kind].cls}">${KINDS[e.kind].sign}${won(o.amount)}</div>
@@ -354,7 +358,7 @@
     };
 
     const groupHTML = (g) => {
-      const id = `${g.kind}${g.part ? '-' + g.part : ''}:${g.cat}`, open = state.open.has(id), [name, short] = CATS[g.kind][g.cat];
+      const id = `${g.kind}${g.part ? '-' + g.part : ''}:${g.cat}`, open = state.open.has(id), [name, short] = g.name ? [g.name, g.short] : CATS[g.kind][g.cat];
       const items = g.items.slice().sort((x, y) => y.date.localeCompare(x.date) || LEVEL_ORDER.indexOf(lvOf(x.level)) - LEVEL_ORDER.indexOf(lvOf(y.level)));
       return `<button class="cat-row ${open ? 'open' : ''}" data-cat="${id}" aria-expanded="${open}">
           <div class="cat-ic">${short}</div>
@@ -362,7 +366,7 @@
           <div class="item-amt ${KINDS[g.kind].cls}">${won(g.total)}</div>
           <span class="cat-chev">${CHEV_R}</span>
         </button>
-        ${open ? `<div class="cat-items">${items.map(itemHTML).join('')}</div>` : ''}`;
+        ${open ? `<div class="cat-items">${items.map((o) => itemHTML(o, g.cat === 'fixed')).join('')}</div>` : ''}`;
     };
 
     const skeletonHTML = () => `
