@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261202144407'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261202144544'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -346,7 +346,7 @@
 
     const itemHTML = (o, inFixedRow) => {
       const e = o.e, ow = OWNERS[e.owner] || OWNERS.common;
-      const sub = [e.cycle === 'monthly' || e.cycle === 'yearly' ? null : `${Number(o.date.slice(8))}일`, ow.label, e.cycle !== 'once' ? cycleText(e) : null, e.kind === 'expense' ? PAYS[o.pay] : null, o.memo].filter(Boolean).join(' · ');
+      const sub = [e.cycle === 'monthly' || e.cycle === 'yearly' ? null : `${Number(o.date.slice(8))}일`, e.cycle !== 'once' ? cycleText(e) : null, e.kind === 'expense' ? PAYS[o.pay] : null, o.memo].filter(Boolean).join(' · ');
       return `<button class="item" data-key="${esc(o.key)}">
         <div class="owner-ic" style="--c:${ow.color}">${ow.short}</div>
         <div class="item-main">
