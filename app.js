@@ -2,13 +2,14 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261202150515'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261202150631'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
   const OWNERS = {
     mom: { label: '엄마', short: '엄마', color: 'var(--mom)' },
     dad: { label: '아빠', short: '아빠', color: 'var(--dad)' },
+    jiwon: { label: '지원', short: '지원', color: 'var(--jiwon)' },
     common: { label: '공통', short: '공통', color: 'var(--common)' },
   };
   // 중요도 색. 번호는 저장되는 값이라 바꾸지 말 것 (3번 주황은 없앰 → 중요로 표시)
@@ -410,7 +411,7 @@
         <button class="icon-btn" data-act="next" aria-label="다음 달" title="다음 달">${CHEV_R}</button>
       </div>
 
-      <nav class="owner-tabs">${tab('all', '전체')}${tab('fixed', '고정')}${tab('mom', '엄마')}${tab('dad', '아빠')}</nav>
+      <nav class="owner-tabs">${tab('all', '전체')}${tab('fixed', '고정')}${tab('mom', '엄마')}${tab('dad', '아빠')}${tab('jiwon', '지원')}</nav>
 
       ${state.loading ? (state.skeleton ? skeletonHTML() : '') : `
       <section class="hero">
@@ -565,7 +566,7 @@
       return '';
     };
     const draw = () => {
-      const ownerOpts = f.kind === 'income' ? { mom: '엄마', dad: '아빠' } : { mom: '엄마', dad: '아빠', common: '공통' }; // 수입만 공통 없음
+      const ownerOpts = f.kind === 'income' ? { mom: '엄마', dad: '아빠', jiwon: '지원' } : { mom: '엄마', dad: '아빠', jiwon: '지원', common: '공통' }; // 수입만 공통 없음
       if (f.kind === 'income' && f.owner === 'common') f.owner = 'mom';
       return `
         <h2>${e ? '내역 수정' : '내역 추가'}</h2>
