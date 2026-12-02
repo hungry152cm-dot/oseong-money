@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261202143254'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261202143444'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -310,8 +310,9 @@
     const sum = (arr) => arr.reduce((s, o) => s + Number(o.amount || 0), 0);
     const [, m] = M.split('-');
 
-    // 탭: 전체(공통 포함) / 엄마 / 아빠
-    const list = state.owner === 'all' ? occs.slice() : occs.filter((o) => o.e.owner === state.owner);
+    // 탭: 전체(공통 포함) / 고정(반복 내역만) / 엄마 / 아빠
+    const fixedTab = state.owner === 'fixed';
+    const list = state.owner === 'all' ? occs.slice() : fixedTab ? occs.filter((o) => isFixed(o.e)) : occs.filter((o) => o.e.owner === state.owner);
     const exp = list.filter((o) => o.e.kind === 'expense');
     const totalExp = sum(exp);
     // 고정 = 반복(매주·매월·매년) 내역. 지출·수입 칸 아래에 작게 표시
@@ -319,17 +320,25 @@
     const FIXED_SHOWN = { expense: '고정지출', income: '고정수입' };
     const totals = Object.fromEntries(KIND_ORDER.map((k) => [k, sum(list.filter((o) => o.e.kind === k))]));
 
-    // 카테고리별 묶음 (금액 큰 순)
-    const groupBy = (kind) => {
+    // 카테고리별 묶음 (금액 큰 순). 지출은 고정지출 / 일반지출로 나눠서 묶음
+    const groupBy = (kind, pick = () => true, part = '') => {
       const map = new Map();
-      list.filter((o) => o.e.kind === kind).forEach((o) => {
+      list.filter((o) => o.e.kind === kind && pick(o)).forEach((o) => {
         const c = catOf(o.e);
-        if (!map.has(c)) map.set(c, { kind, cat: c, items: [], total: 0 });
+        if (!map.has(c)) map.set(c, { kind, part, cat: c, items: [], total: 0 });
         const g = map.get(c); g.items.push(o); g.total += Number(o.amount || 0);
       });
       return [...map.values()].sort((x, y) => y.total - x.total);
     };
-    const groups = KIND_ORDER.map((k) => [k, groupBy(k)]).filter(([, g]) => g.length);
+    const sections = fixedTab
+      ? [['고정지출', groupBy('expense')], ['고정저금', groupBy('saving')], ['고정수입', groupBy('income')]]
+      : [
+        ['고정지출', groupBy('expense', (o) => isFixed(o.e), 'fixed')],
+        ['일반지출', groupBy('expense', (o) => !isFixed(o.e), 'normal')],
+        [KINDS.saving.label, groupBy('saving')],
+        [KINDS.income.label, groupBy('income')],
+      ];
+    const groups = sections.filter(([, g]) => g.length);
 
     const itemHTML = (o) => {
       const e = o.e, ow = OWNERS[e.owner] || OWNERS.common;
@@ -345,7 +354,7 @@
     };
 
     const groupHTML = (g) => {
-      const id = `${g.kind}:${g.cat}`, open = state.open.has(id), [name, short] = CATS[g.kind][g.cat];
+      const id = `${g.kind}${g.part ? '-' + g.part : ''}:${g.cat}`, open = state.open.has(id), [name, short] = CATS[g.kind][g.cat];
       const items = g.items.slice().sort((x, y) => y.date.localeCompare(x.date) || LEVEL_ORDER.indexOf(lvOf(x.level)) - LEVEL_ORDER.indexOf(lvOf(y.level)));
       return `<button class="cat-row ${open ? 'open' : ''}" data-cat="${id}" aria-expanded="${open}">
           <div class="cat-ic">${short}</div>
@@ -384,7 +393,7 @@
         <button class="icon-btn" data-act="next" aria-label="다음 달" title="다음 달">${CHEV_R}</button>
       </div>
 
-      <nav class="owner-tabs">${tab('all', '전체')}${tab('mom', '엄마')}${tab('dad', '아빠')}</nav>
+      <nav class="owner-tabs">${tab('all', '전체')}${tab('fixed', '고정')}${tab('mom', '엄마')}${tab('dad', '아빠')}</nav>
 
       ${state.loading ? (state.skeleton ? skeletonHTML() : '') : `
       <section class="hero">
@@ -393,12 +402,12 @@
             <p class="hero-label">${KINDS[k].label}</p>
             <p class="hero-amount ${KINDS[k].cls}"><span data-count="${k}" data-value="${totals[k]}">${Math.round(totals[k]).toLocaleString('ko-KR')}</span><small>원</small></p>
           </div>
-          ${FIXED_SHOWN[k] && fixedOf(k) ? `<p class="hero-sub">${FIXED_SHOWN[k]} ${won(fixedOf(k))}</p>` : ''}
+          ${!fixedTab && FIXED_SHOWN[k] && fixedOf(k) ? `<p class="hero-sub">${FIXED_SHOWN[k]} ${won(fixedOf(k))}</p>` : ''}
         </div>`).join('')}
       </section>
 
       ${groups.length ? `<section class="list">
-          ${groups.map(([k, g]) => `<div class="group-h">${KINDS[k].label}</div>${g.map(groupHTML).join('')}`).join('')}
+          ${groups.map(([title, g]) => `<div class="group-h">${title}</div>${g.map(groupHTML).join('')}`).join('')}
         </section>` : `<p class="empty">이번 달 내역이 없어요.<br/>아래 추가하기 버튼으로 넣어보세요</p>`}`}
     `;
     state._occs = occs;
@@ -633,11 +642,11 @@
   function newFormDefaults() {
     const last = ls.get('om.lastForm', {}) || {};
     const kind = KINDS[last.kind] ? last.kind : 'expense';
-    let owner = OWNERS[last.owner] ? last.owner : (state.owner === 'all' ? 'common' : state.owner);
+    let owner = OWNERS[last.owner] ? last.owner : (OWNERS[state.owner] ? state.owner : 'common');
     if (kind === 'income' && owner === 'common') owner = 'mom';
     const fallbackDate = state.month === todayStr().slice(0, 7) ? todayStr() : `${state.month}-01`;
     const date = last.savedOn === todayStr() && last.date ? last.date : fallbackDate;
-    return { kind, category: KINDS[kind].firstCat, owner, title: '', amount: '', date, cycle: 'once', monthDay: 0, level: LEVELS[last.level] ? Number(last.level) : 0, memo: '', pay: '' };
+    return { kind, category: KINDS[kind].firstCat, owner, title: '', amount: '', date, cycle: state.owner === 'fixed' ? 'monthly' : 'once', monthDay: 0, level: LEVELS[last.level] ? Number(last.level) : 0, memo: '', pay: '' };
   }
   const rememberForm = (f) => ls.set('om.lastForm', { kind: f.kind, owner: f.owner, level: f.level, date: f.date, savedOn: todayStr() });
 
