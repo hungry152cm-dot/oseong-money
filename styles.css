@@ -117,6 +117,8 @@
 
   /* ---------- 레이아웃 ---------- */
   --layout-max-w: 480px;    /* 화면·시트 최대 너비 */
+  --switch-w: 44px;         /* 켜고 끄는 스위치 너비 */
+  --switch-h: 26px;         /* 스위치 높이 */
   --tabs-max-w: 340px;      /* 전체/고정/엄마/아빠/지원 토글 최대 너비 */
   --sheet-max-h: 92dvh;     /* 바텀시트 최대 높이 */
 
@@ -162,7 +164,7 @@
   }
   * { corner-shape: var(--corner); }
   /* 동그라미·알약 모양은 스퀴클이면 네모처럼 보여서 일반 둥근 모양 유지 */
-  .dot, .icon-btn, .mode-badge, .pin-dots i, .sheet-handle::after { corner-shape: round; }
+  .dot, .icon-btn, .mode-badge, .pin-dots i, .sheet-handle::after, .switch, .switch i { corner-shape: round; }
 }
 
 /* ===== 기본 ===== */
@@ -234,6 +236,13 @@ p { margin: 0; }
 .owner-tabs button { flex: 1; height: var(--control-h-xs); border-radius: var(--radius-xs); font-size: var(--fs-body); font-weight: var(--fw-semibold); color: var(--text-3); }
 .owner-tabs button.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow-s); }
 
+/* 켜고 끄는 스위치 (고정 탭: 지원 포함) */
+.switch-row { display: flex; justify-content: center; align-items: center; gap: var(--space-2); margin-top: var(--space-3); font-size: var(--fs-caption); color: var(--text-2); }
+.switch { position: relative; width: var(--switch-w); height: var(--switch-h); border-radius: var(--radius-full); background: var(--line); transition: background-color var(--dur-fast); }
+.switch::before { content: ""; position: absolute; inset: calc((var(--switch-h) - var(--control-h-s)) / 2) calc((var(--switch-w) - var(--control-h-s)) / 2); } /* 누르는 범위 44px */
+.switch i { position: absolute; top: var(--space-half); left: var(--space-half); width: calc(var(--switch-h) - var(--space-1)); height: calc(var(--switch-h) - var(--space-1)); border-radius: var(--radius-full); background: var(--surface); box-shadow: var(--shadow-s); transition: transform var(--dur-fast) var(--ease-out); }
+.switch[aria-checked="true"] { background: var(--primary); }
+.switch[aria-checked="true"] i { transform: translateX(calc(var(--switch-w) - var(--switch-h))); }
 .hero { display: grid; grid-template-columns: 1fr 1fr; row-gap: var(--space-3); margin-top: var(--space-8); text-align: center; }
 /* 칸 안: [라벨 금액] 가로 한 줄 + 그 아래 고정지출/고정수입 */
 .hero-col { min-width: 0; padding: 0 var(--space-2); display: flex; flex-direction: column; align-items: center; gap: var(--space-1); }
@@ -405,6 +414,8 @@ input[type="date"].text-input { line-height: var(--control-h-m); }
 /* ===== 호버 (마우스 쓰는 기기에서만) ===== */
 @media (hover: hover) {
   .keypad button:hover { background: var(--primary-weak-2); }
+  .switch:hover { background: var(--text-3); }
+  .switch[aria-checked="true"]:hover { background: var(--primary-strong); }
   .owner-tabs button:not(.active):hover { color: var(--text-2); background: var(--bg); }
   .month-nav button:hover, .icon-btn:hover { background: var(--line); color: var(--text); }
   .item:hover, .cat-row:not(.static):hover { background: var(--bg); }

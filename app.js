@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261202150631'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261202151120'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -152,6 +152,7 @@
     month: todayStr().slice(0, 7),
     owner: 'all',   // all | mom | dad
     open: new Set(), // 홈에서 펼친 카테고리 (kind:category)
+    fixedWithJiwon: ls.get('om.fixedWithJiwon', true) !== false, // 고정 탭에 지원 내역 포함 (이 기기에 기억)
   };
 
   // ================= 반복 내역 펼치기 =================
@@ -319,7 +320,7 @@
 
     // 탭: 전체(공통 포함) / 고정(반복 내역만) / 엄마 / 아빠
     const fixedTab = state.owner === 'fixed';
-    const list = state.owner === 'all' ? occs.slice() : fixedTab ? occs.filter((o) => isFixed(o.e)) : occs.filter((o) => o.e.owner === state.owner);
+    const list = state.owner === 'all' ? occs.slice() : fixedTab ? occs.filter((o) => isFixed(o.e) && (state.fixedWithJiwon || o.e.owner !== 'jiwon')) : occs.filter((o) => o.e.owner === state.owner);
     const exp = list.filter((o) => o.e.kind === 'expense');
     const totalExp = sum(exp);
     // 고정 = 반복(매주·매월·매년) 내역. 지출·수입 칸 아래에 작게 표시
@@ -412,6 +413,7 @@
       </div>
 
       <nav class="owner-tabs">${tab('all', '전체')}${tab('fixed', '고정')}${tab('mom', '엄마')}${tab('dad', '아빠')}${tab('jiwon', '지원')}</nav>
+      ${fixedTab ? `<label class="switch-row"><span>지원 포함</span><button type="button" class="switch" role="switch" aria-checked="${state.fixedWithJiwon}" aria-label="고정 탭에 지원 내역 포함" data-act="toggle-jiwon"><i></i></button></label>` : ''}
 
       ${state.loading ? (state.skeleton ? skeletonHTML() : '') : `
       <section class="hero">
@@ -471,6 +473,7 @@
     if (t.dataset.act === 'menu') return openMenu();
     if (t.dataset.act === 'refresh') return refresh();
     if (t.dataset.owner) { state.owner = t.dataset.owner; return render(); }
+    if (t.dataset.act === 'toggle-jiwon') { state.fixedWithJiwon = !state.fixedWithJiwon; ls.set('om.fixedWithJiwon', state.fixedWithJiwon); return render(); }
     if (t.dataset.cat) { const id = t.dataset.cat; state.open.has(id) ? state.open.delete(id) : state.open.add(id); return render(); }
     if (t.dataset.key) { const o = state._occs.find((x) => x.key === t.dataset.key); if (o) openForm(o); }
   });
