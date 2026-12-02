@@ -99,6 +99,7 @@
 | `--radius-m` | 16px | 큰 버튼, PIN 칸, 키패드 |
 | `--radius-l` | 24px | 카드(목록), 바텀시트 위쪽 |
 | `--radius-full` | 999px | 동그라미, 알약 모양 |
+| `--corner` | round → squircle | 모서리 모양. **스퀴클을 지원하는 브라우저에서는 모든 모서리가 스퀴클**이 되고, 반지름은 1.5배(xs 12 · s 18 · m 24 · l 36)로 커짐. 지원 안 하면 일반 둥근 모서리 |
 
 ### 2-7. 높이 (누르는 요소)
 | 토큰 | 값 | 쓰는 곳 |
@@ -117,8 +118,8 @@
 | `--size-dot-s` / `-m` / `-l` | 10 / 14 / 16px | 목록 점 / PIN 점 / 중요도 선택 점 |
 | `--size-handle-w` × `-h` | 36 × 4px | 바텀시트 손잡이 |
 | `--size-pin-w` | 220px | PIN 칸 너비 |
-| `--border-hair` | 1px | 구분선, 입력칸 호버 |
-| `--border-bold` | 2px | 선택된 버튼 테두리, 포커스, PIN 칸, 금액 밑줄 |
+| `--border-hair` | 1px | 구분선, 입력칸 호버, **선택된 버튼 테두리** |
+| `--border-bold` | 2px | 포커스, PIN 칸, 금액 밑줄 |
 | `--layout-max-w` | 480px | 화면·시트 최대 너비 |
 | `--tabs-max-w` | 280px | 사람 탭 최대 너비 |
 | `--sheet-max-h` | 92dvh | 바텀시트 최대 높이 |
@@ -154,7 +155,7 @@
 | **사람 탭 (토글)** | `.owner-tabs` | `--line` 바탕 + 안쪽 버튼 `--control-h-xs`, 최대 `--tabs-max-w` | 선택: 흰 바탕 + `--shadow-s` + `--text` |
 | **선택 해제 가능한 선택 버튼** | `.seg` (결제 수단) | 선택 버튼과 같은 모양. 고른 걸 다시 누르면 선택이 풀림. 라벨에 "(선택)", 아래 안내 `.hint` | 선택 버튼과 같음 |
 | **종류 선택** | `.seg.kind` | 지출 · 저금 · 수입 | 선택 색: 지출 빨강(`--danger-weak`), 저금 초록(`--saving-weak`), 수입 파랑(`--primary-weak`) |
-| **선택 버튼** | `.seg` | `--bg` 바탕, `--control-h-s`, `--fs-body` semibold, 사이 `--space-1` | 선택: `--primary-weak` + 파랑 테두리(`--border-bold`, 진짜 테두리라 아이폰에서도 두께가 고름) / 지출 선택은 빨강 |
+| **선택 버튼** | `.seg` | `--bg` 바탕, `--control-h-s`, `--fs-body` semibold, 사이 `--space-1` | 선택: `--primary-weak` + 파랑 테두리(`--border-hair` 1px, 진짜 테두리라 아이폰에서도 두께가 고름) / 지출 선택은 빨강 |
 | **카테고리 선택** | `.cat-pick` | 4열 격자, `--control-h-s`, `--fs-caption`, 사이 `--space-1` | 선택 버튼과 같음 |
 | **반복 날짜 선택** | `.seg.dense`(요일) / `.day-pick`(1~31, 7열) / `.pick-row` + `.select`(월·일) | 주기 바로 아래. 매주→요일, 매월→날짜, 매년→월·일. 선택지 사이 `--space-1` | 선택 버튼과 같음 |
 | **중요도 선택** | `.level-pick` | 7칸 한 줄, 점(`--size-dot-l`) + 이름 | 선택: 그 점 색을 옅게 섞은 바탕(`--tint` 16%) + 점 색 테두리 |
