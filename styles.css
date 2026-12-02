@@ -102,6 +102,7 @@
 
   /* ---------- 크기 (고정 크기 요소) ---------- */
   --size-avatar: 40px;      /* 사람·카테고리 아이콘 칸 */
+  --size-emoji: 28px;       /* 카테고리 이모지 그림 */
   --size-dot-s: 10px;       /* 목록 중요도 점 */
   --size-dot-m: 14px;       /* PIN 입력 점 */
   --size-dot-l: 16px;       /* 중요도 선택 점 */
@@ -273,10 +274,9 @@ p { margin: 0; }
 .cat-row:not(.static):active { background: var(--bg); }
 .cat-ic {
   flex: none; width: var(--size-avatar); height: var(--size-avatar); border-radius: var(--radius-s); display: grid; place-items: center;
-  /* 카테고리 색을 옅게 깐 바탕 + 같은 색 선 아이콘 */
-  background: color-mix(in srgb, var(--c, var(--text-3)) var(--tint), var(--surface)); color: var(--c, var(--text-2));
+  background: var(--bg); /* 이모지 그림 뒤 회색 칸 */
 }
-.cat-ic svg { width: var(--icon-size); height: var(--icon-size); }
+.cat-ic img { width: var(--size-emoji); height: var(--size-emoji); display: block; }
 /* 펼칠 수 없는 카테고리 줄 (전체 탭): 누르는 느낌 없앰, 화살표 자리만큼 오른쪽 여백 */
 .cat-row.static { cursor: default; padding-right: calc(var(--space-4) + var(--icon-size) + var(--space-3)); }
 .cat-chev { flex: none; display: grid; place-items: center; width: var(--icon-size); height: var(--icon-size); color: var(--text-3); transition: transform var(--dur-base); }
