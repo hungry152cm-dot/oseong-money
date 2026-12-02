@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261201042032'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261202001949'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -53,6 +53,8 @@
     if (e.cycle === 'yearly') return `매년 ${Number(e.date.slice(5, 7))}월 ${Number(e.date.slice(8, 10))}일`;
     return '한 번';
   };
+  // 지출 결제 수단 (선택 안 해도 됨)
+  const PAYS = { card: '카드', cash: '현금' };
   const CYCLES = { once: '한 번', weekly: '매주', monthly: '매월', yearly: '매년' };
 
   // ================= 유틸 =================
@@ -159,7 +161,7 @@
     const mday = monthDayOf(e);
     const mk = (d) => ({
       e, key: `${e.id}@${M}-${pad(d)}`, date: `${M}-${pad(d)}`,
-      amount: ov.amount ?? e.amount, title: ov.title ?? e.title, level: ov.level ?? e.level, memo: ov.memo ?? e.memo,
+      amount: ov.amount ?? e.amount, title: ov.title ?? e.title, level: ov.level ?? e.level, memo: ov.memo ?? e.memo, pay: ov.pay ?? e.pay,
       overridden: Object.keys(ov).length > 0,
     });
     switch (e.cycle) {
@@ -331,7 +333,7 @@
 
     const itemHTML = (o) => {
       const e = o.e, ow = OWNERS[e.owner] || OWNERS.common;
-      const sub = [`${Number(o.date.slice(8))}일`, ow.label, e.cycle !== 'once' ? cycleText(e) : null, o.memo].filter(Boolean).join(' · ');
+      const sub = [`${Number(o.date.slice(8))}일`, ow.label, e.cycle !== 'once' ? cycleText(e) : null, e.kind === 'expense' ? PAYS[o.pay] : null, o.memo].filter(Boolean).join(' · ');
       return `<button class="item" data-key="${esc(o.key)}">
         <div class="owner-ic" style="--c:${ow.color}">${ow.short}</div>
         <div class="item-main">
@@ -509,7 +511,7 @@
   function openForm(occ) {
     const e = occ?.e;
     const f = e
-      ? { kind: e.kind, category: catOf(e), owner: e.owner, title: occ.title, amount: occ.amount, date: occ.date, cycle: e.cycle, monthDay: monthDayOf(e), level: occ.level || 0, memo: occ.memo || '' }
+      ? { kind: e.kind, category: catOf(e), owner: e.owner, title: occ.title, amount: occ.amount, date: occ.date, cycle: e.cycle, monthDay: monthDayOf(e), level: occ.level || 0, memo: occ.memo || '', pay: occ.pay || '' }
       : newFormDefaults();
 
     const segBtns = (name, opts, cur, extra = '') => Object.entries(opts).map(([k, v]) =>
@@ -563,6 +565,10 @@
             ${repeatPicker()}
           </div>
           <p class="hint">${f.cycle === 'once' ? '이 날짜에 한 번만 기록돼요' : `${cycleText(f)}마다 자동으로 들어가요${f.cycle === 'monthly' && f.monthDay > 28 ? ' (그 날짜가 없는 달은 말일)' : ''}${f.kind === 'expense' ? '. 고정지출로 계산돼요' : ''}`}</p></div>
+        ${f.kind === 'expense' ? `<div class="field"><span class="label">결제 수단 (선택)</span>
+          <div class="seg" role="group" aria-label="결제 수단">${Object.entries(PAYS).map(([k, v]) =>
+            `<button type="button" data-pay="${k}" class="${f.pay === k ? 'active' : ''}" aria-pressed="${f.pay === k}">${v}</button>`).join('')}</div>
+          <p class="hint">고른 걸 한 번 더 누르면 선택이 풀려요</p></div>` : ''}
         <div class="field"><label class="label" for="f-memo">메모</label>
           <input id="f-memo" class="text-input" placeholder="선택" value="${esc(f.memo)}" maxlength="60" /></div>
         <button class="btn" data-act="save">${e ? '저장' : '추가하기'}</button>
@@ -609,6 +615,7 @@
         if (d.kind) { f.kind = d.kind; if (!CATS[f.kind][f.category]) f.category = KINDS[f.kind].firstCat; if (d.kind === 'income' && f.owner === 'common') f.owner = 'mom'; return redraw(); }
         if (d.owner) { f.owner = d.owner; return redraw(); }
         if (d.category) { f.category = d.category; return redraw(); }
+        if (d.pay) { f.pay = f.pay === d.pay ? '' : d.pay; return redraw(); } // 다시 누르면 선택 해제
         if (d.cycle) { f.cycle = d.cycle; return redraw(); }
         // 요일·날짜를 고르면 시작 날짜도 그에 맞게 옮김
         const setDate = (ds) => { sync(); f.date = ds; $('#f-date', el).value = ds; };
@@ -630,14 +637,14 @@
     if (kind === 'income' && owner === 'common') owner = 'mom';
     const fallbackDate = state.month === todayStr().slice(0, 7) ? todayStr() : `${state.month}-01`;
     const date = last.savedOn === todayStr() && last.date ? last.date : fallbackDate;
-    return { kind, category: KINDS[kind].firstCat, owner, title: '', amount: '', date, cycle: 'once', monthDay: 0, level: LEVELS[last.level] ? Number(last.level) : 0, memo: '' };
+    return { kind, category: KINDS[kind].firstCat, owner, title: '', amount: '', date, cycle: 'once', monthDay: 0, level: LEVELS[last.level] ? Number(last.level) : 0, memo: '', pay: '' };
   }
   const rememberForm = (f) => ls.set('om.lastForm', { kind: f.kind, owner: f.owner, level: f.level, date: f.date, savedOn: todayStr() });
 
   async function saveForm(occ, f) {
     if (!f.amount) return toast('금액을 입력해 주세요');
     if (!f.title) return toast('내용을 입력해 주세요');
-    const base = { kind: f.kind, category: f.category, owner: f.owner, title: f.title, amount: f.amount, date: f.date, cycle: f.cycle, monthDay: f.cycle === 'monthly' ? f.monthDay : undefined, level: f.level, memo: f.memo };
+    const base = { kind: f.kind, category: f.category, owner: f.owner, title: f.title, amount: f.amount, date: f.date, cycle: f.cycle, monthDay: f.cycle === 'monthly' ? f.monthDay : undefined, level: f.level, memo: f.memo, pay: f.kind === 'expense' && PAYS[f.pay] ? f.pay : undefined };
 
     if (!occ) {
       const ent = { id: uid(), ...base, overrides: {}, createdAt: new Date().toISOString() };
@@ -671,7 +678,7 @@
 
     if (scope === 'month') {
       const ov = { ...(e.overrides || {}) };
-      ov[M] = { ...(ov[M] || {}), amount: base.amount, title: base.title, level: base.level, memo: base.memo };
+      ov[M] = { ...(ov[M] || {}), amount: base.amount, title: base.title, level: base.level, memo: base.memo, pay: base.pay };
       await persist([{ ...e, overrides: ov, updatedAt: now }]);
       return toast(`${Number(M.slice(5))}월만 바꿨어요`);
     }
