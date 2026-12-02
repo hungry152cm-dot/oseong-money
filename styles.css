@@ -367,8 +367,8 @@ input[type="date"].text-input { line-height: var(--control-h-m); }
 /* ===== 알림 메시지 ===== */
 .toast {
   position: fixed; left: 50%; bottom: max(calc(var(--control-h-xl) + var(--space-12)), calc(env(safe-area-inset-bottom, 0px) + var(--control-h-xl) + var(--space-8))); transform: translate(-50%, 20px);
-  z-index: var(--z-toast); width: calc(100% - var(--space-8)); max-width: calc(var(--layout-max-w) - var(--space-8)); padding: var(--space-3) var(--space-5); border-radius: var(--radius-s);
-  background: var(--toast-bg); color: var(--on-color); font-size: var(--fs-body); text-align: center;
+  z-index: var(--z-toast); width: max-content; max-width: min(calc(100vw - var(--space-8)), calc(var(--layout-max-w) - var(--space-8))); padding: var(--space-3) var(--space-5); border-radius: var(--radius-s);
+  background: var(--toast-bg); color: var(--on-color); font-size: var(--fs-body); text-align: center; word-break: keep-all;
   opacity: 0; pointer-events: none; transition: var(--dur-base);
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
