@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261202150157'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261202150340'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -35,7 +35,9 @@
     income: { salary: ['월급', '월급'], side: ['부수입', '부수'], etc: ['기타', '기타'] },
   };
   // 카테고리 그림: Fluent Emoji Flat(마이크로소프트, MIT) 납작한 그림. 파일은 emoji/<카테고리 키>.svg
-  const catIcon = (kind, key) => `<div class="cat-ic"><img src="emoji/${key}.svg?v=${APP_VERSION}" alt="" width="20" height="20" decoding="async" /></div>`;
+  // 그림마다 가장 많이 쓰인 선명한 색(그림에서 자동 추출). 이 색을 --tint 만큼 옅게 깔아 칸 바탕으로 씀
+  const CAT_MAIN = {"deposit": "#f9c23c", "edu": "#321b41", "emergency": "#8d65c5", "etc": "#fac87c", "event": "#fcd53f", "fixed": "#f8312f", "food": "#c9c0d4", "health": "#fcd53f", "house": "#f3c07b", "insurance": "#00a6ed", "invest": "#319fe7", "leisure": "#7d4533", "living": "#00a6ed", "normal": "#00a6ed", "phone": "#321b41", "salary": "#f3c07b", "savings": "#321b41", "side": "#aeddff", "subscribe": "#83cbff", "transport": "#f8312f"};
+  const catIcon = (kind, key) => `<div class="cat-ic" style="--c:${CAT_MAIN[key] || 'var(--text-3)'}"><img src="emoji/${key}.svg?v=${APP_VERSION}" alt="" width="20" height="20" decoding="async" /></div>`;
 
   // 내역 종류 3가지: 지출 / 저금 / 수입
   const KINDS = {

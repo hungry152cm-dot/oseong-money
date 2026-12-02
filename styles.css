@@ -274,7 +274,7 @@ p { margin: 0; }
 .cat-row:not(.static):active { background: var(--bg); }
 .cat-ic {
   flex: none; width: var(--size-avatar); height: var(--size-avatar); border-radius: var(--radius-s); display: grid; place-items: center;
-  background: var(--bg); /* 이모지 그림 뒤 회색 칸 */
+  background: color-mix(in srgb, var(--c, var(--text-3)) var(--tint), var(--surface)); /* 그림 주 색을 옅게 */
 }
 .cat-ic img { width: var(--size-emoji); height: var(--size-emoji); display: block; }
 /* 펼칠 수 없는 카테고리 줄 (전체 탭): 누르는 느낌 없앰, 화살표 자리만큼 오른쪽 여백 */
