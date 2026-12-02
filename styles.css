@@ -243,6 +243,11 @@ p { margin: 0; }
 .switch i { position: absolute; top: var(--space-half); left: var(--space-half); width: calc(var(--switch-h) - var(--space-1)); height: calc(var(--switch-h) - var(--space-1)); border-radius: var(--radius-full); background: var(--surface); box-shadow: var(--shadow-s); transition: transform var(--dur-fast) var(--ease-out); }
 .switch[aria-checked="true"] { background: var(--primary); }
 .switch[aria-checked="true"] i { transform: translateX(calc(var(--switch-w) - var(--switch-h))); }
+/* 옆으로 밀어 탭을 바꿀 때: 금액·목록이 민 방향에서 살짝 들어옴 */
+.slide-from-right :is(.switch-row, .hero, .list, .empty) { animation: slide-in-right var(--dur-base) var(--ease-out); }
+.slide-from-left :is(.switch-row, .hero, .list, .empty) { animation: slide-in-left var(--dur-base) var(--ease-out); }
+@keyframes slide-in-right { from { transform: translateX(var(--space-8)); opacity: 0; } }
+@keyframes slide-in-left { from { transform: translateX(calc(-1 * var(--space-8))); opacity: 0; } }
 .hero { display: grid; grid-template-columns: 1fr 1fr; row-gap: var(--space-3); margin-top: var(--space-8); text-align: center; }
 /* 칸 안: [라벨 금액] 가로 한 줄 + 그 아래 고정지출/고정수입 */
 .hero-col { min-width: 0; padding: 0 var(--space-2); display: flex; flex-direction: column; align-items: center; gap: var(--space-1); }
@@ -313,7 +318,7 @@ p { margin: 0; }
 .skel-title { width: 44%; height: var(--fs-body-l); }
 .skel-amt { flex: none; width: 22%; height: var(--fs-body-l); }
 @keyframes skel-pulse { 50% { opacity: .45; } }
-@media (prefers-reduced-motion: reduce) { .skel, .amount-input input.tick, .icon-btn.spinning svg { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .slide-from-right *, .slide-from-left *, .skel, .amount-input input.tick, .icon-btn.spinning svg { animation: none; } }
 .empty { margin-top: var(--space-8); padding: var(--space-12) var(--space-5); text-align: center; color: var(--text-3); line-height: var(--lh-text); }
 
 /* 하단 추가하기 */

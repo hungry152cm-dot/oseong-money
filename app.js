@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261202151500'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261202151655'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -465,6 +465,26 @@
       requestAnimationFrame(step);
     });
   }
+
+  // 홈을 옆으로 밀면 옆 탭으로 (전체 ↔ 고정 ↔ 엄마 ↔ 아빠 ↔ 지원)
+  const TAB_ORDER = ['all', 'fixed', 'mom', 'dad', 'jiwon'];
+  let swipe = null;
+  $('#app').addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1 || state.loading) { swipe = null; return; }
+    swipe = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() };
+  }, { passive: true });
+  $('#app').addEventListener('touchend', (e) => {
+    if (!swipe) return;
+    const dx = e.changedTouches[0].clientX - swipe.x, dy = e.changedTouches[0].clientY - swipe.y;
+    const quick = Date.now() - swipe.t < 600; swipe = null;
+    // 가로로 충분히(60px) 그리고 세로보다 훨씬 많이 밀었을 때만 (위아래 스크롤과 헷갈리지 않게)
+    if (!quick || Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    const i = TAB_ORDER.indexOf(state.owner), next = TAB_ORDER[i + (dx < 0 ? 1 : -1)];
+    if (!next) return;
+    state.owner = next; render();
+    const app = $('#app'); app.classList.remove('slide-from-left', 'slide-from-right'); void app.offsetWidth;
+    app.classList.add(dx < 0 ? 'slide-from-right' : 'slide-from-left');
+  }, { passive: true });
 
   $('#app').addEventListener('click', (ev) => {
     const t = ev.target.closest('button'); if (!t) return;
