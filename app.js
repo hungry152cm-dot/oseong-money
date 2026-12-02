@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261202143444'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261202143553'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -27,7 +27,7 @@
   // 카테고리: key → [이름, 아이콘 글자]
   const CATS = {
     expense: {
-      food: ['식비', '식비'], house: ['주거·관리비', '주거'], transport: ['교통·차량', '교통'], phone: ['통신', '통신'],
+      food: ['식비', '식비'], house: ['주거·관리비', '주거'], transport: ['교통·차량', '교통'], phone: ['통신', '통신'], subscribe: ['구독', '구독'],
       insurance: ['보험', '보험'], edu: ['교육·육아', '교육'], health: ['의료·건강', '의료'], living: ['생활·쇼핑', '생활'],
       event: ['경조사·선물', '경조'], leisure: ['여가·외식', '여가'], etc: ['기타', '기타'],
     },
@@ -330,15 +330,15 @@
       });
       return [...map.values()].sort((x, y) => y.total - x.total);
     };
-    const sections = fixedTab
-      ? [['고정지출', groupBy('expense')], ['고정저금', groupBy('saving')], ['고정수입', groupBy('income')]]
-      : [
-        ['고정지출', groupBy('expense', (o) => isFixed(o.e), 'fixed')],
-        ['일반지출', groupBy('expense', (o) => !isFixed(o.e), 'normal')],
-        [KINDS.saving.label, groupBy('saving')],
-        [KINDS.income.label, groupBy('income')],
-      ];
-    const groups = sections.filter(([, g]) => g.length);
+    // 묶음: [제목, [[작은 제목, 카테고리들], ...]]. 지출은 '지출' 아래 고정지출 / 일반지출 항목으로 나눔
+    const sections = [
+      [KINDS.expense.label, fixedTab
+        ? [['', groupBy('expense')]]
+        : [['고정지출', groupBy('expense', (o) => isFixed(o.e), 'fixed')], ['일반지출', groupBy('expense', (o) => !isFixed(o.e), 'normal')]]],
+      [KINDS.saving.label, [['', groupBy('saving')]]],
+      [KINDS.income.label, [['', groupBy('income')]]],
+    ].map(([t, subs]) => [t, subs.filter(([, g]) => g.length)]).filter(([, subs]) => subs.length);
+    const groups = sections;
 
     const itemHTML = (o) => {
       const e = o.e, ow = OWNERS[e.owner] || OWNERS.common;
@@ -407,7 +407,7 @@
       </section>
 
       ${groups.length ? `<section class="list">
-          ${groups.map(([title, g]) => `<div class="group-h">${title}</div>${g.map(groupHTML).join('')}`).join('')}
+          ${groups.map(([title, subs]) => `<div class="group-h">${title}</div>${subs.map(([sub, g]) => `${sub ? `<div class="group-sub">${sub}</div>` : ''}${g.map(groupHTML).join('')}`).join('')}`).join('')}
         </section>` : `<p class="empty">이번 달 내역이 없어요.<br/>아래 추가하기 버튼으로 넣어보세요</p>`}`}
     `;
     state._occs = occs;

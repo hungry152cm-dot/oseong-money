@@ -236,7 +236,9 @@ p { margin: 0; }
 
 /* 목록 */
 .list { background: var(--surface); border-radius: var(--radius-l); margin-top: var(--space-8); padding: var(--space-1) 0 var(--space-2); overflow: hidden; }
-.group-h { font-size: var(--fs-caption); color: var(--text-3); font-weight: var(--fw-medium); padding: var(--space-5) var(--space-5) var(--space-1); }
+.group-h { font-size: var(--fs-caption); color: var(--text-2); font-weight: var(--fw-semibold); padding: var(--space-5) var(--space-5) var(--space-1); }
+/* 묶음 안 작은 제목 (지출 > 고정지출 / 일반지출) */
+.group-sub { font-size: var(--fs-caption); color: var(--text-3); font-weight: var(--fw-regular); padding: var(--space-2) var(--space-5) 0; }
 .item { display: flex; align-items: center; gap: var(--space-3); width: 100%; padding: var(--space-3) var(--space-5); text-align: left; }
 .item:active { background: var(--bg); }
 .owner-ic {
