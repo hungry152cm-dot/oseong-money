@@ -118,8 +118,7 @@
 | `--size-handle-w` × `-h` | 36 × 4px | 바텀시트 손잡이 |
 | `--size-pin-w` | 220px | PIN 칸 너비 |
 | `--border-hair` | 1px | 구분선, 입력칸 호버 |
-| `--border-mid` | 1.5px | 선택된 버튼 테두리 |
-| `--border-bold` | 2px | 포커스, PIN 칸, 금액 밑줄 |
+| `--border-bold` | 2px | 선택된 버튼 테두리, 포커스, PIN 칸, 금액 밑줄 |
 | `--layout-max-w` | 480px | 화면·시트 최대 너비 |
 | `--tabs-max-w` | 280px | 사람 탭 최대 너비 |
 | `--sheet-max-h` | 92dvh | 바텀시트 최대 높이 |
@@ -154,7 +153,7 @@
 | **사람 탭 (토글)** | `.owner-tabs` | `--line` 바탕 + 안쪽 버튼 `--control-h-xs`, 최대 `--tabs-max-w` | 선택: 흰 바탕 + `--shadow-s` + `--text` |
 | **선택 해제 가능한 선택 버튼** | `.seg` (결제 수단) | 선택 버튼과 같은 모양. 고른 걸 다시 누르면 선택이 풀림. 라벨에 "(선택)", 아래 안내 `.hint` | 선택 버튼과 같음 |
 | **종류 선택** | `.seg.kind` | 지출 · 저금 · 수입 | 선택 색: 지출 빨강(`--danger-weak`), 저금 초록(`--saving-weak`), 수입 파랑(`--primary-weak`) |
-| **선택 버튼** | `.seg` | `--bg` 바탕, `--control-h-s`, `--fs-body` semibold, 사이 `--space-1` | 선택: `--primary-weak` + 파랑 테두리(`--border-mid`) / 지출 선택은 빨강 |
+| **선택 버튼** | `.seg` | `--bg` 바탕, `--control-h-s`, `--fs-body` semibold, 사이 `--space-1` | 선택: `--primary-weak` + 파랑 테두리(`--border-bold`, 진짜 테두리라 아이폰에서도 두께가 고름) / 지출 선택은 빨강 |
 | **카테고리 선택** | `.cat-pick` | 4열 격자, `--control-h-s`, `--fs-caption`, 사이 `--space-1` | 선택 버튼과 같음 |
 | **반복 날짜 선택** | `.seg.dense`(요일) / `.day-pick`(1~31, 7열) / `.pick-row` + `.select`(월·일) | 주기 바로 아래. 매주→요일, 매월→날짜, 매년→월·일. 선택지 사이 `--space-1` | 선택 버튼과 같음 |
 | **중요도 선택** | `.level-pick` | 7칸 한 줄, 점(`--size-dot-l`) + 이름 | 선택: 흰 바탕 + 검정 테두리 |
