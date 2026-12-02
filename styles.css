@@ -270,11 +270,15 @@ p { margin: 0; }
 .tag { font-style: normal; display: inline-block; padding: var(--space-half) var(--space-2); border-radius: var(--radius-xs); background: var(--bg); color: var(--text-2); font-size: var(--fs-micro); font-weight: var(--fw-semibold); vertical-align: var(--border-hair); }
 .tag.fixed { background: var(--primary-weak); color: var(--primary); }
 .cat-row { display: flex; align-items: center; gap: var(--space-3); width: 100%; padding: var(--space-3) var(--space-4) var(--space-3) var(--space-5); text-align: left; }
-.cat-row:active { background: var(--bg); }
+.cat-row:not(.static):active { background: var(--bg); }
 .cat-ic {
   flex: none; width: var(--size-avatar); height: var(--size-avatar); border-radius: var(--radius-s); display: grid; place-items: center;
-  background: var(--bg); color: var(--text-2); font-size: var(--fs-caption); font-weight: var(--fw-bold);
+  /* 카테고리 색을 옅게 깐 바탕 + 같은 색 선 아이콘 */
+  background: color-mix(in srgb, var(--c, var(--text-3)) var(--tint), var(--surface)); color: var(--c, var(--text-2));
 }
+.cat-ic svg { width: var(--icon-size); height: var(--icon-size); }
+/* 펼칠 수 없는 카테고리 줄 (전체 탭): 누르는 느낌 없앰, 화살표 자리만큼 오른쪽 여백 */
+.cat-row.static { cursor: default; padding-right: calc(var(--space-4) + var(--icon-size) + var(--space-3)); }
 .cat-chev { flex: none; display: grid; place-items: center; width: var(--icon-size); height: var(--icon-size); color: var(--text-3); transition: transform var(--dur-base); }
 .cat-chev svg { width: var(--icon-size); height: var(--icon-size); }
 .cat-row.open .cat-chev { transform: rotate(90deg); }
@@ -400,7 +404,7 @@ input[type="date"].text-input { line-height: var(--control-h-m); }
   .keypad button:hover { background: var(--primary-weak-2); }
   .owner-tabs button:not(.active):hover { color: var(--text-2); background: var(--bg); }
   .month-nav button:hover, .icon-btn:hover { background: var(--line); color: var(--text); }
-  .item:hover, .cat-row:hover { background: var(--bg); }
+  .item:hover, .cat-row:not(.static):hover { background: var(--bg); }
   .cat-pick button:not(.active):hover, .day-pick button:not(.active):hover { background: var(--line); }
   .cat-pick button.active:hover, .day-pick button.active:hover { background: var(--primary-weak-2); }
   .btn:hover { background: var(--primary-strong); }
