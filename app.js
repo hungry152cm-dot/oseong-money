@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261202144544'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261202144657'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -332,7 +332,8 @@
     };
     const splitRow = (key, name, short, pick) => {
       const items = list.filter((o) => o.e.kind === 'expense' && pick(o));
-      return items.length ? { kind: 'expense', cat: key, name, short, items, total: sum(items) } : null;
+      // 열면 내역 대신 카테고리별 합계 줄이 나옴 (카테고리를 또 누르면 그 안 내역)
+      return items.length ? { kind: 'expense', cat: key, name, short, items, total: sum(items), cats: groupBy('expense', pick, key) } : null;
     };
     const sections = fixedTab
       ? [['고정지출', groupBy('expense')], ['고정저금', groupBy('saving')], ['고정수입', groupBy('income')]]
@@ -366,7 +367,7 @@
           <div class="item-amt ${KINDS[g.kind].cls}">${won(g.total)}</div>
           <span class="cat-chev">${CHEV_R}</span>
         </button>
-        ${open ? `<div class="cat-items">${items.map((o) => itemHTML(o, g.cat === 'fixed')).join('')}</div>` : ''}`;
+        ${open ? `<div class="cat-items">${g.cats ? g.cats.map(groupHTML).join('') : items.map((o) => itemHTML(o, g.part === 'fixed')).join('')}</div>` : ''}`;
     };
 
     const skeletonHTML = () => `

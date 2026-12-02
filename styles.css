@@ -263,6 +263,10 @@ p { margin: 0; }
 .cat-row.open .cat-chev { transform: rotate(90deg); }
 .cat-items { background: var(--surface-2); padding: var(--space-1) 0; }
 .cat-items .item { padding-left: var(--space-8); }
+/* 고정지출·일반지출 안의 카테고리 줄 (한 단계 들여쓰기), 그 안의 내역은 한 단계 더 */
+.cat-items .cat-row { padding-left: var(--space-8); }
+.cat-items .cat-items { padding: 0; }
+.cat-items .cat-items .item { padding-left: var(--space-12); }
 .skel { display: block; background: var(--line); border-radius: var(--radius-xs); animation: skel-pulse var(--dur-pulse) ease-in-out infinite; }
 .list .skel { background: var(--bg); }
 .hero .skel { align-self: center; }
