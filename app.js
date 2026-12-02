@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261202151120'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261202151500'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -366,10 +366,10 @@
       </button>`;
     };
 
-    // 전체 탭: 카테고리 줄은 끝(펼치지 않음). 고정지출·일반지출 줄만 펼쳐서 카테고리를 보여줌
+    // 전체 탭: 고정지출·일반지출 안의 카테고리 줄은 끝(펼치지 않음). 저금·수입 카테고리는 눌러서 내역을 볼 수 있음
     const allTab = state.owner === 'all';
     const groupHTML = (g) => {
-      if (allTab && !g.cats) {
+      if (allTab && !g.cats && g.part) {
         const [cname] = CATS[g.kind][g.cat];
         return `<div class="cat-row static">${catIcon(g.kind, g.cat)}<div class="item-main"><div class="item-title"><span>${cname}</span></div></div><div class="item-amt ${KINDS[g.kind].cls}">${won(g.total)}</div></div>`;
       }
