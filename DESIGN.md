@@ -170,7 +170,7 @@
 | **종류 선택** | `.seg.kind` | 지출 · 저금 · 수입 | 선택 색: 지출 빨강(`--danger-weak`), 저금 초록(`--saving-weak`), 수입 파랑(`--primary-weak`) |
 | **선택 버튼** | `.seg` | `--bg` 바탕, `--control-h-s`, `--fs-body` semibold, 사이 `--space-1` | 선택: `--primary-weak` + 파랑 테두리(`--border-hair` 1px, 진짜 테두리라 아이폰에서도 두께가 고름) / 지출 선택은 빨강 |
 | **카테고리 선택** | `.cat-pick` | 4열 격자, `--control-h-s`, `--fs-caption`, 사이 `--space-1` | 선택 버튼과 같음 |
-| **년·월 고르기** | `.month-title` 누르면 시트: `.month-nav.year-nav`(‹ 2026년 ›) + `.cat-pick.month-pick`(12달, 4열, `--fs-body`, 사이 `--space-2`) + `.btn.ghost` "이번 달로 가기"(이번 달이 아닐 때만) | 고른 달은 선택 버튼 모양, 이번 달은 파랑 글자. 홈 제목은 올해면 "12월", 다른 해면 "2025년 3월" |
+| **년·월 고르기** | `.month-title` 누르면 시트: `.month-nav.year-nav`(‹ 2026년 ›) + `.cat-pick.month-pick`(12달, 4열, `--fs-body`, 사이 `--space-2`) + `.btn.ghost` "이번 달로 가기"(이번 달이 아닐 때만) | 고른 달은 선택 버튼 모양, 이번 달은 파랑 글자. 제목은 올해면 "12월", 다른 해면 "2025년 3월". **내역 탭은 항상 년도까지("2026년 12월")** |
 | **반복 날짜 선택** | `.seg.dense`(요일) / `.day-pick`(1~31, 7열) / `.pick-row` + `.select`(월·일) | 주기 바로 아래. 매주→요일, 매월→날짜, 매년→월·일. 선택지 사이 `--space-1` | 선택 버튼과 같음 |
 | **중요도 선택** | `.level-pick` | 7칸 한 줄, 점(`--size-dot-l`) + 이름. **저금은 중요도 없음**(입력 칸·목록 점 모두 숨김, 저장된 값은 그대로) | 선택: 그 점 색을 옅게 섞은 바탕(`--tint` 16%) + 점 색 테두리 |
 | **입력칸** | `.text-input` | `--bg` 바탕, `--control-h-m`, `--radius-s`, `--fs-body-l` | 호버 얇은 테두리, 포커스 파랑 테두리(`--border-bold`) |

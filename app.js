@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261203141530'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261203142345'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -485,7 +485,7 @@
 
       <div class="month-nav">
         <button class="icon-btn" data-act="prev" aria-label="이전 달" title="이전 달">${CHEV_L}</button>
-        <button class="month-title" data-act="pick-month" aria-label="년·월 고르기">${y !== todayStr().slice(0, 4) ? `${y}년 ` : ''}${Number(m)}월</button>
+        <button class="month-title" data-act="pick-month" aria-label="년·월 고르기">${y !== todayStr().slice(0, 4) || state.view === 'history' ? `${y}년 ` : ''}${Number(m)}월</button>
         <button class="icon-btn" data-act="next" aria-label="다음 달" title="다음 달">${CHEV_R}</button>
       </div>
 
