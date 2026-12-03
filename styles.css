@@ -251,11 +251,11 @@ p { margin: 0; }
 .hero { display: grid; grid-template-columns: 1fr 1fr; row-gap: var(--space-3); margin-top: var(--space-8); text-align: center; }
 /* 칸 안: [라벨 금액] 가로 한 줄 + 그 아래 고정지출/고정수입 */
 .hero-col { min-width: 0; padding: 0 var(--space-2); display: flex; flex-direction: column; align-items: center; gap: var(--space-1); }
-.hero-main { max-width: 100%; display: flex; justify-content: center; align-items: baseline; gap: var(--space-2); }
+.hero-main { max-width: 100%; display: flex; justify-content: center; align-items: center; gap: var(--space-2); }
 /* 첫 줄: 지출 │ 저금, 둘째 줄: 수입 (가운데, 두 칸 너비) */
 .hero-col:nth-child(2) { border-left: var(--border-hair) solid var(--line); }
 .hero-col:nth-child(3) { grid-column: 1 / -1; }
-.hero-label { flex: none; font-size: var(--fs-caption); font-weight: var(--fw-medium); color: var(--text-3); }
+.hero-label { flex: none; font-size: var(--fs-caption); font-weight: var(--fw-medium); color: var(--text-2); }
 .hero-amount { min-width: 0; font-size: var(--fs-title); font-weight: var(--fw-bold); letter-spacing: var(--ls-tight); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .hero-amount.income { color: var(--income); }
 .hero-amount.saving { color: var(--saving); }
