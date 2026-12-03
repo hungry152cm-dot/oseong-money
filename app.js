@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261203124951'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261203125132'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -686,9 +686,8 @@
   const rememberForm = (f) => ls.set('om.lastForm', { kind: f.kind, owner: f.owner, level: f.level, date: f.date, savedOn: todayStr() });
 
   async function saveForm(occ, f) {
-    if (!f.amount) return toast('금액을 입력해 주세요');
-    if (!f.title) return toast('내용을 입력해 주세요');
-    const base = { kind: f.kind, category: f.category, owner: f.owner, title: f.title, amount: f.amount, date: f.date, cycle: f.cycle, monthDay: f.cycle === 'monthly' ? f.monthDay : undefined, level: f.level, memo: f.memo, pay: f.kind === 'expense' && PAYS[f.pay] ? f.pay : undefined };
+    if (!f.title) return toast('내용을 입력해 주세요'); // 금액은 비워도 됨 (0원으로 저장)
+    const base = { kind: f.kind, category: f.category, owner: f.owner, title: f.title, amount: Number(f.amount) || 0, date: f.date, cycle: f.cycle, monthDay: f.cycle === 'monthly' ? f.monthDay : undefined, level: f.level, memo: f.memo, pay: f.kind === 'expense' && PAYS[f.pay] ? f.pay : undefined };
 
     if (!occ) {
       const ent = { id: uid(), ...base, overrides: {}, createdAt: new Date().toISOString() };
