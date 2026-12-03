@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261203130021'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261203130101'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -788,6 +788,22 @@
     }));
   }
 
+  // 백업 파일 받기. 아이폰은 공유 창(파일에 저장 등)으로, 안 되면 내려받기.
+  // 예전처럼 임시 주소(blob)로 페이지를 넘기면, 아이폰에서 '앞으로 가기'(오른쪽→왼쪽 밀기) 때 "Safari can't open the page"가 떴음
+  async function exportBackup() {
+    const name = `oseong-money-${todayStr()}.json`;
+    const text = JSON.stringify({ exportedAt: new Date().toISOString(), entries: state.entries }, null, 2);
+    const file = new File([text], name, { type: 'application/json' });
+    if (navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); } catch {} // 공유 창을 닫아도 괜찮음
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    const a = document.createElement('a'); a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   // 오른쪽 위 햄버거 메뉴: 오른쪽에서 열리는 서랍. 자주 쓰는 동작 + 설정
   function openNav() {
     const now = todayStr().slice(0, 7);
@@ -827,11 +843,7 @@
       if (n === 'close') return close();
       if (n === 'refresh') return close(refresh);
       if (n === 'today') return close(() => { state.month = now; render(); });
-      if (n === 'export') {
-        const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), entries: state.entries }, null, 2)], { type: 'application/json' });
-        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `oseong-money-${todayStr()}.json`; a.click();
-        close();
-      }
+      if (n === 'export') { close(); exportBackup(); }
     });
   }
 
