@@ -82,7 +82,8 @@
   --control-h-xl: 64px;     /* 하단 추가하기, PIN 칸, 키패드 */
 
   /* ---------- 아이콘 ---------- */
-  --icon-size: 24px;        /* ‹ › 설정 아이콘 */
+  --icon-size: 24px;        /* ‹ › ☰ ✕ 아이콘 */
+  --icon-size-s: 20px;      /* 목록 줄 옆 › 펼침 화살표 */
 
   /* ---------- 그림자 ---------- */
   --shadow-s: 0 1px 3px rgba(0, 0, 0, 0.08); /* 선택된 탭 */
@@ -310,9 +311,9 @@ p { margin: 0; }
 .cat-ic.soft { background: color-mix(in srgb, var(--c, var(--text-3)) var(--tint-soft), var(--surface)); }
 .cat-ic img { width: var(--size-emoji); height: var(--size-emoji); display: block; }
 /* 펼칠 수 없는 카테고리 줄 (전체 탭): 누르는 느낌 없앰, 화살표 자리만큼 오른쪽 여백 */
-.cat-row.static { cursor: default; padding-right: calc(var(--space-4) + var(--icon-size) + var(--space-3)); }
-.cat-chev { flex: none; display: grid; place-items: center; width: var(--icon-size); height: var(--icon-size); color: var(--text-3); transition: transform var(--dur-base); }
-.cat-chev svg { width: var(--icon-size); height: var(--icon-size); }
+.cat-row.static { cursor: default; padding-right: calc(var(--space-4) + var(--icon-size-s) + var(--space-3)); }
+.cat-chev { flex: none; display: grid; place-items: center; width: var(--icon-size-s); height: var(--icon-size-s); color: var(--text-3); transition: transform var(--dur-base); }
+.cat-chev svg { width: var(--icon-size-s); height: var(--icon-size-s); }
 .cat-row.open .cat-chev { transform: rotate(90deg); }
 .cat-items { background: var(--surface-2); padding: var(--space-1) 0; }
 .cat-items .item { padding-left: var(--space-8); }
