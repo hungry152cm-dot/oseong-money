@@ -71,8 +71,8 @@
   --radius-2xs: 4px;        /* 막대 그래프 끝 */
   --radius-xs: 8px;         /* 태그, 탭 안 버튼, 아이콘 칸 */
   --radius-s: 12px;         /* 입력칸, 선택 버튼, 토글 바탕 */
-  --radius-m: 16px;         /* 큰 버튼, PIN 칸, 키패드 */
-  --radius-l: 24px;         /* 카드, 바텀시트 */
+  --radius-m: 16px;         /* 카드(목록·통계), 큰 버튼, PIN 칸, 키패드 */
+  --radius-l: 24px;         /* 바텀시트, 서랍 메뉴 */
   --radius-full: 999px;     /* 동그라미, 알약 모양 */
   --corner: round;          /* 모서리 모양. 스퀴클을 지원하는 브라우저에서는 아래 @supports에서 squircle로 바뀜 */
 
@@ -292,7 +292,7 @@ p { margin: 0; }
 .hero.size-xs .hero-amount { font-size: var(--fs-caption); }
 
 /* 목록 */
-.list { background: var(--surface); border-radius: var(--radius-l); margin-top: var(--space-8); padding: var(--space-2) 0; overflow: hidden; }
+.list { background: var(--surface); border-radius: var(--radius-m); margin-top: var(--space-8); padding: var(--space-2) 0; overflow: hidden; }
 .list + .list { margin-top: var(--space-3); } /* 지출·저금·수입(고정지출·고정저금…)은 카드를 나눔 */
 .group-h { font-size: var(--fs-caption); color: var(--text-3); font-weight: var(--fw-medium); padding: var(--space-5) var(--space-5) 0; } /* 바로 아래 줄과 가깝게 */
 .item { display: flex; align-items: center; gap: var(--space-3); width: 100%; padding: var(--space-3) var(--space-5); text-align: left; }
@@ -361,7 +361,7 @@ p { margin: 0; }
 .has-tabbar .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + var(--tabbar-h) + var(--control-h-xl) + var(--space-6)); }
 
 /* ===== 통계 ===== */
-.stat-card { margin-top: var(--space-4); padding: var(--space-5); background: var(--surface); border-radius: var(--radius-l); }
+.stat-card { margin-top: var(--space-4); padding: var(--space-5); background: var(--surface); border-radius: var(--radius-m); }
 .stat-card:first-of-type { margin-top: var(--space-8); }
 .stat-title { margin: 0 0 var(--space-4); font-size: var(--fs-caption); font-weight: var(--fw-medium); color: var(--text-3); }
 .stat-title b { display: block; margin-top: var(--space-1); font-size: var(--fs-headline); font-weight: var(--fw-bold); color: var(--text); letter-spacing: var(--ls-tight); }
