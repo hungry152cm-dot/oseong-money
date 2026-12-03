@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261203130226'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261203130616'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -381,7 +381,7 @@
     // 스켈레톤: 진짜 요소와 같은 클래스(같은 자리·줄 높이) 안에 회색 막대만 넣음
     const skeletonHTML = () => `
       <section class="hero" aria-busy="true" aria-label="불러오는 중">
-        ${KIND_ORDER.map(() => `<div class="hero-col"><div class="hero-main"><p class="hero-label"><i class="skel skel-label"></i></p><p class="hero-amount"><i class="skel skel-amount"></i></p></div></div>`).join('')}
+        ${KIND_ORDER.map(() => `<p class="hero-label"><i class="skel skel-label"></i></p><p class="hero-amount"><i class="skel skel-amount"></i></p>`).join('')}
       </section>
       <section class="list" aria-hidden="true">
         <div class="group-h"><i class="skel skel-group"></i></div>
@@ -411,12 +411,9 @@
 
       ${state.loading ? (state.skeleton ? skeletonHTML() : '') : `
       <section class="hero">
-        ${KIND_ORDER.map((k) => `<div class="hero-col">
-          <div class="hero-main">
-            <p class="hero-label">${KINDS[k].label}</p>
-            <p class="hero-amount ${KINDS[k].cls}"><span data-count="${k}">${num(totals[k])}</span><small>원</small></p>
-          </div>
-        </div>`).join('')}
+        ${KIND_ORDER.map((k) => `
+          <p class="hero-label">${KINDS[k].label}</p>
+          <p class="hero-amount ${KINDS[k].cls}"><span data-count="${k}">${num(totals[k])}</span><small>원</small></p>`).join('')}
       </section>
 
       ${groups.length ? `<section class="list">

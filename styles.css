@@ -226,7 +226,7 @@ p { margin: 0; }
 .keypad button:active { background: var(--primary-weak-2); }
 
 /* ===== 메인 ===== */
-/* 위계: 탑바 → [월 ↔ 탭 (↔ 지원 포함 스위치) : space-3] → space-8 → 금액 3칸 → space-8 → 목록 */
+/* 위계: 탑바 → [월 ↔ 탭 (↔ 지원 포함 스위치) : space-3] → space-8 → 금액 3줄 → space-8 → 목록 */
 .app {
   max-width: var(--layout-max-w); margin: 0 auto;
   padding: calc(env(safe-area-inset-top) + var(--space-2)) var(--space-4) calc(var(--control-h-xl) + var(--space-12) + var(--space-8));
@@ -268,14 +268,10 @@ p { margin: 0; }
 @keyframes slide-in-right { from { transform: translateX(var(--space-8)); opacity: 0; } }
 @keyframes slide-in-left { from { transform: translateX(calc(-1 * var(--space-8))); opacity: 0; } }
 
-/* 금액 3칸: 첫 줄 지출 │ 저금, 둘째 줄 수입 (가운데, 두 칸 너비). 칸 안은 [라벨 금액] 가로 한 줄 */
-.hero { display: grid; grid-template-columns: 1fr 1fr; row-gap: var(--space-3); margin-top: var(--space-8); text-align: center; }
-.hero-col { min-width: 0; padding: 0 var(--space-2); }
-.hero-col:nth-child(2) { border-left: var(--border-hair) solid var(--line); }
-.hero-col:nth-child(3) { grid-column: 1 / -1; }
-.hero-main { display: flex; justify-content: center; align-items: center; gap: var(--space-2); }
-.hero-label { flex: none; font-size: var(--fs-body); font-weight: var(--fw-medium); color: var(--text-2); transform: translateY(calc(var(--space-half) / 2)); }
-.hero-amount { min-width: 0; font-size: var(--fs-title); font-weight: var(--fw-bold); letter-spacing: var(--ls-tight); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* 금액 3줄: 지출 / 저금 / 수입 한 줄씩, 오른쪽 정렬. 라벨 열 + 금액 열(금액끼리 오른쪽 끝이 맞음) */
+.hero { display: grid; grid-template-columns: auto auto; justify-content: end; align-items: center; column-gap: var(--space-3); row-gap: var(--space-2); margin-top: var(--space-8); }
+.hero-label { font-size: var(--fs-body); font-weight: var(--fw-medium); color: var(--text-2); transform: translateY(calc(var(--space-half) / 2)); }
+.hero-amount { min-width: 0; text-align: right; font-size: var(--fs-title); font-weight: var(--fw-bold); letter-spacing: var(--ls-tight); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hero-amount.income { color: var(--income); }
 .hero-amount.saving { color: var(--saving); }
 /* 단위(원)는 숫자와 같은 글자 크기·굵기 */
