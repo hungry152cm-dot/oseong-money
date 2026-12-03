@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261203140042'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261203140135'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -415,7 +415,7 @@
       </section>`;
     const skeletonHTML = () => `
       ${state.view === 'home' ? heroHTML(true) : ''}
-      <section class="list" aria-hidden="true">
+      <section class="list${state.view === 'history' ? ' history' : ''}" aria-hidden="true">
         ${state.view === 'history' ? '<div class="group-h"><i class="skel skel-group"></i></div>' : ''}
         ${[0, 1, 2].map(() => `<div class="cat-row static"><i class="skel skel-avatar"></i><div class="item-main"><div class="item-amt"><i class="skel skel-amt"></i></div><div class="item-title"><span><i class="skel skel-title"></i></span></div></div></div>`).join('')}
       </section>`;
@@ -509,6 +509,9 @@
     const bar = $('#tabbar'), on = shown.length > 1;
     bar.hidden = !on;
     document.body.classList.toggle('has-tabbar', on);
+    // 내역 탭은 흰 바탕 (카드 없이). 폰 위쪽 상태바 색도 맞춤
+    document.body.classList.toggle('view-history', state.view === 'history');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', state.view === 'history' ? '#ffffff' : '#f2f4f6');
     $('#add-bar').hidden = state.view === 'stats'; // 통계에서는 추가하기 버튼 숨김
     bar.innerHTML = shown.map(([k, label, ic]) => `<button class="${state.view === k ? 'active' : ''}" data-view="${k}" aria-pressed="${state.view === k}">${ic}<span>${label}</span></button>`).join('');
   }
