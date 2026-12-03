@@ -95,8 +95,8 @@
 ### 2-6. 모서리
 | 토큰 | 값 | 쓰는 곳 |
 |---|---|---|
-| `--radius-xs` | 8px | 태그, 토글 안 버튼 |
-| `--radius-s` | 12px | 입력칸, 선택 버튼, 아이콘 칸, 토글 바탕, 알림 메시지 |
+| `--radius-xs` | 8px | 태그, 토글 안 버튼, 아이콘 칸(사람·카테고리) |
+| `--radius-s` | 12px | 입력칸, 선택 버튼, 토글 바탕, 알림 메시지 |
 | `--radius-m` | 16px | 큰 버튼, PIN 칸, 키패드 |
 | `--radius-l` | 24px | 카드(목록), 바텀시트 위쪽 |
 | `--radius-full` | 999px | 동그라미, 알약 모양 |
@@ -172,7 +172,7 @@
 | **라벨 / 안내** | `.label` / `.hint` | `--fs-caption`, 라벨↔입력 `--space-2` | — |
 | **카테고리 줄** | `.cat-row` | 아이콘 칸 + 이름 + 합계 + › (건수는 안 보여줌) | 호버 `--bg`, 펼치면 › 90도 회전 |
 | **내역 줄** | `.item` | 사람 아이콘 + (중요도 점 · 이름 · 태그) / 설명 + 금액 | 호버 `--bg`, 누르면 수정 시트 |
-| **아이콘 칸** | `.owner-ic` / `.cat-ic` | `--size-avatar`, `--radius-s`. 사람: 사람 색 바탕 + 두 글자(`--fs-caption` bold). 카테고리: **그림 주 색을 옅게 깐 칸 + Fluent Emoji Flat 그림(`--size-emoji`)** | — |
+| **아이콘 칸** | `.owner-ic` / `.cat-ic` | `--size-avatar`, `--radius-xs`. 사람: 사람 색 바탕 + 두 글자(`--fs-caption` bold). 카테고리: **그림 주 색을 옅게 깐 칸 + Fluent Emoji Flat 그림(`--size-emoji`)** | — |
 | **중요도 점** | `.dot` | `--size-dot-s` 동그라미, 색은 `--lv*` | — |
 | **태그** | `.tag` | `--fs-micro` semibold, `--radius-xs` ("고정"은 옅은 파랑. 반복 지출에 자동으로 붙음) | — |
 | **목록 카드** | `.list` | 흰 바탕, `--radius-l`, 묶음 제목 `.group-h` | 빈 화면은 카드 없이 `.empty` 글자만 |

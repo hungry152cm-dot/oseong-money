@@ -67,8 +67,8 @@
   --fw-bold: 700;
 
   /* ---------- 모서리 ---------- */
-  --radius-xs: 8px;         /* 태그, 탭 안 버튼 */
-  --radius-s: 12px;         /* 입력칸, 선택 버튼, 사람 아이콘, 토글 바탕 */
+  --radius-xs: 8px;         /* 태그, 탭 안 버튼, 아이콘 칸 */
+  --radius-s: 12px;         /* 입력칸, 선택 버튼, 토글 바탕 */
   --radius-m: 16px;         /* 큰 버튼, PIN 칸, 키패드 */
   --radius-l: 24px;         /* 카드, 바텀시트 */
   --radius-full: 999px;     /* 동그라미, 알약 모양 */
@@ -146,7 +146,7 @@
 .skel-label, .skel-group { width: 2em; }
 .skel-amount, .skel-title { width: calc(var(--space-16) + var(--space-8)); }
 .skel-amt { width: calc(var(--space-16) + var(--space-4)); }
-.skel-avatar { flex: none; display: block; width: var(--size-avatar); height: var(--size-avatar); border-radius: var(--radius-s); }
+.skel-avatar { flex: none; display: block; width: var(--size-avatar); height: var(--size-avatar); border-radius: var(--radius-xs); }
 @keyframes skel-pulse { 50% { opacity: .45; } }
 
 /* 하단 추가하기 */
@@ -289,7 +289,7 @@ p { margin: 0; }
 .item { display: flex; align-items: center; gap: var(--space-3); width: 100%; padding: var(--space-3) var(--space-5); text-align: left; }
 .item:active { background: var(--bg); }
 .owner-ic {
-  flex: none; width: var(--size-avatar); height: var(--size-avatar); border-radius: var(--radius-s); display: grid; place-items: center;
+  flex: none; width: var(--size-avatar); height: var(--size-avatar); border-radius: var(--radius-xs); display: grid; place-items: center;
   font-size: var(--fs-caption); font-weight: var(--fw-bold); color: var(--on-color); background: var(--c);
 }
 .item-main { flex: 1; min-width: 0; }
@@ -304,7 +304,7 @@ p { margin: 0; }
 .cat-row { display: flex; align-items: center; gap: var(--space-3); width: 100%; padding: var(--space-3) var(--space-4) var(--space-3) var(--space-5); text-align: left; }
 .cat-row:not(.static):active { background: var(--bg); }
 .cat-ic {
-  flex: none; width: var(--size-avatar); height: var(--size-avatar); border-radius: var(--radius-s); display: grid; place-items: center;
+  flex: none; width: var(--size-avatar); height: var(--size-avatar); border-radius: var(--radius-xs); display: grid; place-items: center;
   background: color-mix(in srgb, var(--c, var(--text-3)) var(--tint), var(--surface)); /* 그림 주 색을 옅게 */
 }
 .cat-ic.soft { background: color-mix(in srgb, var(--c, var(--text-3)) var(--tint-soft), var(--surface)); }
