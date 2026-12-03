@@ -14,6 +14,7 @@
   --text: #191f28;          /* 기본 글자 */
   --text-2: #4e5968;        /* 보조 글자 */
   --text-3: #8b95a1;        /* 흐린 글자, 비활성 */
+  --text-4: #b0b8c1;        /* 더 흐리게 (목록 줄 옆 › 화살표) */
   --on-color: #ffffff;      /* 색 배경 위 글자 (파란 버튼, 사람 아이콘) */
 
   /* ---------- 색: 브랜드 ---------- */
@@ -312,7 +313,7 @@ p { margin: 0; }
 .cat-ic img { width: var(--size-emoji); height: var(--size-emoji); display: block; }
 /* 펼칠 수 없는 카테고리 줄 (전체 탭): 누르는 느낌 없앰, 화살표 자리만큼 오른쪽 여백 */
 .cat-row.static { cursor: default; padding-right: calc(var(--space-4) + var(--icon-size-s) + var(--space-3)); }
-.cat-chev { flex: none; display: grid; place-items: center; width: var(--icon-size-s); height: var(--icon-size-s); color: var(--text-3); transition: transform var(--dur-base); }
+.cat-chev { flex: none; display: grid; place-items: center; width: var(--icon-size-s); height: var(--icon-size-s); color: var(--text-4); transition: transform var(--dur-base); }
 .cat-chev svg { width: var(--icon-size-s); height: var(--icon-size-s); }
 .cat-row.open .cat-chev { transform: rotate(90deg); }
 .cat-items { background: var(--surface-2); padding: var(--space-1) 0; }
