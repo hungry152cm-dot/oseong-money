@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261203131235'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261203131330'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -379,12 +379,16 @@
     };
 
     // 스켈레톤: 진짜 요소와 같은 클래스(같은 자리·줄 높이) 안에 회색 막대만 넣음
-    // 홈 금액: 전체 탭은 금액 하나만(수입 − 지출 − 저금, 검정, 왼쪽 정렬), 나머지 탭은 지출·저금·수입 세 줄
-    const heroKeys = allTab ? ['net'] : KIND_ORDER;
+    // 홈 금액: 전체 탭은 금액 하나만(수입 − 지출 − 저금, 검정, 왼쪽 정렬)
+    // 나머지 탭은 두 칸: 첫 칸 지출·저금, 둘째 칸 수입. skel이면 같은 틀에 회색 막대만
+    const heroCols = allTab ? [['net']] : [['expense', 'saving'], ['income']];
+    const heroHTML = (skel) => `
+      <section class="hero${allTab ? ' net' : ''}"${skel ? ' aria-busy="true" aria-label="불러오는 중"' : ''}>
+        ${heroCols.map((col) => `<div class="hero-col">${col.map((k) => (k === 'net' ? '' : `<p class="hero-label">${skel ? '<i class="skel skel-label"></i>' : KINDS[k].label}</p>`)
+          + `<p class="hero-amount ${KINDS[k]?.cls || ''}">${skel ? '<i class="skel skel-amount"></i>' : `<span data-count="${k}">${num(totals[k])}</span><small>원</small>`}</p>`).join('')}</div>`).join('')}
+      </section>`;
     const skeletonHTML = () => `
-      <section class="hero${allTab ? ' net' : ''}" aria-busy="true" aria-label="불러오는 중">
-        ${heroKeys.map((k) => `${k === 'net' ? '' : '<p class="hero-label"><i class="skel skel-label"></i></p>'}<p class="hero-amount"><i class="skel skel-amount"></i></p>`).join('')}
-      </section>
+      ${heroHTML(true)}
       <section class="list" aria-hidden="true">
         <div class="group-h"><i class="skel skel-group"></i></div>
         ${[0, 1, 2].map(() => `<div class="cat-row static"><i class="skel skel-avatar"></i><div class="item-main"><div class="item-amt"><i class="skel skel-amt"></i></div><div class="item-title"><span><i class="skel skel-title"></i></span></div></div></div>`).join('')}
@@ -412,11 +416,7 @@
       ${fixedTab ? `<label class="switch-row"><span>지원 포함</span><button type="button" class="switch" role="switch" aria-checked="${state.fixedWithJiwon}" aria-label="고정 탭에 지원 내역 포함" data-act="toggle-jiwon"><i></i></button></label>` : ''}
 
       ${state.loading ? (state.skeleton ? skeletonHTML() : '') : `
-      <section class="hero${allTab ? ' net' : ''}">
-        ${heroKeys.map((k) => `
-          ${k === 'net' ? '' : `<p class="hero-label">${KINDS[k].label}</p>`}
-          <p class="hero-amount ${k === 'net' ? '' : KINDS[k].cls}"><span data-count="${k}">${num(totals[k])}</span><small>원</small></p>`).join('')}
-      </section>
+      ${heroHTML(false)}
 
       ${groups.length ? `<section class="list">
           ${groups.map(([title, g]) => `<div class="group-h">${title}</div>${g.map(groupHTML).join('')}`).join('')}

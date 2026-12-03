@@ -227,7 +227,7 @@ p { margin: 0; }
 .keypad button:active { background: var(--primary-weak-2); }
 
 /* ===== 메인 ===== */
-/* 위계: 탑바 → [월 ↔ 탭 (↔ 지원 포함 스위치) : space-3] → space-8 → 금액 3줄 → space-8 → 목록 */
+/* 위계: 탑바 → [월 ↔ 탭 (↔ 지원 포함 스위치) : space-3] → space-8 → 금액 → space-8 → 목록 */
 .app {
   max-width: var(--layout-max-w); margin: 0 auto;
   padding: calc(env(safe-area-inset-top) + var(--space-2)) var(--space-4) calc(var(--control-h-xl) + var(--space-12) + var(--space-8));
@@ -269,10 +269,11 @@ p { margin: 0; }
 @keyframes slide-in-right { from { transform: translateX(var(--space-8)); opacity: 0; } }
 @keyframes slide-in-left { from { transform: translateX(calc(-1 * var(--space-8))); opacity: 0; } }
 
-/* 금액 3줄: 지출 / 저금 / 수입 한 줄씩, 오른쪽 정렬. 라벨 열 + 금액 열(금액끼리 오른쪽 끝이 맞음) */
-.hero { display: grid; grid-template-columns: auto auto; justify-content: end; align-items: center; column-gap: var(--space-3); row-gap: var(--space-2); margin-top: var(--space-8); }
-/* 전체 탭: 금액 하나만, 왼쪽 정렬 (아래 목록 카드 안쪽 글자와 같은 선) */
-.hero.net { grid-template-columns: auto; justify-content: start; padding-left: var(--space-5); }
+/* 금액: 두 칸. 첫 칸 지출·저금, 둘째 칸 수입. 칸 안은 라벨 열 + 금액 열(금액끼리 오른쪽 끝 맞춤) */
+.hero { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--space-4); margin-top: var(--space-8); }
+.hero-col { display: grid; grid-template-columns: auto minmax(0, auto); justify-content: start; align-content: start; align-items: center; column-gap: var(--space-2); row-gap: var(--space-2); min-width: 0; }
+/* 전체 탭: 금액 하나만 (아래 목록 카드 안쪽 글자와 같은 선) */
+.hero.net { grid-template-columns: auto; padding-left: var(--space-5); }
 .hero.net .hero-amount { text-align: left; }
 .hero-label { font-size: var(--fs-body); font-weight: var(--fw-medium); color: var(--text-2); transform: translateY(calc(var(--space-half) / 2)); }
 .hero-amount { min-width: 0; text-align: right; font-size: var(--fs-title); font-weight: var(--fw-bold); letter-spacing: var(--ls-tight); font-variant-numeric: tabular-nums; white-space: nowrap; }
