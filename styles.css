@@ -293,7 +293,7 @@ p { margin: 0; }
 .hero.size-xs .hero-amount { font-size: var(--fs-caption); }
 
 /* 목록 */
-.list { background: var(--surface); border-radius: var(--radius-m); box-shadow: var(--shadow-m); margin-top: var(--space-8); padding: var(--space-2) 0; overflow: hidden; }
+.list { background: var(--surface); border-radius: var(--radius-m); box-shadow: var(--shadow-m); margin-top: var(--space-8); padding: var(--space-3) 0; overflow: hidden; }
 .list + .list { margin-top: var(--space-3); } /* 지출·저금·수입(고정지출·고정저금…)은 카드를 나눔 */
 /* 내역 탭: 화면 전체가 흰 바탕, 카드 모양 없이 줄만 */
 body.view-history { background: var(--surface); }
