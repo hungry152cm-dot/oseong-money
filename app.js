@@ -2,44 +2,43 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261203122741'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261203123253'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
   const OWNERS = {
-    mom: { label: '엄마', short: '엄마', color: 'var(--mom)' },
-    dad: { label: '아빠', short: '아빠', color: 'var(--dad)' },
-    jiwon: { label: '지원', short: '지원', color: 'var(--jiwon)' },
-    common: { label: '공통', short: '공통', color: 'var(--common)' },
+    mom: { label: '엄마', color: 'var(--mom)' },
+    dad: { label: '아빠', color: 'var(--dad)' },
+    jiwon: { label: '지원', color: 'var(--jiwon)' },
+    common: { label: '공통', color: 'var(--common)' }, // 수입에는 없음
   };
   // 중요도 색. 번호는 저장되는 값이라 바꾸지 말 것 (3번 주황은 없앰 → 중요로 표시)
   const LEVELS = {
-    7: { short: '절대', color: 'var(--lv7)' }, // 검정
-    6: { short: '선물', color: 'var(--lv6)' }, // 파랑
-    4: { short: '중요', color: 'var(--lv4)' }, // 빨강
-    2: { short: '보통', color: 'var(--lv2)' }, // 노랑
-    1: { short: '생활', color: 'var(--lv1)' }, // 초록
-    5: { short: '사치', color: 'var(--lv5)' }, // 보라
-    0: { short: '없음', color: 'var(--lv0)' }, // 회색
+    7: { label: '절대', color: 'var(--lv7)' }, // 검정
+    6: { label: '선물', color: 'var(--lv6)' }, // 파랑
+    4: { label: '중요', color: 'var(--lv4)' }, // 빨강
+    2: { label: '보통', color: 'var(--lv2)' }, // 노랑
+    1: { label: '생활', color: 'var(--lv1)' }, // 초록
+    5: { label: '사치', color: 'var(--lv5)' }, // 보라
+    0: { label: '없음', color: 'var(--lv0)' }, // 회색
   };
   const LEVEL_ORDER = [7, 6, 4, 2, 1, 5, 0]; // 화면에 보이는 순서
   const lvOf = (l) => { const n = Number(l) || 0; return n === 3 ? 4 : LEVELS[n] ? n : 0; };
   const DEFAULT_PIN = '0313';
-  // 카테고리: key → [이름, 아이콘 글자]
+  // 카테고리: key → 이름 (key는 저장되는 값이라 바꾸지 말 것)
   const CATS = {
     expense: {
-      food: ['식비', '식비'], house: ['주거·관리비', '주거'], transport: ['교통·차량', '교통'], phone: ['통신', '통신'], subscribe: ['구독', '구독'],
-      insurance: ['보험', '보험'], edu: ['교육·육아', '교육'], health: ['의료·건강', '의료'], living: ['생활·쇼핑', '생활'],
-      event: ['경조사·선물', '경조'], leisure: ['여가·외식', '여가'], etc: ['기타', '기타'],
+      food: '식비', house: '주거·관리비', transport: '교통·차량', phone: '통신', subscribe: '구독', insurance: '보험',
+      edu: '교육·육아', health: '의료·건강', living: '생활·쇼핑', event: '경조사·선물', leisure: '여가·외식', etc: '기타',
     },
-    saving: { deposit: ['적금', '적금'], savings: ['예금', '예금'], invest: ['투자', '투자'], emergency: ['비상금', '비상'], etc: ['기타', '기타'] },
-    income: { salary: ['월급', '월급'], side: ['부수입', '부수'], etc: ['기타', '기타'] },
+    saving: { deposit: '적금', savings: '예금', invest: '투자', emergency: '비상금', etc: '기타' },
+    income: { salary: '월급', side: '부수입', etc: '기타' },
   };
   // 카테고리 그림: Fluent Emoji Flat(마이크로소프트, MIT) 납작한 그림. 파일은 emoji/<카테고리 키>.svg
   // 그림마다 가장 많이 쓰인 선명한 색(그림에서 자동 추출). 이 색을 --tint 만큼 옅게 깔아 칸 바탕으로 씀
   const CAT_MAIN = {"deposit": "#f9c23c", "edu": "#321b41", "emergency": "#8d65c5", "etc": "#fac87c", "event": "#fcd53f", "fixed": "#f8312f", "food": "#c9c0d4", "health": "#fcd53f", "house": "#f3c07b", "insurance": "#00a6ed", "invest": "#319fe7", "leisure": "#7d4533", "living": "#00a6ed", "normal": "#00a6ed", "phone": "#321b41", "salary": "#f3c07b", "savings": "#321b41", "side": "#aeddff", "subscribe": "#83cbff", "transport": "#f8312f"};
   const CAT_SOFT = new Set(['fixed']); // 바탕이 너무 진해 보이는 그림은 한 단계 옅게 (--tint-soft)
-  const catIcon = (kind, key) => `<div class="cat-ic${CAT_SOFT.has(key) ? ' soft' : ''}" style="--c:${CAT_MAIN[key] || 'var(--text-3)'}"><img src="emoji/${key}.svg?v=${APP_VERSION}" alt="" width="20" height="20" decoding="async" /></div>`;
+  const catIcon = (key) => `<div class="cat-ic${CAT_SOFT.has(key) ? ' soft' : ''}" style="--c:${CAT_MAIN[key] || 'var(--text-3)'}"><img src="emoji/${key}.svg?v=${APP_VERSION}" alt="" width="20" height="20" decoding="async" /></div>`;
 
   // 내역 종류 3가지: 지출 / 저금 / 수입
   const KINDS = {
@@ -68,18 +67,21 @@
   const $ = (s, el = document) => el.querySelector(s);
   const pad = (n) => String(n).padStart(2, '0');
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const won = (n) => `${Math.round(n).toLocaleString('ko-KR')}원`;
+  const num = (n) => Math.round(Number(n) || 0).toLocaleString('ko-KR');
+  const won = (n) => `${num(n)}원`;
   const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
   const daysIn = (ym) => { const [y, m] = ym.split('-').map(Number); return new Date(y, m, 0).getDate(); };
   const addMonth = (ym, n) => { const [y, m] = ym.split('-').map(Number); const d = new Date(y, m - 1 + n, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
   const weekday = (ds) => { const [y, m, d] = ds.split('-').map(Number); return new Date(y, m - 1, d).getDay(); };
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-  const GEAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>';
-  const CHEV_L = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>';
-  const MENU = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
-  const CHEV_D = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
-  const CHEV_R = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>';
   const WD = ['일', '월', '화', '수', '목', '금', '토'];
+
+  // 선 아이콘 (24px, currentColor)
+  const GEAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const MENU = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
+  const CHEV_L = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>';
+  const CHEV_R = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>';
+  const CHEV_D = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 
   async function sha256(s) {
     const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('oseong:' + s));
@@ -112,7 +114,6 @@
         return { ok: false, error: 'network', detail: String(e) };
       }
     },
-    needsSetup: async () => false,
     check: (pin) => RemoteStore.rpc('ledger_check', { p_pin: pin }),
     list: (pin) => RemoteStore.rpc('ledger_list', { p_pin: pin }),
     save: (pin, upserts = [], deletes = []) => RemoteStore.rpc('ledger_save', { p_pin: pin, p_upserts: upserts, p_deletes: deletes }),
@@ -121,7 +122,6 @@
 
   const LocalStore = {
     // 처음 PIN은 DEFAULT_PIN. 설정 › PIN 변경으로 바꾸면 그 값으로 저장됨
-    async needsSetup() { return false; },
     async check(pin) {
       const hash = ls.get('om.pinhash') || (await sha256(DEFAULT_PIN));
       return (await sha256(pin)) === hash ? { ok: true } : { ok: false, error: 'pin' };
@@ -150,10 +150,14 @@
     pin: null,
     entries: [],
     month: todayStr().slice(0, 7),
-    owner: 'all',   // all | mom | dad
-    open: new Set(), // 홈에서 펼친 카테고리 (kind:category)
+    owner: 'all',    // 탭: all | fixed | mom | dad | jiwon
+    open: new Set(), // 홈에서 펼친 줄 (kind[-part]:category)
     fixedWithJiwon: ls.get('om.fixedWithJiwon', true) !== false, // 고정 탭에 지원 내역 포함 (이 기기에 기억)
+    loading: false,  // 처음 목록을 불러오는 중
+    skeleton: false, // 불러오기가 길어져서 스켈레톤을 보여주는 중
+    refreshing: false,
   };
+  const sheetOpen = () => !!$('#sheet-root').innerHTML;
 
   // ================= 반복 내역 펼치기 =================
   // 반복(매주/매월/매년) 항목은 한 번만 저장하고, 각 달에 자동으로 나타나게 계산합니다.
@@ -190,13 +194,11 @@
 
   // ================= 잠금 화면 =================
   const lock = {
-    buf: '', mode: 'enter', first: null, busy: false,
-    async show() {
+    buf: '', busy: false,
+    show() {
       $('#app').hidden = true; $('#add-bar').hidden = true; $('#lock').hidden = false;
-      this.buf = ''; this.first = null;
-      this.mode = (await Store.needsSetup()) ? 'setup' : 'enter';
-      this.msg(this.mode === 'setup' ? '사용할 PIN 4자리를 정해주세요' : '비밀번호를 입력하세요',
-        this.mode === 'setup' ? '이 기기에만 저장되는 테스트 모드예요' : '');
+      this.buf = '';
+      this.msg('비밀번호를 입력하세요', '');
       this.draw();
     },
     msg(title, sub, err) {
@@ -215,11 +217,6 @@
       this.busy = true;
       await new Promise((r) => setTimeout(r, 120));
       try {
-        if (this.mode === 'setup') {
-          if (!this.first) { this.first = pin; this.buf = ''; this.msg('한 번 더 입력해 주세요', ''); return this.draw(); }
-          if (this.first !== pin) { this.first = null; this.buf = ''; this.shake(); this.msg('사용할 PIN 4자리를 정해주세요', 'PIN이 서로 달라요. 다시 정해주세요', true); return this.draw(); }
-          return unlock(pin);
-        }
         const r = await Store.check(pin);
         if (r.ok) return unlock(pin);
         this.buf = ''; this.shake(); this.draw();
@@ -238,12 +235,11 @@
   // 처음 불러오는 동안: 0.3초 안에 끝나면 아무것도 안 보여주고, 더 걸리면 스켈레톤을 보여줌
   const SKELETON_DELAY = 300;
   async function unlock(pin) {
-    state.pin = pin;
-    ls.set('om.pin', pin);
-    state.loading = true; state.skeleton = false;
-    const t = setTimeout(() => { if (state.loading) { state.skeleton = true; render(); } }, SKELETON_DELAY);
+    state.pin = pin; ls.set('om.pin', pin);
     $('#lock').hidden = true; $('#app').hidden = false; $('#add-bar').hidden = false;
+    state.loading = true; state.skeleton = false;
     render();
+    const t = setTimeout(() => { if (state.loading) { state.skeleton = true; render(); } }, SKELETON_DELAY);
     await reload();
     clearTimeout(t);
   }
@@ -252,6 +248,7 @@
     closeSheet(); lock.show();
   }
 
+  // 목록 다시 불러오기. silent면 실패해도 알림 없음 (자동 새로고침)
   // 저장이 진행되는 동안 도착한 예전 목록이 화면을 덮어쓰지 않도록 버전 번호로 막음
   let rev = 0, saving = 0;
   async function reload(silent) {
@@ -284,9 +281,10 @@
     return false;
   }
 
-  // 새로고침: 앱 새 버전 확인 + 가족이 입력한 최신 내용 불러오기 (아이콘이 도는 동안 다시 누르면 무시)
+  // 새로고침 (메뉴): 앱 새 버전 확인 + 가족이 입력한 최신 내용 불러오기. 불러오는 중에 또 누르면 무시
   async function refresh() {
     if (state.refreshing) return;
+    toast('불러오는 중이에요');
     if (await checkUpdate()) return;
     state.refreshing = true;
     await reload();
@@ -315,12 +313,11 @@
     const sum = (arr) => arr.reduce((s, o) => s + Number(o.amount || 0), 0);
     const [y, m] = M.split('-');
 
-    // 탭: 전체(공통 포함) / 고정(반복 내역만) / 엄마 / 아빠
-    const fixedTab = state.owner === 'fixed';
-    const list = state.owner === 'all' ? occs.slice() : fixedTab ? occs.filter((o) => isFixed(o.e) && (state.fixedWithJiwon || o.e.owner !== 'jiwon')) : occs.filter((o) => o.e.owner === state.owner);
-    const exp = list.filter((o) => o.e.kind === 'expense');
-    const totalExp = sum(exp);
-    // 고정 = 반복(매주·매월·매년) 내역. 지출·수입 칸 아래에 작게 표시
+    // 탭: 전체(공통 포함) / 고정(반복 내역만, 지원 포함은 스위치) / 엄마 / 아빠 / 지원
+    const allTab = state.owner === 'all', fixedTab = state.owner === 'fixed';
+    const list = allTab ? occs
+      : fixedTab ? occs.filter((o) => isFixed(o.e) && (state.fixedWithJiwon || o.e.owner !== 'jiwon'))
+      : occs.filter((o) => o.e.owner === state.owner);
     const totals = Object.fromEntries(KIND_ORDER.map((k) => [k, sum(list.filter((o) => o.e.kind === k))]));
 
     // 카테고리별 묶음 (금액 큰 순). 지출은 고정지출 / 일반지출로 나눠서 묶음
@@ -333,26 +330,27 @@
       });
       return [...map.values()].sort((x, y) => y.total - x.total);
     };
-    const splitRow = (key, name, short, pick) => {
+    // 고정지출 / 일반지출 줄: 열면 내역 대신 카테고리별 합계 줄이 나옴
+    const splitRow = (key, name, pick) => {
       const items = list.filter((o) => o.e.kind === 'expense' && pick(o));
-      // 열면 내역 대신 카테고리별 합계 줄이 나옴 (카테고리를 또 누르면 그 안 내역)
-      return items.length ? { kind: 'expense', cat: key, name, short, items, total: sum(items), cats: groupBy('expense', pick, key) } : null;
+      return items.length ? { kind: 'expense', cat: key, name, items, total: sum(items), cats: groupBy('expense', pick, key) } : null;
     };
     const sections = fixedTab
       ? [['고정지출', groupBy('expense')], ['고정저금', groupBy('saving')], ['고정수입', groupBy('income')]]
       : [
-        // 지출은 카테고리 대신 '고정지출' / '일반지출' 두 줄. 누르면 그 안의 내역이 펼쳐짐
-        [KINDS.expense.label, [splitRow('fixed', '고정지출', '고정', (o) => isFixed(o.e)), splitRow('normal', '일반지출', '일반', (o) => !isFixed(o.e))].filter(Boolean)],
+        // 지출은 카테고리 대신 '고정지출' / '일반지출' 두 줄
+        [KINDS.expense.label, [splitRow('fixed', '고정지출', (o) => isFixed(o.e)), splitRow('normal', '일반지출', (o) => !isFixed(o.e))].filter(Boolean)],
         [KINDS.saving.label, groupBy('saving')],
         [KINDS.income.label, groupBy('income')],
       ];
     const groups = sections.filter(([, g]) => g.length);
 
+    // 내역 한 줄. 아랫줄: 날짜(매월·매년은 생략) · 주기 · 결제 수단 · 메모
     const itemHTML = (o, inFixedRow) => {
       const e = o.e, ow = OWNERS[e.owner] || OWNERS.common;
       const sub = [e.cycle === 'monthly' || e.cycle === 'yearly' ? null : `${Number(o.date.slice(8))}일`, e.cycle !== 'once' ? cycleText(e) : null, e.kind === 'expense' ? PAYS[o.pay] : null, o.memo].filter(Boolean).join(' · ');
       return `<button class="item" data-key="${esc(o.key)}">
-        <div class="owner-ic" style="--c:${ow.color}">${ow.short}</div>
+        <div class="owner-ic" style="--c:${ow.color}">${ow.label}</div>
         <div class="item-main">
           <div class="item-title"><i class="dot" style="--c:${LEVELS[lvOf(o.level)].color}"></i><span>${esc(o.title || '(이름 없음)')}</span>${isFixed(e) && e.kind === 'expense' && !inFixedRow ? '<em class="tag fixed">고정</em>' : ''}${o.overridden ? '<em class="tag">이번 달 수정</em>' : ''}</div>
           <div class="item-sub">${esc(sub)}</div>
@@ -361,17 +359,16 @@
       </button>`;
     };
 
-    // 전체 탭: 고정지출·일반지출 안의 카테고리 줄은 끝(펼치지 않음). 저금·수입 카테고리는 눌러서 내역을 볼 수 있음
-    const allTab = state.owner === 'all';
+    // 카테고리 줄. 전체 탭: 고정지출·일반지출 안의 카테고리 줄은 끝(펼치지 않음). 나머지는 눌러서 안을 펼침
     const groupHTML = (g) => {
+      const name = g.name || CATS[g.kind][g.cat];
       if (allTab && !g.cats && g.part) {
-        const [cname] = CATS[g.kind][g.cat];
-        return `<div class="cat-row static">${catIcon(g.kind, g.cat)}<div class="item-main"><div class="item-title"><span>${cname}</span></div></div><div class="item-amt ${KINDS[g.kind].cls}">${won(g.total)}</div></div>`;
+        return `<div class="cat-row static">${catIcon(g.cat)}<div class="item-main"><div class="item-title"><span>${name}</span></div></div><div class="item-amt ${KINDS[g.kind].cls}">${won(g.total)}</div></div>`;
       }
-      const id = `${g.kind}${g.part ? '-' + g.part : ''}:${g.cat}`, open = state.open.has(id), [name, short] = g.name ? [g.name, g.short] : CATS[g.kind][g.cat];
+      const id = `${g.kind}${g.part ? '-' + g.part : ''}:${g.cat}`, open = state.open.has(id);
       const items = g.items.slice().sort((x, y) => y.date.localeCompare(x.date) || LEVEL_ORDER.indexOf(lvOf(x.level)) - LEVEL_ORDER.indexOf(lvOf(y.level)));
       return `<button class="cat-row ${open ? 'open' : ''}" data-cat="${id}" aria-expanded="${open}">
-          ${g.cats ? catIcon('split', g.cat) : catIcon(g.kind, g.cat)}
+          ${catIcon(g.cat)}
           <div class="item-main"><div class="item-title"><span>${name}</span></div></div>
           <div class="item-amt ${KINDS[g.kind].cls}">${won(g.total)}</div>
           <span class="cat-chev">${CHEV_R}</span>
@@ -379,13 +376,14 @@
         ${open ? `<div class="cat-items">${g.cats ? g.cats.map(groupHTML).join('') : items.map((o) => itemHTML(o, g.part === 'fixed')).join('')}</div>` : ''}`;
     };
 
+    // 스켈레톤: 진짜 요소와 같은 클래스(같은 자리·줄 높이) 안에 회색 막대만 넣음
     const skeletonHTML = () => `
       <section class="hero" aria-busy="true" aria-label="불러오는 중">
-        ${KIND_ORDER.map((k) => `<div class="hero-col"><div class="hero-main"><i class="skel skel-label"></i><i class="skel skel-amount"></i></div></div>`).join('')}
+        ${KIND_ORDER.map(() => `<div class="hero-col"><div class="hero-main"><p class="hero-label"><i class="skel skel-label"></i></p><p class="hero-amount"><i class="skel skel-amount"></i></p></div></div>`).join('')}
       </section>
-      <section class="list skel-list" aria-hidden="true">
-        <i class="skel skel-group"></i>
-        ${[0, 1, 2].map(() => `<div class="cat-row"><i class="skel skel-avatar"></i><div class="item-main"><i class="skel skel-title"></i></div><i class="skel skel-amt"></i></div>`).join('')}
+      <section class="list" aria-hidden="true">
+        <div class="group-h"><i class="skel skel-group"></i></div>
+        ${[0, 1, 2].map(() => `<div class="cat-row static"><i class="skel skel-avatar"></i><div class="item-main"><div class="item-title"><span><i class="skel skel-title"></i></span></div></div><div class="item-amt"><i class="skel skel-amt"></i></div></div>`).join('')}
       </section>`;
 
     const tab = (k, label) => `<button class="${state.owner === k ? 'active' : ''}" data-owner="${k}" aria-pressed="${state.owner === k}">${label}</button>`;
@@ -415,7 +413,7 @@
         ${KIND_ORDER.map((k) => `<div class="hero-col">
           <div class="hero-main">
             <p class="hero-label">${KINDS[k].label}</p>
-            <p class="hero-amount ${KINDS[k].cls}"><span data-count="${k}">${Math.round(totals[k]).toLocaleString('ko-KR')}</span><small>원</small></p>
+            <p class="hero-amount ${KINDS[k].cls}"><span data-count="${k}">${num(totals[k])}</span><small>원</small></p>
           </div>
         </div>`).join('')}
       </section>
@@ -440,18 +438,19 @@
   }
   // 지원 포함 켜고 끌 때만: 금액이 이전 값에서 새 값까지 굴러감 (--dur-count와 같게)
   const COUNT_MS = 500;
+  const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   function countFrom(prev) {
-    if (!prev || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    if (!prev || reduceMotion()) return;
     const els = [...document.querySelectorAll('#app [data-count]')];
     const runs = els.map((el) => ({ el, from: Number(prev[el.dataset.count]) || 0, to: Number(state._totals[el.dataset.count]) || 0 })).filter((r) => r.from !== r.to);
     if (!runs.length) return;
     // 굴러가는 중 더 긴 숫자도 들어가게, 큰 쪽 기준으로 크기 맞춤
-    runs.forEach((r) => { r.el.textContent = Math.round(Math.max(r.from, r.to)).toLocaleString('ko-KR'); });
+    runs.forEach((r) => { r.el.textContent = num(Math.max(r.from, r.to)); });
     fitHero();
     const t0 = performance.now();
     const step = (now) => {
       const k = Math.min(1, (now - t0) / COUNT_MS), ease = 1 - Math.pow(1 - k, 3);
-      runs.forEach((r) => { if (r.el.isConnected) r.el.textContent = Math.round(r.from + (r.to - r.from) * ease).toLocaleString('ko-KR'); });
+      runs.forEach((r) => { if (r.el.isConnected) r.el.textContent = num(r.from + (r.to - r.from) * ease); });
       if (k < 1) requestAnimationFrame(step); else fitHero();
     };
     step(t0);
@@ -585,7 +584,7 @@
       return '';
     };
     const draw = () => {
-      const ownerOpts = f.kind === 'income' ? { mom: '엄마', dad: '아빠', jiwon: '지원' } : { mom: '엄마', dad: '아빠', jiwon: '지원', common: '공통' }; // 수입만 공통 없음
+      const ownerOpts = Object.fromEntries(Object.entries(OWNERS).filter(([k]) => !(f.kind === 'income' && k === 'common')).map(([k, o]) => [k, o.label])); // 수입만 공통 없음
       if (f.kind === 'income' && f.owner === 'common') f.owner = 'mom';
       return `
         <h2>${e ? '내역 수정' : '내역 추가'}</h2>
@@ -596,16 +595,16 @@
             <div class="seg kind" role="group" aria-label="지출, 저금, 수입">${segBtns('kind', Object.fromEntries(KIND_ORDER.map((k) => [k, KINDS[k].label])), f.kind, f.kind)}</div>
           </div></div>
         <div class="field"><span class="label">중요도</span><div class="level-pick">${LEVEL_ORDER.map((i) =>
-          `<button type="button" data-level="${i}" style="--c:${LEVELS[i].color}" class="${lvOf(f.level) === i ? 'active' : ''}"><i class="dot" style="--c:${LEVELS[i].color}"></i>${LEVELS[i].short}</button>`).join('')}</div></div>
+          `<button type="button" data-level="${i}" style="--c:${LEVELS[i].color}" class="${lvOf(f.level) === i ? 'active' : ''}"><i class="dot" style="--c:${LEVELS[i].color}"></i>${LEVELS[i].label}</button>`).join('')}</div></div>
         <div class="field">
           <label class="label" for="f-amount">금액</label>
-          <div class="amount-input"><input id="f-amount" inputmode="numeric" autocomplete="off" placeholder="0" value="${f.amount ? Number(f.amount).toLocaleString('ko-KR') : ''}" /><span>원</span></div>
+          <div class="amount-input"><input id="f-amount" inputmode="numeric" autocomplete="off" placeholder="0" value="${f.amount ? num(f.amount) : ''}" /><span>원</span></div>
         </div>
         <div class="field"><label class="label" for="f-title">내용</label>
           <input id="f-title" class="text-input" placeholder="${KINDS[f.kind].placeholder}" value="${esc(f.title)}" maxlength="40" /></div>
         <div class="field"><span class="label">카테고리 · 주기</span>
           <div class="field-stack">
-            <div class="cat-pick" role="group" aria-label="카테고리">${Object.entries(CATS[f.kind]).map(([k, [name]]) =>
+            <div class="cat-pick" role="group" aria-label="카테고리">${Object.entries(CATS[f.kind]).map(([k, name]) =>
               `<button type="button" data-category="${k}" class="${f.category === k ? 'active' : ''}">${name}</button>`).join('')}</div>
             <div class="seg" role="group" aria-label="주기">${segBtns('cycle', CYCLES, f.cycle)}</div>
             ${repeatPicker()}
@@ -636,7 +635,7 @@
         const a = $('#f-amount', el);
         a.addEventListener('input', () => {
           const n = a.value.replace(/[^0-9]/g, '').slice(0, 12);
-          a.value = n ? Number(n).toLocaleString('ko-KR') : '';
+          a.value = n ? num(n) : '';
           // 숫자 입력할 때마다 살짝 튀어오르는 애니메이션
           a.classList.remove('tick'); void a.offsetWidth; a.classList.add('tick');
         });
@@ -769,7 +768,7 @@
     }
   }
 
-  // ================= 설정 메뉴 =================
+  // ================= 시트: 년·월 고르기 · 메뉴 · 설정 =================
   // 년·월 고르기: 위에 년도 이동, 아래 12달 격자
   function openMonthPicker() {
     let year = Number(state.month.slice(0, 4));
@@ -801,12 +800,13 @@
     (el) => el.addEventListener('click', (ev) => {
       const b = ev.target.closest('[data-n]'); if (!b) return;
       closeSheet();
-      if (b.dataset.n === 'refresh') { toast('불러오는 중이에요'); return refresh(); }
+      if (b.dataset.n === 'refresh') return refresh();
       if (b.dataset.n === 'today') { state.month = now; return render(); }
       if (b.dataset.n === 'lock') return doLock();
     }));
   }
 
+  // 왼쪽 위 톱니바퀴: 설정
   function openMenu() {
     openSheet(`<h2>설정</h2>
       <button class="menu-item" data-m="pin">PIN 변경 <small>›</small></button>
@@ -858,18 +858,13 @@
   document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 
   // ================= 시작 =================
+  // 저장된 PIN은 목록을 불러오면서 함께 확인 (틀리면 잠금 화면으로)
+  const saved = ls.get('om.pin');
+  if (saved) unlock(saved); else lock.show();
   checkUpdate();
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
-  (async () => {
-    const saved = ls.get('om.pin');
-    // 저장된 PIN은 목록을 불러오면서 함께 확인 (틀리면 잠금 화면으로)
-    if (saved) return unlock(saved);
-    lock.show();
-  })();
 
-  // 다른 가족이 입력한 내용 자동 반영
-  if (REMOTE) {
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('#sheet-root').innerHTML) reload(true); });
-    setInterval(() => { if (!document.hidden && !$('#sheet-root').innerHTML) reload(true); }, 30000);
-  }
+  // 앱으로 돌아오면 새 버전 확인 + 다른 가족이 입력한 내용 반영. 열어두면 30초마다 (입력 중엔 건너뜀)
+  const autoReload = () => { if (REMOTE && !document.hidden && !sheetOpen()) reload(true); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) return; checkUpdate(); autoReload(); });
+  setInterval(autoReload, 30000);
 })();

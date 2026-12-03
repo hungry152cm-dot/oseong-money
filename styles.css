@@ -46,8 +46,6 @@
   --lv5: #8b5cf6;           /* 사치 (보라) */
   --lv0: #d1d6db;           /* 없음 (회색) */
 
-  /* ---------- 그라데이션 ---------- */
-
   /* ---------- 색: 겹침 ---------- */
   --dim: rgba(0, 0, 0, 0.4);          /* 시트 뒤 어두운 막 */
   --toast-bg: rgba(25, 31, 40, 0.92); /* 알림 메시지 바탕 */
@@ -137,7 +135,18 @@
   --ease-out: cubic-bezier(.2, .8, .2, 1);
 
   /* ---------- 쌓임 순서 ---------- */
-  --z-bar: 5;               /* 하단 추가하기 */
+  --z-bar: 5;               /* ===== 스켈레톤 =====
+   진짜 요소(.hero-label, .hero-amount, .group-h, .cat-row …) 안에 회색 막대만 넣음.
+   줄 높이·자리는 진짜 요소가 정하고, 막대는 그 글자 크기(1em)만큼 */
+.skel { display: inline-block; vertical-align: middle; height: 1em; background: var(--line); border-radius: var(--radius-xs); animation: skel-pulse var(--dur-pulse) ease-in-out infinite; }
+.list .skel { background: var(--bg); }
+.skel-label, .skel-group { width: 2em; }
+.skel-amount, .skel-title { width: calc(var(--space-16) + var(--space-8)); }
+.skel-amt { width: calc(var(--space-16) + var(--space-4)); }
+.skel-avatar { flex: none; display: block; width: var(--size-avatar); height: var(--size-avatar); border-radius: var(--radius-s); }
+@keyframes skel-pulse { 50% { opacity: .45; } }
+
+/* 하단 추가하기 */
   --z-dim: 10;              /* 어두운 막 */
   --z-sheet: 11;            /* 바텀시트 */
   --z-toast: 20;            /* 알림 메시지 */
@@ -212,7 +221,7 @@ p { margin: 0; }
 .keypad button:active { background: var(--primary-weak-2); }
 
 /* ===== 메인 ===== */
-/* 위계: 탑바 → [월 ↔ 탭 : space-3] → space-8 → [소비·수입 숫자 ↔ 고정 설명 : space-2] → space-8 → 목록 */
+/* 위계: 탑바 → [월 ↔ 탭 (↔ 지원 포함 스위치) : space-3] → space-8 → 금액 3칸 → space-8 → 목록 */
 .app {
   max-width: var(--layout-max-w); margin: 0 auto;
   padding: calc(env(safe-area-inset-top) + var(--space-2)) var(--space-4) calc(var(--control-h-xl) + var(--space-12) + var(--space-8));
@@ -228,9 +237,11 @@ p { margin: 0; }
 
 .month-nav { display: flex; align-items: center; justify-content: center; gap: var(--space-2); margin-top: var(--space-2); font-size: var(--fs-title); font-weight: var(--fw-bold); }
 .month-nav .icon-btn { color: var(--text-3); }
+/* 가운데 "12월" 글씨: 누르면 년·월 고르기 시트 */
 .month-title { height: var(--control-h-s); padding: 0 var(--space-2); border-radius: var(--radius-s); font-size: inherit; font-weight: inherit; }
+/* 년·월 고르기 시트 */
 .year-nav { margin: 0 0 var(--space-6); }
-.month-pick { grid-template-columns: repeat(4, 1fr); gap: var(--space-2); }
+.month-pick { gap: var(--space-2); } /* .cat-pick 4열 격자를 그대로 쓰고 간격만 넓게 */
 .month-pick button { font-size: var(--fs-body); }
 .month-pick button.now:not(.active) { color: var(--primary); }
 .month-pick + .btn { margin-top: var(--space-6); }
@@ -251,18 +262,17 @@ p { margin: 0; }
 .slide-from-left :is(.switch-row, .hero, .list, .empty) { animation: slide-in-left var(--dur-base) var(--ease-out); }
 @keyframes slide-in-right { from { transform: translateX(var(--space-8)); opacity: 0; } }
 @keyframes slide-in-left { from { transform: translateX(calc(-1 * var(--space-8))); opacity: 0; } }
+
+/* 금액 3칸: 첫 줄 지출 │ 저금, 둘째 줄 수입 (가운데, 두 칸 너비). 칸 안은 [라벨 금액] 가로 한 줄 */
 .hero { display: grid; grid-template-columns: 1fr 1fr; row-gap: var(--space-3); margin-top: var(--space-8); text-align: center; }
-/* 칸 안: [라벨 금액] 가로 한 줄 + 그 아래 고정지출/고정수입 */
-.hero-col { min-width: 0; padding: 0 var(--space-2); display: flex; flex-direction: column; align-items: center; gap: var(--space-1); }
-.hero-main { max-width: 100%; display: flex; justify-content: center; align-items: center; gap: var(--space-2); }
-/* 첫 줄: 지출 │ 저금, 둘째 줄: 수입 (가운데, 두 칸 너비) */
+.hero-col { min-width: 0; padding: 0 var(--space-2); }
 .hero-col:nth-child(2) { border-left: var(--border-hair) solid var(--line); }
 .hero-col:nth-child(3) { grid-column: 1 / -1; }
+.hero-main { display: flex; justify-content: center; align-items: center; gap: var(--space-2); }
 .hero-label { flex: none; font-size: var(--fs-caption); font-weight: var(--fw-medium); color: var(--text-2); transform: translateY(var(--space-half)); }
-.hero-amount { min-width: 0; font-size: var(--fs-title); font-weight: var(--fw-bold); letter-spacing: var(--ls-tight); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.hero-amount { min-width: 0; font-size: var(--fs-title); font-weight: var(--fw-bold); letter-spacing: var(--ls-tight); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hero-amount.income { color: var(--income); }
 .hero-amount.saving { color: var(--saving); }
-.hero-amount { white-space: nowrap; overflow-wrap: normal; }
 /* 단위(원)는 숫자와 같은 글자 크기·굵기 */
 .hero-amount small { font-size: inherit; font-weight: inherit; }
 /* 세 칸 중 하나라도 안 들어가면 셋 다 같이 한 단계씩 작게 (app.js fitHero) */
@@ -307,19 +317,6 @@ p { margin: 0; }
 .cat-items .cat-row { padding-left: var(--space-8); }
 .cat-items .cat-items { padding: 0; }
 .cat-items .cat-items .item { padding-left: var(--space-12); }
-.skel { display: block; background: var(--line); border-radius: var(--radius-xs); animation: skel-pulse var(--dur-pulse) ease-in-out infinite; }
-.list .skel { background: var(--bg); }
-.hero .skel { align-self: center; }
-.skel-label { flex: none; width: var(--space-8); height: var(--fs-caption); }
-.hero-main .skel-amount { width: calc(var(--space-16) + var(--space-8)); }
-.skel-amount { height: var(--fs-title); }
-.skel-list { padding-bottom: var(--space-3); }
-.skel-group { width: var(--size-avatar); height: var(--fs-caption); margin: var(--space-5) var(--space-5) var(--space-1); }
-.skel-avatar { flex: none; width: var(--size-avatar); height: var(--size-avatar); border-radius: var(--radius-s); }
-.skel-title { width: 44%; height: var(--fs-body-l); }
-.skel-amt { flex: none; width: 22%; height: var(--fs-body-l); }
-@keyframes skel-pulse { 50% { opacity: .45; } }
-@media (prefers-reduced-motion: reduce) { .slide-from-right *, .slide-from-left *, .skel, .amount-input input.tick { animation: none; } }
 .empty { margin-top: var(--space-8); padding: var(--space-12) var(--space-5); text-align: center; color: var(--text-3); line-height: var(--lh-text); }
 
 /* 하단 추가하기 */
@@ -416,6 +413,11 @@ input[type="date"].text-input { line-height: var(--control-h-m); }
   opacity: 0; pointer-events: none; transition: var(--dur-base);
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ===== 움직임 줄이기 설정이면 모든 움직임 끔 (숫자 굴러가기는 app.js에서 끔) ===== */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
 
 /* ===== 호버 (마우스 쓰는 기기에서만) ===== */
 @media (hover: hover) {
