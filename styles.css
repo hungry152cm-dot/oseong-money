@@ -303,7 +303,7 @@ p { margin: 0; }
 .item-main { flex: 1; min-width: 0; }
 /* 줄 안: 금액(위) → 이름(아래) → 날짜·메모(내역만) */
 .item-amt { font-size: var(--fs-body-l); font-weight: var(--fw-semibold); white-space: nowrap; }
-.item-title { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-half); font-size: var(--fs-caption); font-weight: var(--fw-regular); color: var(--text); }
+.item-title { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-half); font-size: var(--fs-caption); font-weight: var(--fw-regular); color: var(--text-2); }
 .item-title span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* 내역 줄 오른쪽 끝: 매월 25일 · 카드 · 메모 (길면 … 으로 줄임) */
 .item > .item-main { flex: 1 0 auto; max-width: 60%; } /* 금액·이름이 먼저 자리 잡고, 남는 자리에 오른쪽 설명 */
