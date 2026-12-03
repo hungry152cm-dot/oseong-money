@@ -134,7 +134,6 @@
   --dur-count: .5s;         /* 지원 포함 켜고 끌 때 금액 굴러가기 (app.js COUNT_MS와 같게) */
   --dur-shake: .35s;        /* PIN 틀림 흔들림 */
   --dur-pulse: 1.2s;        /* 스켈레톤 깜빡임 한 번 */
-  --dur-spin: .8s;          /* 새로고침 아이콘 한 바퀴 */
   --ease-out: cubic-bezier(.2, .8, .2, 1);
 
   /* ---------- 쌓임 순서 ---------- */
@@ -226,8 +225,6 @@ p { margin: 0; }
 .icon-btn { width: var(--control-h-s); height: var(--control-h-s); border-radius: var(--radius-full); color: var(--text-2); display: grid; place-items: center; }
 .icon-btn svg { width: var(--icon-size); height: var(--icon-size); }
 .icon-btn:active { background: var(--line); }
-.icon-btn.spinning svg { animation: spin var(--dur-spin) linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
 
 .month-nav { display: flex; align-items: center; justify-content: center; gap: var(--space-2); margin-top: var(--space-2); font-size: var(--fs-title); font-weight: var(--fw-bold); }
 .month-nav .icon-btn { color: var(--text-3); }
@@ -322,7 +319,7 @@ p { margin: 0; }
 .skel-title { width: 44%; height: var(--fs-body-l); }
 .skel-amt { flex: none; width: 22%; height: var(--fs-body-l); }
 @keyframes skel-pulse { 50% { opacity: .45; } }
-@media (prefers-reduced-motion: reduce) { .slide-from-right *, .slide-from-left *, .skel, .amount-input input.tick, .icon-btn.spinning svg { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .slide-from-right *, .slide-from-left *, .skel, .amount-input input.tick { animation: none; } }
 .empty { margin-top: var(--space-8); padding: var(--space-12) var(--space-5); text-align: center; color: var(--text-3); line-height: var(--lh-text); }
 
 /* 하단 추가하기 */

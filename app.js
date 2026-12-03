@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261203122655'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261203122741'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -76,7 +76,7 @@
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const GEAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>';
   const CHEV_L = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>';
-  const REFRESH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
+  const MENU = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
   const CHEV_D = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
   const CHEV_R = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>';
   const WD = ['일', '월', '화', '수', '목', '금', '토'];
@@ -288,12 +288,9 @@
   async function refresh() {
     if (state.refreshing) return;
     if (await checkUpdate()) return;
-    state.refreshing = true; render();
-    const started = Date.now();
+    state.refreshing = true;
     await reload();
-    // 너무 빨리 끝나도 한 바퀴는 돌아서 눌렸다는 걸 알 수 있게
-    await new Promise((r) => setTimeout(r, Math.max(0, 600 - (Date.now() - started))));
-    state.refreshing = false; render();
+    state.refreshing = false;
     toast('최신 내용으로 바꿨어요');
   }
 
@@ -400,7 +397,7 @@
           ${REMOTE ? '' : '<span class="mode-badge">이 기기 저장</span>'}
         </div>
         <div class="topbar-side end">
-          <button class="icon-btn ${state.refreshing ? 'spinning' : ''}" data-act="refresh" aria-label="새로고침" title="새로고침">${REFRESH}</button>
+          <button class="icon-btn" data-act="nav" aria-label="메뉴" title="메뉴">${MENU}</button>
         </div>
       </header>
 
@@ -486,7 +483,7 @@
     if (t.dataset.act === 'next') { state.month = addMonth(state.month, 1); return render(); }
     if (t.dataset.act === 'pick-month') return openMonthPicker();
     if (t.dataset.act === 'menu') return openMenu();
-    if (t.dataset.act === 'refresh') return refresh();
+    if (t.dataset.act === 'nav') return openNav();
     if (t.dataset.owner) { state.owner = t.dataset.owner; return render(); }
     if (t.dataset.act === 'toggle-jiwon') {
       const prev = { ...state._totals };
@@ -791,6 +788,22 @@
       const b = ev.target.closest('button'); if (!b) return;
       if (b.dataset.y) { year += Number(b.dataset.y); el.innerHTML = html(); return; }
       if (b.dataset.ym) { state.month = b.dataset.ym; closeSheet(); render(); }
+    }));
+  }
+
+  // 오른쪽 위 햄버거 메뉴: 자주 쓰는 동작
+  function openNav() {
+    const now = todayStr().slice(0, 7);
+    openSheet(`<h2>메뉴</h2>
+      <button class="menu-item" data-n="refresh">새로고침 <small>가족이 넣은 내용 불러오기</small></button>
+      ${state.month !== now ? '<button class="menu-item" data-n="today">이번 달로 가기 <small>›</small></button>' : ''}
+      <button class="menu-item" data-n="lock">잠그기 <small>PIN 다시 입력</small></button>`,
+    (el) => el.addEventListener('click', (ev) => {
+      const b = ev.target.closest('[data-n]'); if (!b) return;
+      closeSheet();
+      if (b.dataset.n === 'refresh') { toast('불러오는 중이에요'); return refresh(); }
+      if (b.dataset.n === 'today') { state.month = now; return render(); }
+      if (b.dataset.n === 'lock') return doLock();
     }));
   }
 
