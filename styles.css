@@ -271,7 +271,7 @@ p { margin: 0; }
 .hero-col:nth-child(2) { border-left: var(--border-hair) solid var(--line); }
 .hero-col:nth-child(3) { grid-column: 1 / -1; }
 .hero-main { display: flex; justify-content: center; align-items: center; gap: var(--space-2); }
-.hero-label { flex: none; font-size: var(--fs-caption); font-weight: var(--fw-medium); color: var(--text-2); transform: translateY(var(--space-half)); }
+.hero-label { flex: none; font-size: var(--fs-caption); font-weight: var(--fw-medium); color: var(--text-2); transform: translateY(calc(var(--space-half) / 2)); }
 .hero-amount { min-width: 0; font-size: var(--fs-title); font-weight: var(--fw-bold); letter-spacing: var(--ls-tight); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hero-amount.income { color: var(--income); }
 .hero-amount.saving { color: var(--saving); }
