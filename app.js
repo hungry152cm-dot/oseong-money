@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261203134321'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261203134421'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -153,7 +153,7 @@
     pin: null,
     entries: [],
     month: todayStr().slice(0, 7),
-    owner: 'all',    // 탭: all | fixed | mom | dad | jiwon
+    owner: 'all',    // 탭: all | fixed | jiwon
     open: new Set(), // 홈에서 펼친 줄 (kind[-part]:category)
     fixedWithJiwon: ls.get('om.fixedWithJiwon', true) !== false, // 고정 탭에 지원 내역 포함 (이 기기에 기억)
     loading: false,  // 처음 목록을 불러오는 중
@@ -310,6 +310,10 @@
     return true;
   }
 
+  // 위쪽 사람 탭 (엄마·아빠 탭은 뺌. 엄마·아빠 내역은 전체에서 봄)
+  const TAB_ORDER = ['all', 'fixed', 'jiwon'];
+  const TAB_LABELS = { all: '전체', fixed: '고정', jiwon: '지원' };
+
   // ================= 메인 렌더 =================
   function render() {
     if (!state.pin) return;
@@ -320,7 +324,7 @@
     const sum = (arr) => arr.reduce((s, o) => s + Number(o.amount || 0), 0);
     const [y, m] = M.split('-');
 
-    // 탭: 전체(공통 포함) / 고정(반복 내역만, 지원 포함은 스위치) / 엄마 / 아빠 / 지원
+    // 탭: 전체(공통 포함) / 고정(반복 내역만, 지원 포함은 스위치) / 지원
     const allTab = state.owner === 'all', fixedTab = state.owner === 'fixed';
     const pick = (o) => (allTab ? true
       : fixedTab ? isFixed(o.e) && (state.fixedWithJiwon || o.e.owner !== 'jiwon')
@@ -469,15 +473,13 @@
         <button class="icon-btn" data-act="next" aria-label="다음 달" title="다음 달">${CHEV_R}</button>
       </div>
 
-      <nav class="owner-tabs">${tab('all', '전체')}${tab('fixed', '고정')}${tab('mom', '엄마')}${tab('dad', '아빠')}${tab('jiwon', '지원')}</nav>
+      <nav class="owner-tabs">${TAB_ORDER.map((k) => tab(k, TAB_LABELS[k])).join('')}</nav>
       ${fixedTab ? `<label class="switch-row"><span>지원 포함</span><button type="button" class="switch" role="switch" aria-checked="${state.fixedWithJiwon}" aria-label="고정 탭에 지원 내역 포함" data-act="toggle-jiwon"><i></i></button></label>` : ''}
 
       ${state.loading ? (state.skeleton ? skeletonHTML() : '') : state.view === 'stats' ? statsHTML() : state.view === 'history' ? historyHTML() : `
       ${heroHTML(false)}
 
-      ${groups.length ? `<section class="list">
-          ${groups.map(([title, g]) => `<div class="group-h">${title}</div>${g.map(groupHTML).join('')}`).join('')}
-        </section>` : EMPTY}`}
+      ${groups.length ? groups.map(([title, g]) => `<section class="list"><div class="group-h">${title}</div>${g.map(groupHTML).join('')}</section>`).join('') : EMPTY}`}
     `;
     renderTabbar();
     state._occs = occs; state._totals = totals;
@@ -531,8 +533,7 @@
     step(t0);
   }
 
-  // 홈을 옆으로 밀면 옆 탭으로 (전체 ↔ 고정 ↔ 엄마 ↔ 아빠 ↔ 지원)
-  const TAB_ORDER = ['all', 'fixed', 'mom', 'dad', 'jiwon'];
+  // 홈을 옆으로 밀면 옆 탭으로 (전체 ↔ 고정 ↔ 지원)
   let swipe = null;
   $('#app').addEventListener('touchstart', (e) => {
     if (e.touches.length !== 1 || state.loading) { swipe = null; return; }
