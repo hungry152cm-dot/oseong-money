@@ -422,7 +422,7 @@ input[type="date"].text-input { line-height: var(--control-h-m); }
 /* 선택지 시트, 메뉴 줄 */
 .actions { display: grid; gap: var(--space-2); }
 .actions .desc { margin: calc(-1 * var(--space-4)) 0 var(--space-3); font-size: var(--fs-body); color: var(--text-2); line-height: var(--lh-text); }
-.menu-item { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: var(--space-4) var(--space-1); border-bottom: var(--border-hair) solid var(--line); font-size: var(--fs-body-l); text-align: left; }
+.menu-item { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: var(--space-4) var(--space-1); border-bottom: var(--border-hair) solid var(--line); font-size: var(--fs-body); font-weight: var(--fw-medium); text-align: left; }
 .menu-item:last-child, .menu-item:has(+ :not(.menu-item)) { border-bottom: 0; }
 .menu-item small { font-size: var(--fs-caption); color: var(--text-3); }
 
