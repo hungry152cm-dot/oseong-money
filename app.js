@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261203133955'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261203134321'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -78,6 +78,9 @@
 
   // 선 아이콘 (24px, currentColor)
   const CLOSE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  const IC_HOME = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>';
+  const IC_STATS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>';
+  const IC_LIST = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>';
   const MENU = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
   const CHEV_L = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>';
   const CHEV_R = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>';
@@ -156,6 +159,8 @@
     loading: false,  // 처음 목록을 불러오는 중
     skeleton: false, // 불러오기가 길어져서 스켈레톤을 보여주는 중
     refreshing: false,
+    view: 'home',    // 아래 탭: home | stats | history
+    tabs: { stats: true, history: true, ...(ls.get('om.tabs', {}) || {}) }, // 아래 탭 켜고 끄기 (메뉴에서, 이 기기에 기억)
   };
   const sheetOpen = () => !!$('#sheet-root').innerHTML;
 
@@ -196,7 +201,7 @@
   const lock = {
     buf: '', busy: false,
     show() {
-      $('#app').hidden = true; $('#add-bar').hidden = true; $('#lock').hidden = false;
+      $('#app').hidden = true; $('#add-bar').hidden = true; $('#tabbar').hidden = true; $('#lock').hidden = false;
       this.buf = '';
       this.msg('비밀번호를 입력하세요', '');
       this.draw();
@@ -236,7 +241,7 @@
   const SKELETON_DELAY = 300;
   async function unlock(pin) {
     state.pin = pin; ls.set('om.pin', pin);
-    $('#lock').hidden = true; $('#app').hidden = false; $('#add-bar').hidden = false;
+    $('#lock').hidden = true; $('#app').hidden = false;
     state.loading = true; state.skeleton = false;
     render();
     const t = setTimeout(() => { if (state.loading) { state.skeleton = true; render(); } }, SKELETON_DELAY);
@@ -317,9 +322,10 @@
 
     // 탭: 전체(공통 포함) / 고정(반복 내역만, 지원 포함은 스위치) / 엄마 / 아빠 / 지원
     const allTab = state.owner === 'all', fixedTab = state.owner === 'fixed';
-    const list = allTab ? occs
-      : fixedTab ? occs.filter((o) => isFixed(o.e) && (state.fixedWithJiwon || o.e.owner !== 'jiwon'))
-      : occs.filter((o) => o.e.owner === state.owner);
+    const pick = (o) => (allTab ? true
+      : fixedTab ? isFixed(o.e) && (state.fixedWithJiwon || o.e.owner !== 'jiwon')
+      : o.e.owner === state.owner);
+    const list = occs.filter(pick);
     const totals = Object.fromEntries(KIND_ORDER.map((k) => [k, sum(list.filter((o) => o.e.kind === k))]));
     totals.net = totals.income - totals.expense - totals.saving;
 
@@ -349,9 +355,9 @@
     const groups = sections.filter(([, g]) => g.length);
 
     // 내역 한 줄: [사람] [금액 / 이름] ······ [날짜(매월·매년은 생략) · 주기 · 결제 수단 · 메모] (오른쪽 끝)
-    const itemHTML = (o) => {
+    const itemHTML = (o, noDate) => {
       const e = o.e, ow = OWNERS[e.owner] || OWNERS.common;
-      const sub = [e.cycle === 'monthly' || e.cycle === 'yearly' ? null : `${Number(o.date.slice(8))}일`, e.cycle !== 'once' ? cycleText(e) : null, e.kind === 'expense' ? PAYS[o.pay] : null, o.memo].filter(Boolean).join(' · ');
+      const sub = [noDate || e.cycle === 'monthly' || e.cycle === 'yearly' ? null : `${Number(o.date.slice(8))}일`, e.cycle !== 'once' ? cycleText(e) : null, e.kind === 'expense' ? PAYS[o.pay] : null, o.memo].filter(Boolean).join(' · ');
       return `<button class="item" data-key="${esc(o.key)}">
         <div class="owner-ic" style="--c:${ow.color}">${ow.label}</div>
         <div class="item-main">
@@ -391,11 +397,59 @@
           + `<p class="hero-amount ${KINDS[k]?.cls || ''}">${skel ? '<i class="skel skel-amount"></i>' : `<span data-count="${k}">${num(totals[k])}</span><small>원</small>`}</p>`).join('')}</div>`).join('')}
       </section>`;
     const skeletonHTML = () => `
-      ${heroHTML(true)}
+      ${state.view === 'home' ? heroHTML(true) : ''}
       <section class="list" aria-hidden="true">
         <div class="group-h"><i class="skel skel-group"></i></div>
         ${[0, 1, 2].map(() => `<div class="cat-row static"><i class="skel skel-avatar"></i><div class="item-main"><div class="item-amt"><i class="skel skel-amt"></i></div><div class="item-title"><span><i class="skel skel-title"></i></span></div></div></div>`).join('')}
       </section>`;
+
+    const EMPTY = `<p class="empty">이번 달 내역이 없어요.<br/>아래 추가하기 버튼으로 넣어보세요</p>`;
+
+    // ---- 내역 탭: 날짜별로 (최근 날짜가 위) ----
+    const historyHTML = () => {
+      if (!list.length) return EMPTY;
+      const days = new Map();
+      list.slice().sort((x, y) => y.date.localeCompare(x.date) || LEVEL_ORDER.indexOf(lvOf(x.level)) - LEVEL_ORDER.indexOf(lvOf(y.level)))
+        .forEach((o) => { if (!days.has(o.date)) days.set(o.date, []); days.get(o.date).push(o); });
+      return `<section class="list history">${[...days].map(([d, items]) => `
+        <div class="group-h">${Number(d.slice(8))}일 ${WD[weekday(d)]}요일</div>
+        ${items.map((o) => itemHTML(o, true)).join('')}`).join('')}</section>`;
+    };
+
+    // ---- 통계 탭: 막대 하나짜리 목록들 + 최근 6개월 지출 ----
+    // 막대 색은 한 가지(--primary): 크기만 보여줌. 누구·무엇인지는 아이콘·점·글자가 알려줌
+    const barRows = (rows, total) => rows.map((r) => {
+      const pct = total ? Math.round((r.value / total) * 100) : 0;
+      return `<div class="bar-row" title="${esc(r.name)} ${won(r.value)} (${pct}%)">
+        ${r.icon}<span class="bar-name">${esc(r.name)}</span><span class="bar-val">${won(r.value)}<small>${pct}%</small></span>
+        <div class="bar" role="presentation"><i style="width:${total ? (r.value / total) * 100 : 0}%"></i></div>
+      </div>`;
+    }).join('');
+    const statsHTML = () => {
+      const exp = list.filter((o) => o.e.kind === 'expense');
+      const totalExp = sum(exp);
+      const by = (keyOf) => { const mp = new Map(); exp.forEach((o) => { const k = keyOf(o); mp.set(k, (mp.get(k) || 0) + Number(o.amount || 0)); }); return mp; };
+      const cats = [...by((o) => catOf(o.e))].sort((a, b) => b[1] - a[1])
+        .map(([k, v]) => ({ name: CATS.expense[k], value: v, icon: catIcon(k) }));
+      const people = [...by((o) => o.e.owner)].sort((a, b) => b[1] - a[1])
+        .map(([k, v]) => ({ name: (OWNERS[k] || OWNERS.common).label, value: v, icon: `<i class="dot" style="--c:${(OWNERS[k] || OWNERS.common).color}"></i>` }));
+      const lvMap = by((o) => lvOf(o.level));
+      const levels = LEVEL_ORDER.filter((l) => lvMap.get(l)).map((l) => ({ name: LEVELS[l].label, value: lvMap.get(l), icon: `<i class="dot" style="--c:${LEVELS[l].color}"></i>` }));
+      // 최근 6개월 (보고 있는 달까지). 막대를 누르면 그 달로
+      const months = Array.from({ length: 6 }, (_, i) => addMonth(M, i - 5)).map((ym) => ({ ym, v: sum(monthOccs(ym).filter((o) => o.e.kind === 'expense' && pick(o))) }));
+      const max = Math.max(...months.map((x) => x.v), 1);
+      const card = (title, body) => `<section class="stat-card"><h3 class="stat-title">${title}</h3>${body}</section>`;
+      return `
+        ${card(`지출 <b>${won(totalExp)}</b>`, totalExp ? `<div class="bar-list">${barRows(cats, totalExp)}</div>` : '<p class="stat-empty">이번 달 지출이 없어요</p>')}
+        ${totalExp && people.length > 1 ? card('사람별 지출', `<div class="bar-list">${barRows(people, totalExp)}</div>`) : ''}
+        ${totalExp ? card('중요도별 지출', `<div class="bar-list">${barRows(levels, totalExp)}</div>`) : ''}
+        ${card('최근 6개월 지출', `<div class="month-chart">${months.map((x) => `
+          <button class="mc-col${x.ym === M ? ' on' : ''}" data-ym="${x.ym}" title="${Number(x.ym.slice(5))}월 ${won(x.v)}" aria-label="${Number(x.ym.slice(5))}월 ${won(x.v)}">
+            <span class="mc-val">${x.ym === M ? num(x.v) : ''}</span>
+            <span class="mc-bar"><i style="height:${(x.v / max) * 100}%"></i></span>
+            <span class="mc-label">${Number(x.ym.slice(5))}월</span>
+          </button>`).join('')}</div>`)}`;
+    };
 
     const tab = (k, label) => `<button class="${state.owner === k ? 'active' : ''}" data-owner="${k}" aria-pressed="${state.owner === k}">${label}</button>`;
 
@@ -418,16 +472,34 @@
       <nav class="owner-tabs">${tab('all', '전체')}${tab('fixed', '고정')}${tab('mom', '엄마')}${tab('dad', '아빠')}${tab('jiwon', '지원')}</nav>
       ${fixedTab ? `<label class="switch-row"><span>지원 포함</span><button type="button" class="switch" role="switch" aria-checked="${state.fixedWithJiwon}" aria-label="고정 탭에 지원 내역 포함" data-act="toggle-jiwon"><i></i></button></label>` : ''}
 
-      ${state.loading ? (state.skeleton ? skeletonHTML() : '') : `
+      ${state.loading ? (state.skeleton ? skeletonHTML() : '') : state.view === 'stats' ? statsHTML() : state.view === 'history' ? historyHTML() : `
       ${heroHTML(false)}
 
       ${groups.length ? `<section class="list">
           ${groups.map(([title, g]) => `<div class="group-h">${title}</div>${g.map(groupHTML).join('')}`).join('')}
-        </section>` : `<p class="empty">이번 달 내역이 없어요.<br/>아래 추가하기 버튼으로 넣어보세요</p>`}`}
+        </section>` : EMPTY}`}
     `;
+    renderTabbar();
     state._occs = occs; state._totals = totals;
     fitHero();
   }
+
+  // ================= 아래 탭 (홈 · 통계 · 내역) =================
+  // 메뉴에서 통계·내역 탭을 끌 수 있음. 홈만 남으면 탭 막대 자체를 숨김
+  const VIEWS = [['home', '홈', IC_HOME], ['stats', '통계', IC_STATS], ['history', '내역', IC_LIST]];
+  function renderTabbar() {
+    const shown = VIEWS.filter(([k]) => k === 'home' || state.tabs[k]);
+    if (!shown.some(([k]) => k === state.view)) state.view = 'home';
+    const bar = $('#tabbar'), on = shown.length > 1;
+    bar.hidden = !on;
+    document.body.classList.toggle('has-tabbar', on);
+    $('#add-bar').hidden = state.view === 'stats'; // 통계에서는 추가하기 버튼 숨김
+    bar.innerHTML = shown.map(([k, label, ic]) => `<button class="${state.view === k ? 'active' : ''}" data-view="${k}" aria-pressed="${state.view === k}">${ic}<span>${label}</span></button>`).join('');
+  }
+  $('#tabbar').addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-view]'); if (!b || b.dataset.view === state.view) return;
+    state.view = b.dataset.view; render(); window.scrollTo(0, 0);
+  });
 
   // 세 금액은 항상 같은 크기. 한 줄에 안 들어가면 셋 다 한 단계씩 작은 글자 토큰으로 (실제로 재서 맞춤)
   const HERO_SIZES = ['', 'size-m', 'size-s', 'size-xs'];
@@ -490,6 +562,7 @@
       state.fixedWithJiwon = !state.fixedWithJiwon; ls.set('om.fixedWithJiwon', state.fixedWithJiwon);
       render(); return countFrom(prev);
     }
+    if (t.dataset.ym) { state.month = t.dataset.ym; return render(); } // 통계: 6개월 막대
     if (t.dataset.cat) { const id = t.dataset.cat; state.open.has(id) ? state.open.delete(id) : state.open.add(id); return render(); }
     if (t.dataset.key) { const o = state._occs.find((x) => x.key === t.dataset.key); if (o) openForm(o); }
   });
@@ -817,6 +890,8 @@
         <div class="drawer-body">
           <button class="menu-item" data-n="refresh">새로고침</button>
           ${state.month !== now ? '<button class="menu-item" data-n="today">이번 달로 가기 <small>›</small></button>' : ''}
+          <p class="drawer-group">아래 탭</p>
+          ${[['stats', '통계'], ['history', '내역']].map(([k, label]) => `<div class="menu-item">${label} 탭<button type="button" class="switch" role="switch" aria-checked="${!!state.tabs[k]}" aria-label="${label} 탭 보이기" data-n="tab-${k}"><i></i></button></div>`).join('')}
           <p class="drawer-group">설정</p>
           <button class="menu-item" data-n="pin">비밀번호 변경</button>
           <button class="menu-item" data-n="export">백업 파일 받기 <small>JSON</small></button>
@@ -844,6 +919,10 @@
       if (n === 'pin') return openPinChange(); // 서랍 대신 비밀번호 변경 시트가 열림
       if (n === 'lock') return doLock();
       if (n === 'close') return close();
+      if (n.startsWith('tab-')) { // 아래 탭 켜고 끄기 (서랍은 열어둔 채로)
+        const k = n.slice(4); state.tabs[k] = !state.tabs[k]; ls.set('om.tabs', state.tabs);
+        b.setAttribute('aria-checked', String(state.tabs[k])); return render();
+      }
       if (n === 'refresh') return close(refresh);
       if (n === 'today') return close(() => { state.month = now; render(); });
       if (n === 'export') { close(); exportBackup(); }

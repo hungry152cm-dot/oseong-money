@@ -68,6 +68,7 @@
   --fw-bold: 700;
 
   /* ---------- 모서리 ---------- */
+  --radius-2xs: 4px;        /* 막대 그래프 끝 */
   --radius-xs: 8px;         /* 태그, 탭 안 버튼, 아이콘 칸 */
   --radius-s: 12px;         /* 입력칸, 선택 버튼, 토글 바탕 */
   --radius-m: 16px;         /* 큰 버튼, PIN 칸, 키패드 */
@@ -123,6 +124,9 @@
   --tabs-max-w: 340px;      /* 전체/고정/엄마/아빠/지원 토글 최대 너비 */
   --sheet-max-h: 92dvh;     /* 바텀시트 최대 높이 */
   --drawer-w: min(80vw, 320px); /* 오른쪽 서랍 메뉴 너비 */
+  --tabbar-h: var(--control-h-l); /* 아래 탭 막대 높이 (아이폰 아래 여백은 따로 더함) */
+  --size-bar: 8px;          /* 통계 가로 막대 두께 */
+  --chart-h: 96px;          /* 통계 6개월 막대 높이 */
 
   /* ---------- 글자 간격·줄 간격 ---------- */
   --ls-base: -0.02em;       /* 기본 */
@@ -178,7 +182,7 @@
   }
   * { corner-shape: var(--corner); }
   /* 동그라미·알약 모양은 스퀴클이면 네모처럼 보여서 일반 둥근 모양 유지 */
-  .dot, .icon-btn, .mode-badge, .pin-dots i, .sheet-handle::after, .switch, .switch i { corner-shape: round; }
+  .dot, .icon-btn, .mode-badge, .pin-dots i, .sheet-handle::after, .switch, .switch i, .bar, .bar i { corner-shape: round; }
 }
 
 /* ===== 기본 ===== */
@@ -336,6 +340,47 @@ p { margin: 0; }
 .add-bar .btn { display: block; max-width: calc(var(--layout-max-w) - var(--space-8)); margin: 0 auto; font-weight: var(--fw-bold); }
 .add-bar .btn:active { transform: scale(.98); }
 
+/* ===== 아래 탭 (홈 · 통계 · 내역) ===== */
+.tabbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-bar);
+  display: flex; justify-content: center; padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: var(--surface); border-top: var(--border-hair) solid var(--line);
+}
+.tabbar button { flex: 1; max-width: calc(var(--layout-max-w) / 3); height: var(--tabbar-h); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-half); color: var(--text-4); font-size: var(--fs-micro); font-weight: var(--fw-medium); }
+.tabbar svg { width: var(--icon-size); height: var(--icon-size); }
+.tabbar button.active { color: var(--text); }
+/* 탭 막대가 있으면: 추가하기·알림·화면 아래 여백을 탭 막대 위로 올림 */
+.has-tabbar .add-bar { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px)); padding-bottom: var(--space-3); }
+.has-tabbar .app { padding-bottom: calc(var(--tabbar-h) + var(--control-h-xl) + var(--space-12)); }
+.has-tabbar .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + var(--tabbar-h) + var(--control-h-xl) + var(--space-6)); }
+
+/* ===== 통계 ===== */
+.stat-card { margin-top: var(--space-4); padding: var(--space-5); background: var(--surface); border-radius: var(--radius-l); }
+.stat-card:first-of-type { margin-top: var(--space-8); }
+.stat-title { margin: 0 0 var(--space-4); font-size: var(--fs-caption); font-weight: var(--fw-medium); color: var(--text-3); }
+.stat-title b { display: block; margin-top: var(--space-1); font-size: var(--fs-headline); font-weight: var(--fw-bold); color: var(--text); letter-spacing: var(--ls-tight); }
+.stat-empty { color: var(--text-3); font-size: var(--fs-body); }
+.bar-list { display: grid; gap: var(--space-4); }
+/* 한 줄: [아이콘·점] 이름 ····· 금액 % / 그 아래 막대 */
+.bar-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: var(--space-2); row-gap: var(--space-2); }
+.bar-row .cat-ic { width: var(--icon-size); height: var(--icon-size); border-radius: var(--radius-2xs); }
+.bar-row .cat-ic img { width: var(--size-dot-l); height: var(--size-dot-l); }
+.bar-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-body); font-weight: var(--fw-medium); }
+.bar-val { font-size: var(--fs-body); font-weight: var(--fw-semibold); white-space: nowrap; }
+.bar-val small { margin-left: var(--space-2); font-size: var(--fs-caption); font-weight: var(--fw-regular); color: var(--text-3); }
+.bar { grid-column: 1 / -1; height: var(--size-bar); border-radius: var(--radius-full); background: var(--bg); overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: var(--radius-full); background: var(--primary); }
+/* 최근 6개월: 세로 막대. 보는 달만 진한 파랑 + 금액 */
+.month-chart { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-1); }
+.mc-col { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); padding: var(--space-1) 0; border-radius: var(--radius-xs); }
+.mc-val { min-height: 1.4em; font-size: var(--fs-micro); font-weight: var(--fw-semibold); white-space: nowrap; }
+.mc-bar { display: flex; align-items: flex-end; width: var(--space-6); height: var(--chart-h); }
+.mc-bar i { display: block; width: 100%; min-height: var(--space-half); border-radius: var(--radius-2xs) var(--radius-2xs) 0 0; background: var(--primary-weak-2); }
+.mc-col.on .mc-bar i { background: var(--primary); }
+.mc-label { font-size: var(--fs-caption); color: var(--text-3); }
+.mc-col.on .mc-label { color: var(--text); font-weight: var(--fw-semibold); }
+.menu-item .switch { flex: none; }
+
 /* ===== 버튼 ===== */
 .btn { width: 100%; height: var(--control-h-l); border-radius: var(--radius-m); background: var(--primary); color: var(--on-color); font-size: var(--fs-body-l); font-weight: var(--fw-semibold); }
 .btn:disabled { opacity: var(--opacity-disabled); }
@@ -466,5 +511,7 @@ input[type="date"].text-input { line-height: var(--control-h-m); }
   .seg.kind button.active.saving:hover { background: var(--saving-weak-2); }
   .text-input:not(:focus):hover { box-shadow: inset 0 0 0 var(--border-hair) var(--text-3); }
   .amount-input:not(:focus-within):hover { border-color: var(--text-3); }
-  .menu-item:hover { background: var(--bg); }
+  button.menu-item:hover { background: var(--bg); }
+  .tabbar button:not(.active):hover { color: var(--text-2); }
+  .mc-col:hover { background: var(--bg); }
 }
