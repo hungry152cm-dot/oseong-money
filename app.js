@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261203122520'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261203122558'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -324,8 +324,6 @@
     const exp = list.filter((o) => o.e.kind === 'expense');
     const totalExp = sum(exp);
     // 고정 = 반복(매주·매월·매년) 내역. 지출·수입 칸 아래에 작게 표시
-    const fixedOf = (k) => sum(list.filter((o) => o.e.kind === k && isFixed(o.e)));
-    const FIXED_SHOWN = { expense: '고정지출', income: '고정수입' };
     const totals = Object.fromEntries(KIND_ORDER.map((k) => [k, sum(list.filter((o) => o.e.kind === k))]));
 
     // 카테고리별 묶음 (금액 큰 순). 지출은 고정지출 / 일반지출로 나눠서 묶음
@@ -386,7 +384,7 @@
 
     const skeletonHTML = () => `
       <section class="hero" aria-busy="true" aria-label="불러오는 중">
-        ${KIND_ORDER.map((k) => `<div class="hero-col"><div class="hero-main"><i class="skel skel-label"></i><i class="skel skel-amount"></i></div>${k === 'saving' ? '' : '<i class="skel skel-hero-sub"></i>'}</div>`).join('')}
+        ${KIND_ORDER.map((k) => `<div class="hero-col"><div class="hero-main"><i class="skel skel-label"></i><i class="skel skel-amount"></i></div></div>`).join('')}
       </section>
       <section class="list skel-list" aria-hidden="true">
         <i class="skel skel-group"></i>
@@ -420,9 +418,8 @@
         ${KIND_ORDER.map((k) => `<div class="hero-col">
           <div class="hero-main">
             <p class="hero-label">${KINDS[k].label}</p>
-            <p class="hero-amount ${KINDS[k].cls}"><span data-count="${k}" data-value="${totals[k]}">${Math.round(totals[k]).toLocaleString('ko-KR')}</span><small>원</small></p>
+            <p class="hero-amount ${KINDS[k].cls}">${Math.round(totals[k]).toLocaleString('ko-KR')}<small>원</small></p>
           </div>
-          ${!fixedTab && FIXED_SHOWN[k] && fixedOf(k) ? `<p class="hero-sub">${FIXED_SHOWN[k]} ${won(fixedOf(k))}</p>` : ''}
         </div>`).join('')}
       </section>
 
@@ -432,11 +429,8 @@
     `;
     state._occs = occs;
     fitHero();
-    animateCounts();
   }
 
-  // 홈 금액이 바뀌면 이전 값에서 새 값까지 숫자가 올라가거나 내려가는 애니메이션
-  const COUNT_MS = 500;
   // 세 금액은 항상 같은 크기. 한 줄에 안 들어가면 셋 다 한 단계씩 작은 글자 토큰으로 (실제로 재서 맞춤)
   const HERO_SIZES = ['', 'size-m', 'size-s', 'size-xs'];
   function fitHero() {
@@ -447,25 +441,6 @@
       if (amts.every((a) => a.scrollWidth <= a.clientWidth)) break;
     }
   }
-  const lastCounts = {};
-  function animateCounts() {
-    const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    document.querySelectorAll('[data-count]').forEach((el) => {
-      const to = Number(el.dataset.value) || 0;
-      const from = lastCounts[el.dataset.count] ?? 0;
-      lastCounts[el.dataset.count] = to;
-      if (reduce || from === to) return;
-      const t0 = performance.now();
-      const step = (now) => {
-        if (!el.isConnected) return;
-        const k = Math.min(1, (now - t0) / COUNT_MS), ease = 1 - Math.pow(1 - k, 3);
-        el.textContent = Math.round(from + (to - from) * ease).toLocaleString('ko-KR');
-        if (k < 1) requestAnimationFrame(step);
-      };
-      requestAnimationFrame(step);
-    });
-  }
-
   // 홈을 옆으로 밀면 옆 탭으로 (전체 ↔ 고정 ↔ 엄마 ↔ 아빠 ↔ 지원)
   const TAB_ORDER = ['all', 'fixed', 'mom', 'dad', 'jiwon'];
   let swipe = null;

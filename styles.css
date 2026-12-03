@@ -134,7 +134,6 @@
   --dur-shake: .35s;        /* PIN 틀림 흔들림 */
   --dur-pulse: 1.2s;        /* 스켈레톤 깜빡임 한 번 */
   --dur-spin: .8s;          /* 새로고침 아이콘 한 바퀴 */
-  --dur-count: .5s;         /* 홈 금액 숫자 굴러가기 (app.js COUNT_MS와 같게) */
   --ease-out: cubic-bezier(.2, .8, .2, 1);
 
   /* ---------- 쌓임 순서 ---------- */
@@ -272,7 +271,6 @@ p { margin: 0; }
 .hero.size-m .hero-amount { font-size: var(--fs-body-l); }
 .hero.size-s .hero-amount { font-size: var(--fs-body); }
 .hero.size-xs .hero-amount { font-size: var(--fs-caption); }
-.hero-sub { font-size: var(--fs-caption); color: var(--text-3); white-space: nowrap; }
 
 /* 목록 */
 .list { background: var(--surface); border-radius: var(--radius-l); margin-top: var(--space-8); padding: var(--space-1) 0 var(--space-2); overflow: hidden; }
@@ -317,7 +315,6 @@ p { margin: 0; }
 .skel-label { flex: none; width: var(--space-8); height: var(--fs-caption); }
 .hero-main .skel-amount { width: calc(var(--space-16) + var(--space-8)); }
 .skel-amount { height: var(--fs-title); }
-.skel-hero-sub { width: calc(var(--space-16) + var(--space-4)); height: var(--fs-caption); }
 .skel-list { padding-bottom: var(--space-3); }
 .skel-group { width: var(--size-avatar); height: var(--fs-caption); margin: var(--space-5) var(--space-5) var(--space-1); }
 .skel-avatar { flex: none; width: var(--size-avatar); height: var(--size-avatar); border-radius: var(--radius-s); }
