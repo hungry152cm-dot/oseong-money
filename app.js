@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261203122620'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261203122655'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -418,7 +418,7 @@
         ${KIND_ORDER.map((k) => `<div class="hero-col">
           <div class="hero-main">
             <p class="hero-label">${KINDS[k].label}</p>
-            <p class="hero-amount ${KINDS[k].cls}">${Math.round(totals[k]).toLocaleString('ko-KR')}<small>원</small></p>
+            <p class="hero-amount ${KINDS[k].cls}"><span data-count="${k}">${Math.round(totals[k]).toLocaleString('ko-KR')}</span><small>원</small></p>
           </div>
         </div>`).join('')}
       </section>
@@ -427,7 +427,7 @@
           ${groups.map(([title, g]) => `<div class="group-h">${title}</div>${g.map(groupHTML).join('')}`).join('')}
         </section>` : `<p class="empty">이번 달 내역이 없어요.<br/>아래 추가하기 버튼으로 넣어보세요</p>`}`}
     `;
-    state._occs = occs;
+    state._occs = occs; state._totals = totals;
     fitHero();
   }
 
@@ -441,6 +441,25 @@
       if (amts.every((a) => a.scrollWidth <= a.clientWidth)) break;
     }
   }
+  // 지원 포함 켜고 끌 때만: 금액이 이전 값에서 새 값까지 굴러감 (--dur-count와 같게)
+  const COUNT_MS = 500;
+  function countFrom(prev) {
+    if (!prev || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    const els = [...document.querySelectorAll('#app [data-count]')];
+    const runs = els.map((el) => ({ el, from: Number(prev[el.dataset.count]) || 0, to: Number(state._totals[el.dataset.count]) || 0 })).filter((r) => r.from !== r.to);
+    if (!runs.length) return;
+    // 굴러가는 중 더 긴 숫자도 들어가게, 큰 쪽 기준으로 크기 맞춤
+    runs.forEach((r) => { r.el.textContent = Math.round(Math.max(r.from, r.to)).toLocaleString('ko-KR'); });
+    fitHero();
+    const t0 = performance.now();
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / COUNT_MS), ease = 1 - Math.pow(1 - k, 3);
+      runs.forEach((r) => { if (r.el.isConnected) r.el.textContent = Math.round(r.from + (r.to - r.from) * ease).toLocaleString('ko-KR'); });
+      if (k < 1) requestAnimationFrame(step); else fitHero();
+    };
+    step(t0);
+  }
+
   // 홈을 옆으로 밀면 옆 탭으로 (전체 ↔ 고정 ↔ 엄마 ↔ 아빠 ↔ 지원)
   const TAB_ORDER = ['all', 'fixed', 'mom', 'dad', 'jiwon'];
   let swipe = null;
@@ -469,7 +488,11 @@
     if (t.dataset.act === 'menu') return openMenu();
     if (t.dataset.act === 'refresh') return refresh();
     if (t.dataset.owner) { state.owner = t.dataset.owner; return render(); }
-    if (t.dataset.act === 'toggle-jiwon') { state.fixedWithJiwon = !state.fixedWithJiwon; ls.set('om.fixedWithJiwon', state.fixedWithJiwon); return render(); }
+    if (t.dataset.act === 'toggle-jiwon') {
+      const prev = { ...state._totals };
+      state.fixedWithJiwon = !state.fixedWithJiwon; ls.set('om.fixedWithJiwon', state.fixedWithJiwon);
+      render(); return countFrom(prev);
+    }
     if (t.dataset.cat) { const id = t.dataset.cat; state.open.has(id) ? state.open.delete(id) : state.open.add(id); return render(); }
     if (t.dataset.key) { const o = state._occs.find((x) => x.key === t.dataset.key); if (o) openForm(o); }
   });
