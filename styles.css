@@ -305,6 +305,10 @@ body.view-history { background: var(--surface); }
 .group-h { font-size: var(--fs-caption); color: var(--text-3); font-weight: var(--fw-medium); padding: var(--space-5) var(--space-5) 0; } /* 바로 아래 줄과 가깝게 */
 .item { display: flex; align-items: center; gap: var(--space-3); width: 100%; padding: var(--space-3) var(--space-5); text-align: left; }
 .item:active { background: var(--bg); }
+.owner-ic {
+  flex: none; width: var(--size-avatar); height: var(--size-avatar); border-radius: var(--radius-xs); display: grid; place-items: center;
+  font-size: var(--fs-caption); font-weight: var(--fw-bold); color: var(--on-color); background: var(--c);
+}
 .item-main { flex: 1; min-width: 0; }
 /* 줄 안: 금액(위) → 이름(아래) → 날짜·메모(내역만) */
 .item-amt { font-size: var(--fs-body-l); font-weight: var(--fw-semibold); white-space: nowrap; }
