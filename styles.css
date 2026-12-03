@@ -298,7 +298,10 @@ p { margin: 0; }
 /* 내역 탭: 화면 전체가 흰 바탕, 카드 모양 없이 줄만 */
 body.view-history { background: var(--surface); }
 .view-history .add-bar { background: linear-gradient(to bottom, transparent, var(--surface) var(--space-6)); }
-.list.history { background: none; border-radius: 0; box-shadow: none; padding: 0; margin-top: var(--space-4); }
+.list.history { background: none; border-radius: 0; box-shadow: none; padding: 0; margin: var(--space-4) calc(-1 * var(--space-3)) 0; overflow: visible; }
+/* 카드가 아니니 줄 안쪽 여백을 줄여 내용이 화면 좌우 여백(--space-4)에 맞음. 호버 바탕은 둥글게 */
+.list.history :is(.item, .cat-row) { padding: var(--space-3); border-radius: var(--radius-s); } /* .cat-row는 불러오는 중 스켈레톤 */
+.list.history .group-h { padding: var(--space-5) var(--space-3) var(--space-1); }
 .group-h { font-size: var(--fs-caption); color: var(--text-3); font-weight: var(--fw-medium); padding: var(--space-5) var(--space-5) 0; } /* 바로 아래 줄과 가깝게 */
 .item { display: flex; align-items: center; gap: var(--space-3); width: 100%; padding: var(--space-3) var(--space-5); text-align: left; }
 .item:active { background: var(--bg); }
