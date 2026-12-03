@@ -89,6 +89,7 @@
 
   /* ---------- 그림자 ---------- */
   --shadow-s: 0 1px 3px rgba(0, 0, 0, 0.08); /* 선택된 탭 */
+  --shadow-m: 0 2px 12px rgba(0, 0, 0, 0.05); /* 흰 카드 둘레 옅은 그림자 */
 
   /* ---------- 여백 (4px 단위) ----------
      원칙: 가까운 관계일수록 작은 여백. 한 덩어리 안 < 같은 묶음 < 다른 묶음 < 다른 영역 */
@@ -292,12 +293,12 @@ p { margin: 0; }
 .hero.size-xs .hero-amount { font-size: var(--fs-caption); }
 
 /* 목록 */
-.list { background: var(--surface); border-radius: var(--radius-m); margin-top: var(--space-8); padding: var(--space-2) 0; overflow: hidden; }
+.list { background: var(--surface); border-radius: var(--radius-m); box-shadow: var(--shadow-m); margin-top: var(--space-8); padding: var(--space-2) 0; overflow: hidden; }
 .list + .list { margin-top: var(--space-3); } /* 지출·저금·수입(고정지출·고정저금…)은 카드를 나눔 */
 /* 내역 탭: 화면 전체가 흰 바탕, 카드 모양 없이 줄만 */
 body.view-history { background: var(--surface); }
 .view-history .add-bar { background: linear-gradient(to bottom, transparent, var(--surface) var(--space-6)); }
-.list.history { background: none; border-radius: 0; padding: 0; margin-top: var(--space-4); }
+.list.history { background: none; border-radius: 0; box-shadow: none; padding: 0; margin-top: var(--space-4); }
 .group-h { font-size: var(--fs-caption); color: var(--text-3); font-weight: var(--fw-medium); padding: var(--space-5) var(--space-5) 0; } /* 바로 아래 줄과 가깝게 */
 .item { display: flex; align-items: center; gap: var(--space-3); width: 100%; padding: var(--space-3) var(--space-5); text-align: left; }
 .item:active { background: var(--bg); }
@@ -365,7 +366,7 @@ body.view-history { background: var(--surface); }
 .has-tabbar .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + var(--tabbar-h) + var(--control-h-xl) + var(--space-6)); }
 
 /* ===== 통계 ===== */
-.stat-card { margin-top: var(--space-4); padding: var(--space-5); background: var(--surface); border-radius: var(--radius-m); }
+.stat-card { margin-top: var(--space-4); padding: var(--space-5); background: var(--surface); border-radius: var(--radius-m); box-shadow: var(--shadow-m); }
 .stat-card:first-of-type { margin-top: var(--space-8); }
 .stat-title { margin: 0 0 var(--space-4); font-size: var(--fs-caption); font-weight: var(--fw-medium); color: var(--text-3); }
 .stat-title b { display: block; margin-top: var(--space-1); font-size: var(--fs-headline); font-weight: var(--fw-bold); color: var(--text); letter-spacing: var(--ls-tight); }

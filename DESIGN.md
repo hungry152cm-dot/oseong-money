@@ -134,6 +134,7 @@
 | `--size-bar` | 8px | 통계 가로 막대 두께 |
 | `--chart-h` | 96px | 통계 6개월 막대 높이 |
 | `--shadow-s` | 0 1px 3px 8% | 선택된 탭 |
+| `--shadow-m` | 0 2px 12px 5% | 흰 카드(목록·통계) 둘레 옅은 그림자 |
 
 ### 2-9. 움직임·쌓임·상태
 | 토큰 | 값 | 쓰는 곳 |
@@ -183,12 +184,12 @@
 | **아이콘 칸** | `.owner-ic` / `.cat-ic` | `--size-avatar`, `--radius-xs`. 사람: 사람 색 바탕 + 두 글자(`--fs-caption` bold). 카테고리: **그림 주 색을 옅게 깐 칸 + Fluent Emoji Flat 그림(`--size-emoji`)** | — |
 | **중요도 점** | `.dot` | `--size-dot-s` 동그라미, 색은 `--lv*` | — |
 | **태그** | `.tag` | `--fs-micro` semibold, `--radius-xs` ("이번 달 수정" 표시) | — |
-| **목록 카드** | `.list` | 흰 바탕, `--radius-m`, 위아래 안쪽 여백 `--space-2`. 홈은 지출·저금·수입마다 카드만 나누고 제목 글씨는 없음. 묶음 제목 `.group-h`는 내역 탭 날짜에만. **내역 탭(`.list.history`)은 카드 모양 없이 줄만, 화면 바탕이 흰색(`body.view-history` → `--surface`, 상태바 색도 흰색)** | 빈 화면은 카드 없이 `.empty` 글자만 |
+| **목록 카드** | `.list` | 흰 바탕, `--radius-m`, 옅은 그림자 `--shadow-m`, 위아래 안쪽 여백 `--space-2`. 홈은 지출·저금·수입마다 카드만 나누고 제목 글씨는 없음. 묶음 제목 `.group-h`는 내역 탭 날짜에만. **내역 탭(`.list.history`)은 카드 모양 없이 줄만, 화면 바탕이 흰색(`body.view-history` → `--surface`, 상태바 색도 흰색)** | 빈 화면은 카드 없이 `.empty` 글자만 |
 | **바텀시트** | `.sheet` = `.sheet-handle` + `.sheet-body`, 뒤에 `.dim` | 흰 바탕, 위쪽 `--radius-l`. 손잡이는 고정(스크롤 안 됨), 내용만 세로 스크롤, 안쪽 좌우 `--space-5` | 아래에서 올라옴(`--dur-slow`). **손잡이를 끌거나, 내용 맨 위에서 더 내리면 따라 내려오고 96px 넘게 내리면 닫힘**, 덜 내리면 제자리. 바깥 누르면 닫힘 |
 | **서랍 메뉴** | `.drawer` = `.drawer-head`(제목 + ✕) + `.drawer-body`, 뒤에 `.dim` | 오른쪽에 붙은 흰 판, 너비 `--drawer-w`, 왼쪽 모서리 `--radius-l`. 안쪽 좌우 `--space-5`. 묶음 제목 `.drawer-group`(`--fs-caption`, `--text-3`, 위 `--space-8`) | 오른쪽에서 밀려 나옴(`--dur-slow`). ✕, 바깥 누르기, **오른쪽으로 밀기**로 닫힘. 닫힐 때도 오른쪽으로 밀려 들어가고 막이 옅어짐(`--dur-base`, `--ease-in`) |
 | **메뉴 줄** | `.menu-item` | `--fs-body-m` medium, 위아래 `--space-4`, 구분선(묶음 마지막 줄은 없음) | 호버 `--bg` |
 | **아래 탭** | `#tabbar.tabbar` > button ×(2~3) | 홈 · 통계 · 내역. 흰 바탕, 위쪽 구분선, 높이 `--tabbar-h` + 아이폰 아래 여백. 아이콘 `--icon-size` + 이름 `--fs-micro` | 선택 `--text`, 나머지 `--text-4`, 호버 `--text-2`. **메뉴(☰) › 아래 탭** 스위치 하나로 탭 막대 전체를 켜고 끔(기기별 기억). 끄면 홈만 보이고 막대 숨김. 막대가 있으면 `body.has-tabbar`로 추가하기·알림을 그 위로 올림 |
-| **통계 카드** | `.stat-card` > `.stat-title` + `.bar-list` | 흰 카드(`--radius-m`, 안쪽 `--space-5`), 카드 사이 `--space-4`. 제목 `--fs-caption` `--text-3` (첫 카드는 지출 합계를 `--fs-headline`로) | — |
+| **통계 카드** | `.stat-card` > `.stat-title` + `.bar-list` | 흰 카드(`--radius-m`, `--shadow-m`, 안쪽 `--space-5`), 카드 사이 `--space-4`. 제목 `--fs-caption` `--text-3` (첫 카드는 지출 합계를 `--fs-headline`로) | — |
 | **가로 막대 줄** | `.bar-row` | [아이콘·점] 이름 ····· 금액 + %(`--text-3`) / 아래 막대(`--size-bar`, 바탕 `--bg`, 채움 `--primary` 한 가지 색). 누구·무엇인지는 아이콘·점·글자가 알려주고 막대 색은 크기만 | 줄 사이 `--space-4` |
 | **6개월 막대** | `.month-chart` > `.mc-col` ×6 | 세로 막대(너비 `--space-6`, 높이 최대 `--chart-h`, 끝 `--radius-2xs`). 보는 달만 `--primary` + 금액, 나머지 `--primary-weak-2` | 누르면 그 달로. 호버 `--bg` |
 | **알림 메시지** | `.toast` | `--toast-bg`, `--radius-s`, 하단 버튼 위. 너비는 글자 길이에 맞춤. 길면 화면 좌우 여백까지 넓어지고 그 다음 줄바꿈 | 2.2초 뒤 사라짐 |
