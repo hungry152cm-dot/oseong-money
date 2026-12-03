@@ -127,7 +127,7 @@
 | `--border-bold` | 2px | 포커스, PIN 칸, 금액 밑줄 |
 | `--layout-max-w` | 480px | 화면·시트 최대 너비 |
 | `--switch-w` × `--switch-h` | 44 × 26px | 켜고 끄는 스위치 |
-| `--tabs-max-w` | 340px | 탭(전체·고정·지원) 최대 너비 |
+| `--tabs-max-w` | 300px | 탭(전체·고정·지원) 최대 너비 |
 | `--sheet-max-h` | 92dvh | 바텀시트 최대 높이 |
 | `--drawer-w` | min(80vw, 320px) | 오른쪽 서랍 메뉴 너비 |
 | `--tabbar-h` | `--control-h-l` (56px) | 아래 탭 막대 높이 (아이폰 아래 여백은 따로 더함) |

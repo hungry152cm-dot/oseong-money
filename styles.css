@@ -121,7 +121,7 @@
   --layout-max-w: 480px;    /* 화면·시트 최대 너비 */
   --switch-w: 44px;         /* 켜고 끄는 스위치 너비 */
   --switch-h: 26px;         /* 스위치 높이 */
-  --tabs-max-w: 340px;      /* 전체/고정/지원 토글 최대 너비 */
+  --tabs-max-w: 300px;      /* 전체/고정/지원 토글 최대 너비 */
   --sheet-max-h: 92dvh;     /* 바텀시트 최대 높이 */
   --drawer-w: min(80vw, 320px); /* 오른쪽 서랍 메뉴 너비 */
   --tabbar-h: var(--control-h-l); /* 아래 탭 막대 높이 (아이폰 아래 여백은 따로 더함) */
