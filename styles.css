@@ -291,7 +291,7 @@ p { margin: 0; }
 .hero.size-xs .hero-amount { font-size: var(--fs-caption); }
 
 /* 목록 */
-.list { background: var(--surface); border-radius: var(--radius-l); margin-top: var(--space-8); padding: var(--space-1) 0 var(--space-2); overflow: hidden; }
+.list { background: var(--surface); border-radius: var(--radius-l); margin-top: var(--space-8); padding: var(--space-2) 0; overflow: hidden; }
 .list + .list { margin-top: var(--space-3); } /* 지출·저금·수입(고정지출·고정저금…)은 카드를 나눔 */
 .group-h { font-size: var(--fs-caption); color: var(--text-3); font-weight: var(--fw-medium); padding: var(--space-5) var(--space-5) 0; } /* 바로 아래 줄과 가깝게 */
 .item { display: flex; align-items: center; gap: var(--space-3); width: 100%; padding: var(--space-3) var(--space-5); text-align: left; }

@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261203134854'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261203134928'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -404,7 +404,7 @@
     const skeletonHTML = () => `
       ${state.view === 'home' ? heroHTML(true) : ''}
       <section class="list" aria-hidden="true">
-        <div class="group-h"><i class="skel skel-group"></i></div>
+        ${state.view === 'history' ? '<div class="group-h"><i class="skel skel-group"></i></div>' : ''}
         ${[0, 1, 2].map(() => `<div class="cat-row static"><i class="skel skel-avatar"></i><div class="item-main"><div class="item-amt"><i class="skel skel-amt"></i></div><div class="item-title"><span><i class="skel skel-title"></i></span></div></div></div>`).join('')}
       </section>`;
 
@@ -480,7 +480,7 @@
       ${state.loading ? (state.skeleton ? skeletonHTML() : '') : state.view === 'stats' ? statsHTML() : state.view === 'history' ? historyHTML() : `
       ${heroHTML(false)}
 
-      ${groups.length ? groups.map(([title, g]) => `<section class="list"><div class="group-h">${title}</div>${g.map(groupHTML).join('')}</section>`).join('') : EMPTY}`}
+      ${groups.length ? groups.map(([, g]) => `<section class="list">${g.map(groupHTML).join('')}</section>`).join('') : EMPTY}`}
     `;
     renderTabbar();
     state._occs = occs; state._totals = totals;
