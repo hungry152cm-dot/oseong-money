@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261203123417'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261203124951'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -308,6 +308,8 @@
   // ================= 메인 렌더 =================
   function render() {
     if (!state.pin) return;
+    // 밀어서 탭 바꿀 때 붙인 미끄러짐 효과는 한 번만. 다른 이유로 다시 그릴 때(펼치기 등)는 떼어냄
+    $('#app').classList.remove('slide-from-left', 'slide-from-right');
     const M = state.month;
     const occs = monthOccs(M);
     const sum = (arr) => arr.reduce((s, o) => s + Number(o.amount || 0), 0);
@@ -471,8 +473,7 @@
     const i = TAB_ORDER.indexOf(state.owner), next = TAB_ORDER[i + (dx < 0 ? 1 : -1)];
     if (!next) return;
     state.owner = next; render();
-    const app = $('#app'); app.classList.remove('slide-from-left', 'slide-from-right'); void app.offsetWidth;
-    app.classList.add(dx < 0 ? 'slide-from-right' : 'slide-from-left');
+    $('#app').classList.add(dx < 0 ? 'slide-from-right' : 'slide-from-left'); // render()가 새로 만든 금액·목록에만 한 번 적용
   }, { passive: true });
 
   $('#app').addEventListener('click', (ev) => {
