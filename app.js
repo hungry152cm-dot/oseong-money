@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261203135825'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261203140042'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -71,6 +71,13 @@
   const won = (n) => `${num(n)}원`;
   const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
   const daysIn = (ym) => { const [y, m] = ym.split('-').map(Number); return new Date(y, m, 0).getDate(); };
+  // 반복 항목에서 ds 날짜가 몇 번째인지 (0부터). 반복 횟수(times) 계산에 씀
+  const occIndex = (e, ds) => {
+    const [y1, m1] = e.date.split('-').map(Number), [y2, m2] = ds.split('-').map(Number);
+    if (e.cycle === 'weekly') return Math.round((Date.UTC(y2, m2 - 1, Number(ds.slice(8))) - Date.UTC(y1, m1 - 1, Number(e.date.slice(8)))) / 6048e5);
+    if (e.cycle === 'yearly') return y2 - y1;
+    return (y2 - y1) * 12 + (m2 - m1);
+  };
   const addMonth = (ym, n) => { const [y, m] = ym.split('-').map(Number); const d = new Date(y, m - 1 + n, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
   const weekday = (ds) => { const [y, m, d] = ds.split('-').map(Number); return new Date(y, m - 1, d).getDay(); };
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -177,10 +184,15 @@
     const day = Number(e.date.slice(8, 10));
     const mday = monthDayOf(e);
     const mk = (d) => ({
-      e, key: `${e.id}@${M}-${pad(d)}`, date: `${M}-${pad(d)}`,
+      e, key: `${e.id}@${M}-${pad(d)}`, date: `${M}-${pad(d)}`, n: e.times ? occIndex(e, `${M}-${pad(d)}`) + 1 : 0,
       amount: ov.amount ?? e.amount, title: ov.title ?? e.title, level: ov.level ?? e.level, memo: ov.memo ?? e.memo, pay: ov.pay ?? e.pay,
       overridden: Object.keys(ov).length > 0,
     });
+    if (e.cycle === 'once') return startM === M ? [mk(day)] : [];
+    return repeatOccs(e, M, mk, dim, day, mday).filter((o) => !e.times || o.n <= e.times); // 반복 횟수를 채우면 끝
+  }
+  function repeatOccs(e, M, mk, dim, day, mday) {
+    const startM = e.date.slice(0, 7);
     switch (e.cycle) {
       case 'monthly': return [mk(Math.min(mday, dim))];
       case 'yearly': return M.slice(5) === startM.slice(5) ? [mk(Math.min(day, dim))] : [];
@@ -192,7 +204,7 @@
         }
         return out;
       }
-      default: return startM === M ? [mk(day)] : [];
+      default: return [];
     }
   }
   const monthOccs = (M) => state.entries.flatMap((e) => occurrences(e, M));
@@ -361,7 +373,7 @@
     // 내역 한 줄: [사람] [금액 / 이름] ······ [날짜(매월·매년은 생략) · 주기 · 결제 수단 · 메모] (오른쪽 끝)
     const itemHTML = (o, noDate) => {
       const e = o.e, ow = OWNERS[e.owner] || OWNERS.common;
-      const sub = [noDate || e.cycle === 'monthly' || e.cycle === 'yearly' ? null : `${Number(o.date.slice(8))}일`, e.cycle !== 'once' ? cycleText(e) : null, e.kind === 'expense' ? PAYS[o.pay] : null, o.memo].filter(Boolean).join(' · ');
+      const sub = [noDate || e.cycle === 'monthly' || e.cycle === 'yearly' ? null : `${Number(o.date.slice(8))}일`, e.cycle !== 'once' ? cycleText(e) + (o.n ? ` (${o.n}/${e.times}번)` : '') : null, e.kind === 'expense' ? PAYS[o.pay] : null, o.memo].filter(Boolean).join(' · ');
       return `<button class="item" data-key="${esc(o.key)}">
         <div class="owner-ic" style="--c:${ow.color}">${ow.label}</div>
         <div class="item-main">
@@ -635,7 +647,7 @@
   function openForm(occ, preset) {
     const e = occ?.e;
     const f = e
-      ? { kind: e.kind, category: catOf(e), owner: e.owner, title: occ.title, amount: occ.amount, date: occ.date, cycle: e.cycle, monthDay: monthDayOf(e), level: occ.level || 0, memo: occ.memo || '', pay: occ.pay || '' }
+      ? { kind: e.kind, category: catOf(e), owner: e.owner, title: occ.title, amount: occ.amount, date: occ.date, cycle: e.cycle, monthDay: monthDayOf(e), level: occ.level || 0, memo: occ.memo || '', pay: occ.pay || '', times: e.times ? e.times - occIndex(e, occ.date) : '' }
       : { ...newFormDefaults(), ...preset };
 
     const segBtns = (name, opts, cur, extra = '') => Object.entries(opts).map(([k, v]) =>
@@ -662,6 +674,13 @@
       }
       return '';
     };
+    // 반복 횟수를 채우는 마지막 날 (안내 글에 씀)
+    const timesEnd = (x) => {
+      const n = Number(x.times) - 1, [y, m] = x.date.split('-').map(Number);
+      if (x.cycle === 'weekly') { const d = addDays(x.date, n * 7); return `${d.slice(0, 4)}년 ${Number(d.slice(5, 7))}월 ${Number(d.slice(8))}일`; }
+      if (x.cycle === 'yearly') return `${y + n}년`;
+      const ym = addMonth(`${y}-${pad(m)}`, n); return `${ym.slice(0, 4)}년 ${Number(ym.slice(5))}월`;
+    };
     const draw = () => {
       const ownerOpts = Object.fromEntries(Object.entries(OWNERS).filter(([k]) => !(f.kind === 'income' && k === 'common')).map(([k, o]) => [k, o.label])); // 수입만 공통 없음
       if (f.kind === 'income' && f.owner === 'common') f.owner = 'mom';
@@ -687,8 +706,9 @@
               `<button type="button" data-category="${k}" class="${f.category === k ? 'active' : ''}">${name}</button>`).join('')}</div>
             <div class="seg" role="group" aria-label="주기">${segBtns('cycle', CYCLES, f.cycle)}</div>
             ${repeatPicker()}
+            ${f.cycle !== 'once' ? `<label class="count-input"><span>반복 횟수</span><input id="f-times" class="text-input" inputmode="numeric" autocomplete="off" placeholder="비우면 계속" value="${f.times || ''}" maxlength="3" /><span>번</span></label>` : ''}
           </div>
-          <p class="hint">${f.cycle === 'once' ? '이 날짜에 한 번만 기록돼요' : `${cycleText(f)}마다 자동으로 들어가요${f.cycle === 'monthly' && f.monthDay > 28 ? ' (그 날짜가 없는 달은 말일)' : ''}${f.kind === 'expense' ? '. 고정지출로 계산돼요' : ''}`}</p></div>
+          <p class="hint">${f.cycle === 'once' ? '이 날짜에 한 번만 기록돼요' : f.times ? `${cycleText(f)}마다 ${f.times}번 들어가고 ${timesEnd(f)}에 끝나요` : `${cycleText(f)}마다 자동으로 들어가요${f.cycle === 'monthly' && f.monthDay > 28 ? ' (그 날짜가 없는 달은 말일)' : ''}${f.kind === 'expense' ? '. 고정지출로 계산돼요' : ''}`}</p></div>
         ${f.kind === 'expense' ? `<div class="field"><span class="label">결제 수단 (선택)</span>
           <div class="seg" role="group" aria-label="결제 수단">${Object.entries(PAYS).map(([k, v]) =>
             `<button type="button" data-pay="${k}" class="${f.pay === k ? 'active' : ''}" aria-pressed="${f.pay === k}">${v}</button>`).join('')}</div>
@@ -708,6 +728,7 @@
         f.date = $('#f-date', el).value || f.date;
         if (f.date !== prev) f.monthDay = Number(f.date.slice(8, 10));
         f.memo = $('#f-memo', el).value.trim();
+        const t = $('#f-times', el); if (t) f.times = Number(t.value.replace(/[^0-9]/g, '')) || '';
       };
       const redraw = () => { sync(); const st = el.scrollTop; el.innerHTML = draw(); el.scrollTop = st; bindAmount(); };
       const bindAmount = () => {
@@ -720,9 +741,10 @@
         });
       };
       bindAmount();
+      el.addEventListener('input', (ev) => { if (ev.target.id === 'f-times') ev.target.value = ev.target.value.replace(/[^0-9]/g, '').slice(0, 3); });
 
       el.addEventListener('change', (ev) => {
-        if (ev.target.id === 'f-date') return redraw();
+        if (ev.target.id === 'f-date' || ev.target.id === 'f-times') return redraw();
         if (ev.target.id === 'f-ym' || ev.target.id === 'f-yd') {
           sync();
           const m = Number($('#f-ym', el).value), dd = Number($('#f-yd', el).value);
@@ -768,7 +790,7 @@
 
   async function saveForm(occ, f) {
     if (!f.title) return toast('내용을 입력해 주세요'); // 금액은 비워도 됨 (0원으로 저장)
-    const base = { kind: f.kind, category: f.category, owner: f.owner, title: f.title, amount: Number(f.amount) || 0, date: f.date, cycle: f.cycle, monthDay: f.cycle === 'monthly' ? f.monthDay : undefined, level: f.level, memo: f.memo, pay: f.kind === 'expense' && PAYS[f.pay] ? f.pay : undefined };
+    const base = { kind: f.kind, category: f.category, owner: f.owner, title: f.title, amount: Number(f.amount) || 0, date: f.date, cycle: f.cycle, monthDay: f.cycle === 'monthly' ? f.monthDay : undefined, level: f.level, memo: f.memo, pay: f.kind === 'expense' && PAYS[f.pay] ? f.pay : undefined, times: f.cycle !== 'once' && Number(f.times) > 0 ? Number(f.times) : undefined };
 
     if (!occ) {
       const ent = { id: uid(), ...base, overrides: {}, createdAt: new Date().toISOString() };
@@ -788,7 +810,8 @@
 
     // 반복 항목 수정: 이번 달만 vs 이번 달부터 계속
     const M = occ.date.slice(0, 7);
-    const structural = ['kind', 'owner', 'cycle'].some((k) => e[k] !== base[k]) || catOf(e) !== base.category || base.date !== occ.date || (e.cycle === 'monthly' && monthDayOf(e) !== base.monthDay);
+    const structural = ['kind', 'owner', 'cycle'].some((k) => e[k] !== base[k]) || catOf(e) !== base.category || base.date !== occ.date || (e.cycle === 'monthly' && monthDayOf(e) !== base.monthDay)
+      || (e.times ? e.times - occIndex(e, occ.date) : 0) !== (base.times || 0); // 반복 횟수는 이번만 바꿀 수 없음
     let scope = 'forward';
     if (!structural) {
       scope = await choose('어떻게 바꿀까요?', '매번 반복되는 내역이에요.', [

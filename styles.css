@@ -434,6 +434,10 @@ p { margin: 0; }
 input[type="date"].text-input { line-height: var(--control-h-m); }
 .text-input::-webkit-date-and-time-value { text-align: left; }
 .text-input:focus { box-shadow: inset 0 0 0 var(--border-bold) var(--primary); }
+/* 반복 횟수: [반복 횟수] [입력칸] [번] 한 줄 */
+.count-input { display: flex; align-items: center; gap: var(--space-3); font-size: var(--fs-body); color: var(--text-2); }
+.count-input span { flex: none; }
+.count-input .text-input { flex: 1; min-width: 0; }
 .hint { margin-top: var(--space-2); font-size: var(--fs-caption); color: var(--text-3); line-height: var(--lh-text); }
 
 /* 선택 버튼 */
