@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261203140721'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261203140834'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -24,6 +24,8 @@
   };
   const LEVEL_ORDER = [7, 6, 4, 2, 1, 5, 0]; // 화면에 보이는 순서
   const lvOf = (l) => { const n = Number(l) || 0; return n === 3 ? 4 : LEVELS[n] ? n : 0; };
+  // 정렬용 중요도 순서. 저금은 중요도를 안 쓰므로 모두 같게 (저장된 값은 그대로 둠)
+  const lvRank = (o) => (o.e.kind === 'saving' ? 0 : LEVEL_ORDER.indexOf(lvOf(o.level)));
   const DEFAULT_PIN = '0313';
   // 카테고리: key → 이름 (key는 저장되는 값이라 바꾸지 말 것)
   const CATS = {
@@ -379,7 +381,7 @@
         ${noDate ? catIcon(catOf(e)) : `<div class="owner-ic" style="--c:${ow.color}">${ow.label}</div>`}
         <div class="item-main">
           <div class="item-amt ${KINDS[e.kind].cls}">${KINDS[e.kind].sign}${won(o.amount)}</div>
-          <div class="item-title"><i class="dot" style="--c:${LEVELS[lvOf(o.level)].color}"></i><span>${esc(o.title || '(이름 없음)')}</span>${o.overridden ? '<em class="tag">이번 달 수정</em>' : ''}</div>
+          <div class="item-title">${e.kind === 'saving' ? '' : `<i class="dot" style="--c:${LEVELS[lvOf(o.level)].color}"></i>`}<span>${esc(o.title || '(이름 없음)')}</span>${o.overridden ? '<em class="tag">이번 달 수정</em>' : ''}</div>
         </div>
         ${sub ? `<div class="item-sub">${esc(sub)}</div>` : ''}
       </button>`;
@@ -395,7 +397,7 @@
       const id = `${g.kind}${g.part ? '-' + g.part : ''}:${g.cat}`, open = state.open.has(id);
       // 고정(반복) 내역은 날짜 빠른 순(1일이 위), 나머지는 최근 날짜가 위. 같은 날이면 중요도 순
       const fixedList = fixedTab || g.part === 'fixed';
-      const byLevel = (x, y) => LEVEL_ORDER.indexOf(lvOf(x.level)) - LEVEL_ORDER.indexOf(lvOf(y.level));
+      const byLevel = (x, y) => lvRank(x) - lvRank(y);
       const items = g.items.slice().sort((x, y) => (fixedList ? x.date.localeCompare(y.date) : y.date.localeCompare(x.date)) || byLevel(x, y));
       return `<button class="cat-row ${open ? 'open' : ''}" data-cat="${id}" aria-expanded="${open}">
           ${catIcon(g.cat)}
@@ -427,7 +429,7 @@
     const historyHTML = () => {
       if (!list.length) return EMPTY;
       const days = new Map();
-      list.slice().sort((x, y) => y.date.localeCompare(x.date) || LEVEL_ORDER.indexOf(lvOf(x.level)) - LEVEL_ORDER.indexOf(lvOf(y.level)))
+      list.slice().sort((x, y) => y.date.localeCompare(x.date) || lvRank(x) - lvRank(y))
         .forEach((o) => { if (!days.has(o.date)) days.set(o.date, []); days.get(o.date).push(o); });
       return `<section class="list history">${[...days].map(([d, items]) => `
         <div class="group-h">${Number(d.slice(8))}일 ${WD[weekday(d)]}요일</div>
@@ -696,8 +698,8 @@
             <div class="seg" role="group" aria-label="누구">${segBtns('owner', ownerOpts, f.owner)}</div>
             <div class="seg kind" role="group" aria-label="지출, 저금, 수입">${segBtns('kind', Object.fromEntries(KIND_ORDER.map((k) => [k, KINDS[k].label])), f.kind, f.kind)}</div>
           </div></div>
-        <div class="field"><span class="label">중요도</span><div class="level-pick">${LEVEL_ORDER.map((i) =>
-          `<button type="button" data-level="${i}" style="--c:${LEVELS[i].color}" class="${lvOf(f.level) === i ? 'active' : ''}"><i class="dot" style="--c:${LEVELS[i].color}"></i>${LEVELS[i].label}</button>`).join('')}</div></div>
+        ${f.kind === 'saving' ? '' : `<div class="field"><span class="label">중요도</span><div class="level-pick">${LEVEL_ORDER.map((i) =>
+          `<button type="button" data-level="${i}" style="--c:${LEVELS[i].color}" class="${lvOf(f.level) === i ? 'active' : ''}"><i class="dot" style="--c:${LEVELS[i].color}"></i>${LEVELS[i].label}</button>`).join('')}</div></div>`}
         <div class="field">
           <label class="label" for="f-amount">금액</label>
           <div class="amount-input"><input id="f-amount" inputmode="numeric" autocomplete="off" placeholder="0" value="${f.amount ? num(f.amount) : ''}" /><span>원</span></div>
