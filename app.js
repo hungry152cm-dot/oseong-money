@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261203134421'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261203134636'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -376,7 +376,8 @@
     const groupHTML = (g) => {
       const name = g.name || CATS[g.kind][g.cat];
       if (allTab && !g.cats && g.part) {
-        return `<div class="cat-row static">${catIcon(g.cat)}<div class="item-main"><div class="item-amt ${KINDS[g.kind].cls}">${won(g.total)}</div><div class="item-title"><span>${name}</span></div></div></div>`;
+        // 오른쪽 "추가": 이 카테고리(고정지출 안이면 매월)로 골라진 채 내역 추가
+        return `<div class="cat-row static has-add">${catIcon(g.cat)}<div class="item-main"><div class="item-amt ${KINDS[g.kind].cls}">${won(g.total)}</div><div class="item-title"><span>${name}</span></div></div><button class="mini-btn" data-add="${g.kind}:${g.cat}:${g.part}" aria-label="${name} 내역 추가">추가</button></div>`;
       }
       const id = `${g.kind}${g.part ? '-' + g.part : ''}:${g.cat}`, open = state.open.has(id);
       // 고정(반복) 내역은 날짜 빠른 순(1일이 위), 나머지는 최근 날짜가 위. 같은 날이면 중요도 순
@@ -564,6 +565,7 @@
       render(); return countFrom(prev);
     }
     if (t.dataset.ym) { state.month = t.dataset.ym; return render(); } // 통계: 6개월 막대
+    if (t.dataset.add) { const [kind, category, part] = t.dataset.add.split(':'); return openForm(null, { kind, category, cycle: part === 'fixed' ? 'monthly' : 'once' }); }
     if (t.dataset.cat) { const id = t.dataset.cat; state.open.has(id) ? state.open.delete(id) : state.open.add(id); return render(); }
     if (t.dataset.key) { const o = state._occs.find((x) => x.key === t.dataset.key); if (o) openForm(o); }
   });
@@ -628,11 +630,12 @@
   }
 
   // ================= 입력/수정 폼 =================
-  function openForm(occ) {
+  // preset: 새 내역을 열 때 미리 골라둘 값 (카테고리 줄의 "추가" 버튼)
+  function openForm(occ, preset) {
     const e = occ?.e;
     const f = e
       ? { kind: e.kind, category: catOf(e), owner: e.owner, title: occ.title, amount: occ.amount, date: occ.date, cycle: e.cycle, monthDay: monthDayOf(e), level: occ.level || 0, memo: occ.memo || '', pay: occ.pay || '' }
-      : newFormDefaults();
+      : { ...newFormDefaults(), ...preset };
 
     const segBtns = (name, opts, cur, extra = '') => Object.entries(opts).map(([k, v]) =>
       `<button type="button" data-${name}="${k}" class="${String(cur) === k ? 'active ' + extra : ''}">${v}</button>`).join('');
