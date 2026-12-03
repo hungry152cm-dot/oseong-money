@@ -274,7 +274,7 @@ p { margin: 0; }
 .hero-col { display: grid; grid-template-columns: auto minmax(0, auto); justify-content: start; align-content: start; align-items: center; column-gap: var(--space-2); row-gap: var(--space-2); min-width: 0; }
 /* 전체 탭: 금액 하나만 (아래 목록 카드 안쪽 글자와 같은 선) */
 .hero.net { grid-template-columns: auto; padding-left: var(--space-5); }
-.hero.net .hero-amount { text-align: left; }
+.hero.net .hero-amount { text-align: left; font-size: var(--fs-headline); }
 .hero-label { font-size: var(--fs-body); font-weight: var(--fw-medium); color: var(--text-2); transform: translateY(calc(var(--space-half) / 2)); }
 .hero-amount { min-width: 0; text-align: right; font-size: var(--fs-title); font-weight: var(--fw-bold); letter-spacing: var(--ls-tight); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hero-amount.income { color: var(--income); }
