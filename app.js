@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261203135135'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261203135541'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -160,7 +160,7 @@
     skeleton: false, // 불러오기가 길어져서 스켈레톤을 보여주는 중
     refreshing: false,
     view: 'home',    // 아래 탭: home | stats | history
-    tabs: { stats: true, history: true, ...(ls.get('om.tabs', {}) || {}) }, // 아래 탭 켜고 끄기 (메뉴에서, 이 기기에 기억)
+    tabbar: ls.get('om.tabbar', true) !== false, // 아래 탭 켜고 끄기 (메뉴에서 스위치 하나, 이 기기에 기억)
   };
   const sheetOpen = () => !!$('#sheet-root').innerHTML;
 
@@ -489,10 +489,10 @@
   }
 
   // ================= 아래 탭 (홈 · 통계 · 내역) =================
-  // 메뉴에서 통계·내역 탭을 끌 수 있음. 홈만 남으면 탭 막대 자체를 숨김
+  // 메뉴 스위치 하나로 아래 탭 전체를 켜고 끔. 끄면 홈만 보임
   const VIEWS = [['home', '홈', IC_HOME], ['stats', '통계', IC_STATS], ['history', '내역', IC_LIST]];
   function renderTabbar() {
-    const shown = VIEWS.filter(([k]) => k === 'home' || state.tabs[k]);
+    const shown = state.tabbar ? VIEWS : VIEWS.slice(0, 1);
     if (!shown.some(([k]) => k === state.view)) state.view = 'home';
     const bar = $('#tabbar'), on = shown.length > 1;
     bar.hidden = !on;
@@ -896,7 +896,7 @@
           <button class="menu-item" data-n="refresh">새로고침</button>
           ${state.month !== now ? '<button class="menu-item" data-n="today">이번 달로 가기 <small>›</small></button>' : ''}
           <p class="drawer-group">아래 탭</p>
-          ${[['stats', '통계'], ['history', '내역']].map(([k, label]) => `<div class="menu-item">${label} 탭<button type="button" class="switch" role="switch" aria-checked="${!!state.tabs[k]}" aria-label="${label} 탭 보이기" data-n="tab-${k}"><i></i></button></div>`).join('')}
+          <div class="menu-item">홈 · 통계 · 내역<button type="button" class="switch" role="switch" aria-checked="${state.tabbar}" aria-label="아래 탭 보이기" data-n="tabbar"><i></i></button></div>
           <p class="drawer-group">설정</p>
           <button class="menu-item" data-n="pin">비밀번호 변경</button>
           <button class="menu-item" data-n="export">백업 파일 받기 <small>JSON</small></button>
@@ -924,9 +924,9 @@
       if (n === 'pin') return openPinChange(); // 서랍 대신 비밀번호 변경 시트가 열림
       if (n === 'lock') return doLock();
       if (n === 'close') return close();
-      if (n.startsWith('tab-')) { // 아래 탭 켜고 끄기 (서랍은 열어둔 채로)
-        const k = n.slice(4); state.tabs[k] = !state.tabs[k]; ls.set('om.tabs', state.tabs);
-        b.setAttribute('aria-checked', String(state.tabs[k])); return render();
+      if (n === 'tabbar') { // 아래 탭 켜고 끄기 (서랍은 열어둔 채로)
+        state.tabbar = !state.tabbar; ls.set('om.tabbar', state.tabbar);
+        b.setAttribute('aria-checked', String(state.tabbar)); return render();
       }
       if (n === 'refresh') return close(refresh);
       if (n === 'today') return close(() => { state.month = now; render(); });
