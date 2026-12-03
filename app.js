@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261203133829'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261203133922'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -348,7 +348,7 @@
       ];
     const groups = sections.filter(([, g]) => g.length);
 
-    // 내역 한 줄. 아랫줄: 날짜(매월·매년은 생략) · 주기 · 결제 수단 · 메모
+    // 내역 한 줄: [사람] [금액 / 이름] ······ [날짜(매월·매년은 생략) · 주기 · 결제 수단 · 메모] (오른쪽 끝)
     const itemHTML = (o, inFixedRow) => {
       const e = o.e, ow = OWNERS[e.owner] || OWNERS.common;
       const sub = [e.cycle === 'monthly' || e.cycle === 'yearly' ? null : `${Number(o.date.slice(8))}일`, e.cycle !== 'once' ? cycleText(e) : null, e.kind === 'expense' ? PAYS[o.pay] : null, o.memo].filter(Boolean).join(' · ');
@@ -357,8 +357,8 @@
         <div class="item-main">
           <div class="item-amt ${KINDS[e.kind].cls}">${KINDS[e.kind].sign}${won(o.amount)}</div>
           <div class="item-title"><i class="dot" style="--c:${LEVELS[lvOf(o.level)].color}"></i><span>${esc(o.title || '(이름 없음)')}</span>${isFixed(e) && e.kind === 'expense' && !inFixedRow ? '<em class="tag fixed">고정</em>' : ''}${o.overridden ? '<em class="tag">이번 달 수정</em>' : ''}</div>
-          <div class="item-sub">${esc(sub)}</div>
         </div>
+        ${sub ? `<div class="item-sub">${esc(sub)}</div>` : ''}
       </button>`;
     };
 
