@@ -306,7 +306,6 @@ p { margin: 0; }
 .item-amt.income { color: var(--income); }
 .item-amt.saving { color: var(--saving); }
 .tag { font-style: normal; display: inline-block; padding: var(--space-half) var(--space-2); border-radius: var(--radius-xs); background: var(--bg); color: var(--text-2); font-size: var(--fs-micro); font-weight: var(--fw-semibold); vertical-align: var(--border-hair); }
-.tag.fixed { background: var(--primary-weak); color: var(--primary); }
 .cat-row { display: flex; align-items: center; gap: var(--space-3); width: 100%; padding: var(--space-3) var(--space-4) var(--space-3) var(--space-5); text-align: left; }
 .cat-row:not(.static):active { background: var(--bg); }
 .cat-ic {

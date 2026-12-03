@@ -176,7 +176,7 @@
 | **내역 줄** | `.item` | 사람 아이콘 + (중요도 점 · 이름 · 태그) / 설명 + 금액 | 호버 `--bg`, 누르면 수정 시트 |
 | **아이콘 칸** | `.owner-ic` / `.cat-ic` | `--size-avatar`, `--radius-xs`. 사람: 사람 색 바탕 + 두 글자(`--fs-caption` bold). 카테고리: **그림 주 색을 옅게 깐 칸 + Fluent Emoji Flat 그림(`--size-emoji`)** | — |
 | **중요도 점** | `.dot` | `--size-dot-s` 동그라미, 색은 `--lv*` | — |
-| **태그** | `.tag` | `--fs-micro` semibold, `--radius-xs` ("고정"은 옅은 파랑. 반복 지출에 자동으로 붙음) | — |
+| **태그** | `.tag` | `--fs-micro` semibold, `--radius-xs` ("이번 달 수정" 표시) | — |
 | **목록 카드** | `.list` | 흰 바탕, `--radius-l`, 묶음 제목 `.group-h` | 빈 화면은 카드 없이 `.empty` 글자만 |
 | **바텀시트** | `.sheet` = `.sheet-handle` + `.sheet-body`, 뒤에 `.dim` | 흰 바탕, 위쪽 `--radius-l`. 손잡이는 고정(스크롤 안 됨), 내용만 세로 스크롤, 안쪽 좌우 `--space-5` | 아래에서 올라옴(`--dur-slow`). **손잡이를 끌거나, 내용 맨 위에서 더 내리면 따라 내려오고 96px 넘게 내리면 닫힘**, 덜 내리면 제자리. 바깥 누르면 닫힘 |
 | **서랍 메뉴** | `.drawer` = `.drawer-head`(제목 + ✕) + `.drawer-body`, 뒤에 `.dim` | 오른쪽에 붙은 흰 판, 너비 `--drawer-w`, 왼쪽 모서리 `--radius-l`. 안쪽 좌우 `--space-5`. 묶음 제목 `.drawer-group`(`--fs-caption`, `--text-3`, 위 `--space-8`) | 오른쪽에서 밀려 나옴(`--dur-slow`). ✕, 바깥 누르기, **오른쪽으로 밀기**로 닫힘. 닫힐 때도 오른쪽으로 밀려 들어가고 막이 옅어짐(`--dur-base`, `--ease-in`) |
@@ -184,7 +184,7 @@
 | **알림 메시지** | `.toast` | `--toast-bg`, `--radius-s`, 하단 버튼 위. 너비는 글자 길이에 맞춤. 길면 화면 좌우 여백까지 넓어지고 그 다음 줄바꿈 | 2.2초 뒤 사라짐 |
 | **홈 금액** | `.hero` > `.hero-col` > `.hero-label` + `.hero-amount` | **전체 탭: 금액 하나만(라벨·+ 없음, `--fs-headline`) = 수입 − 지출 − 저금, 검정(`--text`), 왼쪽 정렬(`.hero.net`, 목록 카드 안쪽 글자와 같은 선 `--space-5`). 다른 탭: 두 칸(`.hero-col` ×2) — 첫 칸 지출·저금(위아래, 금액 오른쪽 끝 맞춤), 둘째 칸 수입. 두 칸 묶음을 화면 가운데에, 칸 사이 `--space-6`.** 라벨 열(`--fs-body`, `--text-2`, 1px 아래로) + 금액 열(오른쪽 끝 맞춤), 사이 `--space-3`, 줄 사이 `--space-2`. 숫자와 "원"은 같은 글자. 세 금액은 항상 같은 크기(`--fs-title`)이고, 하나라도 안 들어가면 셋 다 `--fs-body-l` → `--fs-body` → `--fs-caption` 순서로 같이 줄임 | 숫자는 보통 바로 바뀜. **고정 탭 "지원 포함"을 켜고 끌 때만** 이전 값→새 값으로 굴러감(`--dur-count`) |
 
-> 목록 줄: **아이콘 · [금액(위, `--fs-body-l` semibold) / 이름(아래, `--fs-caption` regular `--text-3`, 사이 `--space-half`)] · (내역 줄만: 날짜·주기·카드·메모 `.item-sub`, 오른쪽 끝, `--fs-caption` `--text-3`, 금액·이름(최대 60%) 다음 남는 자리, 길면 …) · ›**. 금액·이름은 `.item-main` 안. 묶음 제목(`.group-h`, 지출·저금·수입)은 아래 줄과 가깝게: 아래 여백 0.
+> 목록 줄: **아이콘 · [금액(위, `--fs-body-l` semibold) / 이름(아래, `--fs-caption` regular `--text-3`, 사이 `--space-half`)] · (내역 줄만: 날짜·주기·카드·메모 `.item-sub`, 오른쪽 끝, `--fs-caption` `--text-3`, 금액·이름(최대 60%) 다음 남는 자리, 길면 …) · ›**. 금액·이름은 `.item-main` 안. 묶음 제목(`.group-h`, 지출·저금·수입)은 아래 줄과 가깝게: 아래 여백 0. 내역 순서: 고정(반복) 내역은 날짜 빠른 순(1일이 위), 일반 내역은 최근 날짜가 위. 같은 날이면 중요도 순. "고정" 태그는 쓰지 않음(고정지출 안에서만 보이므로).
 | **스켈레톤** | `.skel` (+ `skel-label`·`-amount`·`-group`·`-avatar`·`-title`·`-amt`) | **진짜 요소의 클래스(`.hero-label`, `.hero-amount`, `.group-h`, `.cat-row` …)를 그대로 쓰고 그 안에 회색 막대만 넣음** → 줄 높이·자리가 진짜와 똑같음. 막대 높이는 그 글자 크기(1em). 회색 바탕 위 `--line`, 흰 카드 안 `--bg`. 천천히 깜빡임(`--dur-pulse`), 움직임 줄이기 설정이면 멈춤 | **0.3초 안에 불러오면 안 보임**, 더 걸릴 때만 나타남 |
 | **PIN 입력** | `.pin-dots` | 흰 칸 하나(`--size-pin-w` × `--control-h-xl`) + 점 4개 | 입력한 점 `--text`, 틀리면 흔들림 |
 | **키패드** | `.keypad` | 3열, `--control-h-xl`, `--fs-headline` | 호버·눌림 `--primary-weak-2` |
