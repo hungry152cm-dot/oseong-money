@@ -119,6 +119,7 @@
   --switch-h: 26px;         /* 스위치 높이 */
   --tabs-max-w: 340px;      /* 전체/고정/엄마/아빠/지원 토글 최대 너비 */
   --sheet-max-h: 92dvh;     /* 바텀시트 최대 높이 */
+  --drawer-w: min(80vw, 320px); /* 오른쪽 서랍 메뉴 너비 */
 
   /* ---------- 글자 간격·줄 간격 ---------- */
   --ls-base: -0.02em;       /* 기본 */
@@ -398,11 +399,25 @@ input[type="date"].text-input { line-height: var(--control-h-m); }
 /* 선택한 중요도: 그 점 색을 옅게 깐 바탕 + 점 색 테두리 */
 .level-pick button.active { background: color-mix(in srgb, var(--c) var(--tint), var(--surface)); color: var(--text); font-weight: var(--fw-semibold); border-color: var(--c); }
 
-/* 선택지 시트, 설정 메뉴 */
+/* ===== 오른쪽 서랍 (햄버거 메뉴) ===== */
+.drawer {
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: var(--z-sheet); width: var(--drawer-w);
+  display: flex; flex-direction: column; background: var(--surface); border-radius: var(--radius-l) 0 0 var(--radius-l);
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  animation: from-right var(--dur-slow) var(--ease-out);
+}
+@keyframes from-right { from { transform: translateX(100%); } }
+.drawer-head { flex: none; display: flex; align-items: center; justify-content: space-between; height: calc(var(--control-h-s) + var(--space-2)); margin-top: var(--space-2); padding: 0 var(--space-2) 0 var(--space-5); }
+.drawer-head h2 { margin: 0; font-size: var(--fs-title); font-weight: var(--fw-bold); }
+.drawer-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-2) var(--space-5) var(--space-8); }
+.drawer-group { margin-top: var(--space-8); font-size: var(--fs-caption); font-weight: var(--fw-medium); color: var(--text-3); }
+.drawer-body .hint { margin-top: var(--space-4); }
+
+/* 선택지 시트, 메뉴 줄 */
 .actions { display: grid; gap: var(--space-2); }
 .actions .desc { margin: calc(-1 * var(--space-4)) 0 var(--space-3); font-size: var(--fs-body); color: var(--text-2); line-height: var(--lh-text); }
 .menu-item { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: var(--space-4) var(--space-1); border-bottom: var(--border-hair) solid var(--line); font-size: var(--fs-body-l); text-align: left; }
-.menu-item:last-child { border-bottom: 0; }
+.menu-item:last-child, .menu-item:has(+ :not(.menu-item)) { border-bottom: 0; }
 .menu-item small { font-size: var(--fs-caption); color: var(--text-3); }
 
 /* ===== 알림 메시지 ===== */

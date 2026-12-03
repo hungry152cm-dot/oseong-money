@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261203123253'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261203123411'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -77,7 +77,7 @@
   const WD = ['일', '월', '화', '수', '목', '금', '토'];
 
   // 선 아이콘 (24px, currentColor)
-  const GEAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const CLOSE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   const MENU = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
   const CHEV_L = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>';
   const CHEV_R = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>';
@@ -391,7 +391,6 @@
     $('#app').innerHTML = `
       <header class="topbar">
         <div class="topbar-side">
-          <button class="icon-btn" data-act="menu" aria-label="설정" title="설정">${GEAR}</button>
           ${REMOTE ? '' : '<span class="mode-badge">이 기기 저장</span>'}
         </div>
         <div class="topbar-side end">
@@ -481,7 +480,6 @@
     if (t.dataset.act === 'prev') { state.month = addMonth(state.month, -1); return render(); }
     if (t.dataset.act === 'next') { state.month = addMonth(state.month, 1); return render(); }
     if (t.dataset.act === 'pick-month') return openMonthPicker();
-    if (t.dataset.act === 'menu') return openMenu();
     if (t.dataset.act === 'nav') return openNav();
     if (t.dataset.owner) { state.owner = t.dataset.owner; return render(); }
     if (t.dataset.act === 'toggle-jiwon') {
@@ -768,7 +766,7 @@
     }
   }
 
-  // ================= 시트: 년·월 고르기 · 메뉴 · 설정 =================
+  // ================= 시트: 년·월 고르기 · 메뉴(서랍) · PIN 변경 =================
   // 년·월 고르기: 위에 년도 이동, 아래 12달 격자
   function openMonthPicker() {
     let year = Number(state.month.slice(0, 4));
@@ -790,40 +788,42 @@
     }));
   }
 
-  // 오른쪽 위 햄버거 메뉴: 자주 쓰는 동작
+  // 오른쪽 위 햄버거 메뉴: 오른쪽에서 열리는 서랍. 자주 쓰는 동작 + 설정
   function openNav() {
     const now = todayStr().slice(0, 7);
-    openSheet(`<h2>메뉴</h2>
-      <button class="menu-item" data-n="refresh">새로고침 <small>가족이 넣은 내용 불러오기</small></button>
-      ${state.month !== now ? '<button class="menu-item" data-n="today">이번 달로 가기 <small>›</small></button>' : ''}
-      <button class="menu-item" data-n="lock">잠그기 <small>PIN 다시 입력</small></button>`,
-    (el) => el.addEventListener('click', (ev) => {
+    closeSheet();
+    $('#sheet-root').innerHTML = `<div class="dim"></div>
+      <aside class="drawer" role="dialog" aria-label="메뉴">
+        <div class="drawer-head"><h2>메뉴</h2><button class="icon-btn" data-n="close" aria-label="닫기" title="닫기">${CLOSE}</button></div>
+        <div class="drawer-body">
+          <button class="menu-item" data-n="refresh">새로고침 <small>가족이 넣은 내용 불러오기</small></button>
+          ${state.month !== now ? '<button class="menu-item" data-n="today">이번 달로 가기 <small>›</small></button>' : ''}
+          <p class="drawer-group">설정</p>
+          <button class="menu-item" data-n="pin">PIN 변경 <small>›</small></button>
+          <button class="menu-item" data-n="export">백업 파일 받기 <small>JSON</small></button>
+          <button class="menu-item" data-n="lock">잠그기 <small>PIN 다시 입력</small></button>
+          <p class="hint">${REMOTE ? '온라인 저장 중 · 가족 모두 같은 내용을 봐요' : '지금은 이 기기에만 저장되는 테스트 모드예요. README의 Supabase 설정을 하면 가족과 공유돼요.'}</p>
+        </div>
+      </aside>`;
+    const drawer = $('#sheet-root .drawer');
+    $('#sheet-root .dim').addEventListener('click', () => closeSheet());
+    // 오른쪽으로 밀면 닫힘
+    let sx = null;
+    drawer.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; }, { passive: true });
+    drawer.addEventListener('touchend', (e) => { if (sx != null && e.changedTouches[0].clientX - sx > 60) closeSheet(); sx = null; }, { passive: true });
+    drawer.addEventListener('click', (ev) => {
       const b = ev.target.closest('[data-n]'); if (!b) return;
+      const n = b.dataset.n;
+      if (n === 'pin') return openPinChange(); // 서랍 대신 PIN 변경 시트가 열림
       closeSheet();
-      if (b.dataset.n === 'refresh') return refresh();
-      if (b.dataset.n === 'today') { state.month = now; return render(); }
-      if (b.dataset.n === 'lock') return doLock();
-    }));
-  }
-
-  // 왼쪽 위 톱니바퀴: 설정
-  function openMenu() {
-    openSheet(`<h2>설정</h2>
-      <button class="menu-item" data-m="pin">PIN 변경 <small>›</small></button>
-      <button class="menu-item" data-m="export">백업 파일 받기 <small>JSON</small></button>
-      <button class="menu-item" data-m="lock">잠그기 <small>PIN 다시 입력</small></button>
-      <p class="hint">${REMOTE ? '온라인 저장 중 · 가족 모두 같은 내용을 봐요' : '지금은 이 기기에만 저장되는 테스트 모드예요. README의 Supabase 설정을 하면 가족과 공유돼요.'}</p>`,
-    (el) => el.addEventListener('click', async (ev) => {
-      const b = ev.target.closest('[data-m]'); if (!b) return;
-      const m = b.dataset.m;
-      if (m === 'lock') return doLock();
-      if (m === 'export') {
+      if (n === 'refresh') return refresh();
+      if (n === 'today') { state.month = now; return render(); }
+      if (n === 'lock') return doLock();
+      if (n === 'export') {
         const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), entries: state.entries }, null, 2)], { type: 'application/json' });
         const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `oseong-money-${todayStr()}.json`; a.click();
-        return closeSheet();
       }
-      if (m === 'pin') return openPinChange();
-    }));
+    });
   }
 
   function openPinChange() {
