@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261203140954'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261203141357'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -375,10 +375,10 @@
     // 내역 한 줄: [사람] [금액 / 이름] ······ [날짜(매월·매년은 생략) · 주기 · 결제 수단 · 메모] (오른쪽 끝)
     const itemHTML = (o, noDate) => {
       const e = o.e, ow = OWNERS[e.owner] || OWNERS.common;
-      // 내역 탭(noDate): 사람 칸 대신 카테고리 그림, 누구인지는 오른쪽 설명 맨 앞에
-      const sub = [noDate ? ow.label : null, noDate || e.cycle === 'monthly' || e.cycle === 'yearly' ? null : `${Number(o.date.slice(8))}일`, e.cycle !== 'once' ? cycleText(e) + (o.n ? ` (${o.n}/${e.times}번)` : '') : null, e.kind === 'expense' ? PAYS[o.pay] : null, o.memo].filter(Boolean).join(' · ');
+      // 왼쪽은 카테고리 그림, 누구인지는 오른쪽 설명 맨 앞에. 날짜는 내역 탭(noDate)에선 묶음 제목에 있어서 뺌
+      const sub = [ow.label, noDate || e.cycle === 'monthly' || e.cycle === 'yearly' ? null : `${Number(o.date.slice(8))}일`, e.cycle !== 'once' ? cycleText(e) + (o.n ? ` (${o.n}/${e.times}번)` : '') : null, e.kind === 'expense' ? PAYS[o.pay] : null, o.memo].filter(Boolean).join(' · ');
       return `<button class="item" data-key="${esc(o.key)}">
-        ${noDate ? catIcon(catOf(e)) : `<div class="owner-ic" style="--c:${ow.color}">${ow.label}</div>`}
+        ${catIcon(catOf(e))}
         <div class="item-main">
           <div class="item-amt ${KINDS[e.kind].cls}">${KINDS[e.kind].sign}${won(o.amount)}</div>
           <div class="item-title">${e.kind === 'saving' ? '' : `<i class="dot" style="--c:${LEVELS[lvOf(o.level)].color}"></i>`}<span>${esc(o.title || '(이름 없음)')}</span>${o.overridden ? '<em class="tag">이번 달 수정</em>' : ''}</div>
