@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261203130933'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261203131105'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -672,12 +672,13 @@
     });
   }
 
-  // 새 내역: 지난번에 고른 기본 정보(날짜·누구·지출/저금/수입)와 중요도를 그대로 골라둠 (이 기기에만 기억)
+  // 새 내역: 지금 보는 탭(사람·고정)에 맞춰 시작하고, 나머지는 지난번에 고른 기본 정보(날짜·누구·지출/저금/수입)와 중요도를 그대로 골라둠 (이 기기에만 기억)
   // 날짜는 같은 날 이어서 입력할 때만 기억하고, 다음 날이 되면 다시 오늘 날짜로
   function newFormDefaults() {
     const last = ls.get('om.lastForm', {}) || {};
     const kind = KINDS[last.kind] ? last.kind : 'expense';
-    let owner = OWNERS[last.owner] ? last.owner : (OWNERS[state.owner] ? state.owner : 'common');
+    // 엄마·아빠·지원 탭을 보고 있으면 그 사람으로 시작. 전체·고정 탭이면 지난번에 고른 사람
+    let owner = OWNERS[state.owner] ? state.owner : OWNERS[last.owner] ? last.owner : 'common';
     if (kind === 'income' && owner === 'common') owner = 'mom';
     const fallbackDate = state.month === todayStr().slice(0, 7) ? todayStr() : `${state.month}-01`;
     const date = last.savedOn === todayStr() && last.date ? last.date : fallbackDate;
