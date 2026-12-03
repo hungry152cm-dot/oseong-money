@@ -146,8 +146,9 @@
 .skel { display: inline-block; vertical-align: middle; height: 1em; background: var(--line); border-radius: var(--radius-xs); animation: skel-pulse var(--dur-pulse) ease-in-out infinite; }
 .list .skel { background: var(--bg); }
 .skel-label, .skel-group { width: 2em; }
-.skel-amount, .skel-title { width: calc(var(--space-16) + var(--space-8)); }
+.skel-amount { width: calc(var(--space-16) + var(--space-8)); }
 .skel-amt { width: calc(var(--space-16) + var(--space-4)); }
+.skel-title { width: calc(var(--space-12) + var(--space-4)); }
 .skel-avatar { flex: none; display: block; width: var(--size-avatar); height: var(--size-avatar); border-radius: var(--radius-xs); }
 @keyframes skel-pulse { 50% { opacity: .45; } }
 
@@ -270,6 +271,9 @@ p { margin: 0; }
 
 /* 금액 3줄: 지출 / 저금 / 수입 한 줄씩, 오른쪽 정렬. 라벨 열 + 금액 열(금액끼리 오른쪽 끝이 맞음) */
 .hero { display: grid; grid-template-columns: auto auto; justify-content: end; align-items: center; column-gap: var(--space-3); row-gap: var(--space-2); margin-top: var(--space-8); }
+/* 전체 탭: 금액 하나만, 왼쪽 정렬 (아래 목록 카드 안쪽 글자와 같은 선) */
+.hero.net { grid-template-columns: auto; justify-content: start; padding-left: var(--space-5); }
+.hero.net .hero-amount { text-align: left; }
 .hero-label { font-size: var(--fs-body); font-weight: var(--fw-medium); color: var(--text-2); transform: translateY(calc(var(--space-half) / 2)); }
 .hero-amount { min-width: 0; text-align: right; font-size: var(--fs-title); font-weight: var(--fw-bold); letter-spacing: var(--ls-tight); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hero-amount.income { color: var(--income); }
@@ -291,15 +295,11 @@ p { margin: 0; }
   font-size: var(--fs-caption); font-weight: var(--fw-bold); color: var(--on-color); background: var(--c);
 }
 .item-main { flex: 1; min-width: 0; }
-/* 줄 순서: 아이콘 · 금액 · 이름(오른쪽 끝) · › */
-:is(.item, .cat-row) > .item-amt { order: 1; }
-:is(.item, .cat-row) > .item-main { order: 2; text-align: right; }
-:is(.item, .cat-row) > .cat-chev { order: 3; }
-.item-main .item-title { justify-content: flex-end; }
-.item-title { display: flex; align-items: center; gap: var(--space-2); font-size: var(--fs-body-l); font-weight: var(--fw-semibold); }
+/* 줄 안: 금액(위) → 이름(아래) → 날짜·메모(내역만) */
+.item-amt { font-size: var(--fs-body-l); font-weight: var(--fw-semibold); }
+.item-title { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-half); font-size: var(--fs-body); font-weight: var(--fw-medium); color: var(--text-2); }
 .item-title span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .item-sub { margin-top: var(--space-1); font-size: var(--fs-caption); color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.item-amt { flex: none; font-size: var(--fs-body-l); font-weight: var(--fw-semibold); }
 .item-amt.income { color: var(--income); }
 .item-amt.saving { color: var(--saving); }
 .tag { font-style: normal; display: inline-block; padding: var(--space-half) var(--space-2); border-radius: var(--radius-xs); background: var(--bg); color: var(--text-2); font-size: var(--fs-micro); font-weight: var(--fw-semibold); vertical-align: var(--border-hair); }

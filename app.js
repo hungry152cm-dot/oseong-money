@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261203131105'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261203131212'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -355,10 +355,10 @@
       return `<button class="item" data-key="${esc(o.key)}">
         <div class="owner-ic" style="--c:${ow.color}">${ow.label}</div>
         <div class="item-main">
+          <div class="item-amt ${KINDS[e.kind].cls}">${KINDS[e.kind].sign}${won(o.amount)}</div>
           <div class="item-title"><i class="dot" style="--c:${LEVELS[lvOf(o.level)].color}"></i><span>${esc(o.title || '(이름 없음)')}</span>${isFixed(e) && e.kind === 'expense' && !inFixedRow ? '<em class="tag fixed">고정</em>' : ''}${o.overridden ? '<em class="tag">이번 달 수정</em>' : ''}</div>
           <div class="item-sub">${esc(sub)}</div>
         </div>
-        <div class="item-amt ${KINDS[e.kind].cls}">${KINDS[e.kind].sign}${won(o.amount)}</div>
       </button>`;
     };
 
@@ -366,29 +366,28 @@
     const groupHTML = (g) => {
       const name = g.name || CATS[g.kind][g.cat];
       if (allTab && !g.cats && g.part) {
-        return `<div class="cat-row static">${catIcon(g.cat)}<div class="item-main"><div class="item-title"><span>${name}</span></div></div><div class="item-amt ${KINDS[g.kind].cls}">${won(g.total)}</div></div>`;
+        return `<div class="cat-row static">${catIcon(g.cat)}<div class="item-main"><div class="item-amt ${KINDS[g.kind].cls}">${won(g.total)}</div><div class="item-title"><span>${name}</span></div></div></div>`;
       }
       const id = `${g.kind}${g.part ? '-' + g.part : ''}:${g.cat}`, open = state.open.has(id);
       const items = g.items.slice().sort((x, y) => y.date.localeCompare(x.date) || LEVEL_ORDER.indexOf(lvOf(x.level)) - LEVEL_ORDER.indexOf(lvOf(y.level)));
       return `<button class="cat-row ${open ? 'open' : ''}" data-cat="${id}" aria-expanded="${open}">
           ${catIcon(g.cat)}
-          <div class="item-main"><div class="item-title"><span>${name}</span></div></div>
-          <div class="item-amt ${KINDS[g.kind].cls}">${won(g.total)}</div>
+          <div class="item-main"><div class="item-amt ${KINDS[g.kind].cls}">${won(g.total)}</div><div class="item-title"><span>${name}</span></div></div>
           <span class="cat-chev">${CHEV_R}</span>
         </button>
         ${open ? `<div class="cat-items">${g.cats ? g.cats.map(groupHTML).join('') : items.map((o) => itemHTML(o, g.part === 'fixed')).join('')}</div>` : ''}`;
     };
 
     // 스켈레톤: 진짜 요소와 같은 클래스(같은 자리·줄 높이) 안에 회색 막대만 넣음
-    // 홈 금액: 전체 탭은 합계 한 줄(수입 − 지출 − 저금, 검정), 나머지 탭은 지출·저금·수입 세 줄
+    // 홈 금액: 전체 탭은 금액 하나만(수입 − 지출 − 저금, 검정, 왼쪽 정렬), 나머지 탭은 지출·저금·수입 세 줄
     const heroKeys = allTab ? ['net'] : KIND_ORDER;
     const skeletonHTML = () => `
-      <section class="hero" aria-busy="true" aria-label="불러오는 중">
-        ${heroKeys.map(() => `<p class="hero-label"><i class="skel skel-label"></i></p><p class="hero-amount"><i class="skel skel-amount"></i></p>`).join('')}
+      <section class="hero${allTab ? ' net' : ''}" aria-busy="true" aria-label="불러오는 중">
+        ${heroKeys.map((k) => `${k === 'net' ? '' : '<p class="hero-label"><i class="skel skel-label"></i></p>'}<p class="hero-amount"><i class="skel skel-amount"></i></p>`).join('')}
       </section>
       <section class="list" aria-hidden="true">
         <div class="group-h"><i class="skel skel-group"></i></div>
-        ${[0, 1, 2].map(() => `<div class="cat-row static"><i class="skel skel-avatar"></i><div class="item-main"><div class="item-title"><span><i class="skel skel-title"></i></span></div></div><div class="item-amt"><i class="skel skel-amt"></i></div></div>`).join('')}
+        ${[0, 1, 2].map(() => `<div class="cat-row static"><i class="skel skel-avatar"></i><div class="item-main"><div class="item-amt"><i class="skel skel-amt"></i></div><div class="item-title"><span><i class="skel skel-title"></i></span></div></div></div>`).join('')}
       </section>`;
 
     const tab = (k, label) => `<button class="${state.owner === k ? 'active' : ''}" data-owner="${k}" aria-pressed="${state.owner === k}">${label}</button>`;
@@ -413,10 +412,10 @@
       ${fixedTab ? `<label class="switch-row"><span>지원 포함</span><button type="button" class="switch" role="switch" aria-checked="${state.fixedWithJiwon}" aria-label="고정 탭에 지원 내역 포함" data-act="toggle-jiwon"><i></i></button></label>` : ''}
 
       ${state.loading ? (state.skeleton ? skeletonHTML() : '') : `
-      <section class="hero">
+      <section class="hero${allTab ? ' net' : ''}">
         ${heroKeys.map((k) => `
-          <p class="hero-label">${k === 'net' ? '합계' : KINDS[k].label}</p>
-          <p class="hero-amount ${k === 'net' ? '' : KINDS[k].cls}">${k === 'net' && totals.net > 0 ? '+' : ''}<span data-count="${k}">${num(totals[k])}</span><small>원</small></p>`).join('')}
+          ${k === 'net' ? '' : `<p class="hero-label">${KINDS[k].label}</p>`}
+          <p class="hero-amount ${k === 'net' ? '' : KINDS[k].cls}"><span data-count="${k}">${num(totals[k])}</span><small>원</small></p>`).join('')}
       </section>
 
       ${groups.length ? `<section class="list">
