@@ -283,7 +283,7 @@ p { margin: 0; }
 
 /* 목록 */
 .list { background: var(--surface); border-radius: var(--radius-l); margin-top: var(--space-8); padding: var(--space-1) 0 var(--space-2); overflow: hidden; }
-.group-h { font-size: var(--fs-caption); color: var(--text-3); font-weight: var(--fw-medium); padding: var(--space-5) var(--space-5) var(--space-1); }
+.group-h { font-size: var(--fs-caption); color: var(--text-3); font-weight: var(--fw-medium); padding: var(--space-5) var(--space-5) 0; } /* 바로 아래 줄과 가깝게 */
 .item { display: flex; align-items: center; gap: var(--space-3); width: 100%; padding: var(--space-3) var(--space-5); text-align: left; }
 .item:active { background: var(--bg); }
 .owner-ic {
@@ -291,6 +291,11 @@ p { margin: 0; }
   font-size: var(--fs-caption); font-weight: var(--fw-bold); color: var(--on-color); background: var(--c);
 }
 .item-main { flex: 1; min-width: 0; }
+/* 줄 순서: 아이콘 · 금액 · 이름(오른쪽 끝) · › */
+:is(.item, .cat-row) > .item-amt { order: 1; }
+:is(.item, .cat-row) > .item-main { order: 2; text-align: right; }
+:is(.item, .cat-row) > .cat-chev { order: 3; }
+.item-main .item-title { justify-content: flex-end; }
 .item-title { display: flex; align-items: center; gap: var(--space-2); font-size: var(--fs-body-l); font-weight: var(--fw-semibold); }
 .item-title span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .item-sub { margin-top: var(--space-1); font-size: var(--fs-caption); color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

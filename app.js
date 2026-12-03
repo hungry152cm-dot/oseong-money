@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261203130616'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261203130933'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -321,6 +321,7 @@
       : fixedTab ? occs.filter((o) => isFixed(o.e) && (state.fixedWithJiwon || o.e.owner !== 'jiwon'))
       : occs.filter((o) => o.e.owner === state.owner);
     const totals = Object.fromEntries(KIND_ORDER.map((k) => [k, sum(list.filter((o) => o.e.kind === k))]));
+    totals.net = totals.income - totals.expense - totals.saving;
 
     // 카테고리별 묶음 (금액 큰 순). 지출은 고정지출 / 일반지출로 나눠서 묶음
     const groupBy = (kind, pick = () => true, part = '') => {
@@ -379,9 +380,11 @@
     };
 
     // 스켈레톤: 진짜 요소와 같은 클래스(같은 자리·줄 높이) 안에 회색 막대만 넣음
+    // 홈 금액: 전체 탭은 합계 한 줄(수입 − 지출 − 저금, 검정), 나머지 탭은 지출·저금·수입 세 줄
+    const heroKeys = allTab ? ['net'] : KIND_ORDER;
     const skeletonHTML = () => `
       <section class="hero" aria-busy="true" aria-label="불러오는 중">
-        ${KIND_ORDER.map(() => `<p class="hero-label"><i class="skel skel-label"></i></p><p class="hero-amount"><i class="skel skel-amount"></i></p>`).join('')}
+        ${heroKeys.map(() => `<p class="hero-label"><i class="skel skel-label"></i></p><p class="hero-amount"><i class="skel skel-amount"></i></p>`).join('')}
       </section>
       <section class="list" aria-hidden="true">
         <div class="group-h"><i class="skel skel-group"></i></div>
@@ -411,9 +414,9 @@
 
       ${state.loading ? (state.skeleton ? skeletonHTML() : '') : `
       <section class="hero">
-        ${KIND_ORDER.map((k) => `
-          <p class="hero-label">${KINDS[k].label}</p>
-          <p class="hero-amount ${KINDS[k].cls}"><span data-count="${k}">${num(totals[k])}</span><small>원</small></p>`).join('')}
+        ${heroKeys.map((k) => `
+          <p class="hero-label">${k === 'net' ? '합계' : KINDS[k].label}</p>
+          <p class="hero-amount ${k === 'net' ? '' : KINDS[k].cls}">${k === 'net' && totals.net > 0 ? '+' : ''}<span data-count="${k}">${num(totals[k])}</span><small>원</small></p>`).join('')}
       </section>
 
       ${groups.length ? `<section class="list">
