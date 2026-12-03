@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261203134956'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261203135135'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -475,7 +475,8 @@
       </div>
 
       <nav class="owner-tabs">${TAB_ORDER.map((k) => tab(k, TAB_LABELS[k])).join('')}</nav>
-      ${fixedTab ? `<label class="switch-row"><span>지원 포함</span><button type="button" class="switch" role="switch" aria-checked="${state.fixedWithJiwon}" aria-label="고정 탭에 지원 내역 포함" data-act="toggle-jiwon"><i></i></button></label>` : ''}
+      ${fixedTab ? `<label class="switch-row"><span>지원 포함</span><button type="button" class="switch" role="switch" aria-checked="${state.fixedWithJiwon}" aria-label="고정 탭에 지원 내역 포함" data-act="toggle-jiwon"><i></i></button></label>`
+        : state.owner === 'jiwon' ? '<div class="switch-row is-ghost" aria-hidden="true"><span>지원 포함</span><i class="switch"></i></div>' : ''}
 
       ${state.loading ? (state.skeleton ? skeletonHTML() : '') : state.view === 'stats' ? statsHTML() : state.view === 'history' ? historyHTML() : `
       ${heroHTML(false)}

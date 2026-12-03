@@ -262,6 +262,7 @@ p { margin: 0; }
 
 /* 켜고 끄는 스위치 (고정 탭: 지원 포함) */
 .switch-row { display: flex; justify-content: center; align-items: center; gap: var(--space-2); margin-top: var(--space-3); font-size: var(--fs-caption); color: var(--text-2); }
+.switch-row.is-ghost { visibility: hidden; } /* 지원 탭: 자리만 차지 → 고정 탭과 금액 위치가 같음 */
 .switch { position: relative; width: var(--switch-w); height: var(--switch-h); border-radius: var(--radius-full); background: var(--line); transition: background-color var(--dur-fast); }
 .switch::before { content: ""; position: absolute; inset: calc((var(--switch-h) - var(--control-h-s)) / 2) calc((var(--switch-w) - var(--control-h-s)) / 2); } /* 누르는 범위 44px */
 .switch i { position: absolute; top: var(--space-half); left: var(--space-half); width: calc(var(--switch-h) - var(--space-1)); height: calc(var(--switch-h) - var(--space-1)); border-radius: var(--radius-full); background: var(--surface); box-shadow: var(--shadow-s); transition: transform var(--dur-fast) var(--ease-out); }
@@ -274,8 +275,8 @@ p { margin: 0; }
 @keyframes slide-in-left { from { transform: translateX(calc(-1 * var(--space-8))); opacity: 0; } }
 
 /* 금액: 두 칸 묶음을 가운데에. 첫 칸 지출·저금, 둘째 칸 수입. 칸 안은 라벨 열 + 금액 열(금액끼리 오른쪽 끝 맞춤) */
-.hero { display: grid; grid-template-columns: auto auto; justify-content: center; column-gap: var(--space-6); margin-top: var(--space-8); }
-.hero-col { display: grid; grid-template-columns: auto minmax(0, auto); justify-content: start; align-content: start; align-items: center; column-gap: var(--space-2); row-gap: var(--space-2); min-width: 0; }
+.hero { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-6); margin-top: var(--space-8); padding: 0 var(--space-5); } /* 칸 너비를 반반 고정 → 탭을 바꿔도 글씨 자리가 그대로 */
+.hero-col { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; align-items: center; column-gap: var(--space-2); row-gap: var(--space-2); min-width: 0; }
 /* 전체 탭: 금액 하나만 (아래 목록 카드 안쪽 글자와 같은 선) */
 .hero.net { grid-template-columns: auto; justify-content: start; padding-left: var(--space-5); }
 .hero.net .hero-amount { text-align: left; font-size: var(--fs-headline); }
