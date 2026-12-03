@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261203122344'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261203122520'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -316,7 +316,7 @@
     const M = state.month;
     const occs = monthOccs(M);
     const sum = (arr) => arr.reduce((s, o) => s + Number(o.amount || 0), 0);
-    const [, m] = M.split('-');
+    const [y, m] = M.split('-');
 
     // 탭: 전체(공통 포함) / 고정(반복 내역만) / 엄마 / 아빠
     const fixedTab = state.owner === 'fixed';
@@ -408,7 +408,7 @@
 
       <div class="month-nav">
         <button class="icon-btn" data-act="prev" aria-label="이전 달" title="이전 달">${CHEV_L}</button>
-        <span>${Number(m)}월</span>
+        <button class="month-title" data-act="pick-month" aria-label="년·월 고르기">${y !== todayStr().slice(0, 4) ? `${y}년 ` : ''}${Number(m)}월</button>
         <button class="icon-btn" data-act="next" aria-label="다음 달" title="다음 달">${CHEV_R}</button>
       </div>
 
@@ -490,6 +490,7 @@
     const t = ev.target.closest('button'); if (!t) return;
     if (t.dataset.act === 'prev') { state.month = addMonth(state.month, -1); return render(); }
     if (t.dataset.act === 'next') { state.month = addMonth(state.month, 1); return render(); }
+    if (t.dataset.act === 'pick-month') return openMonthPicker();
     if (t.dataset.act === 'menu') return openMenu();
     if (t.dataset.act === 'refresh') return refresh();
     if (t.dataset.owner) { state.owner = t.dataset.owner; return render(); }
@@ -774,6 +775,27 @@
   }
 
   // ================= 설정 메뉴 =================
+  // 년·월 고르기: 위에 년도 이동, 아래 12달 격자
+  function openMonthPicker() {
+    let year = Number(state.month.slice(0, 4));
+    const now = todayStr().slice(0, 7);
+    const html = () => `<div class="month-nav year-nav">
+        <button class="icon-btn" data-y="-1" aria-label="이전 해" title="이전 해">${CHEV_L}</button>
+        <span>${year}년</span>
+        <button class="icon-btn" data-y="1" aria-label="다음 해" title="다음 해">${CHEV_R}</button>
+      </div>
+      <div class="cat-pick month-pick">${Array.from({ length: 12 }, (_, i) => {
+        const ym = `${year}-${pad(i + 1)}`;
+        return `<button class="${ym === state.month ? 'active' : ''}${ym === now ? ' now' : ''}" data-ym="${ym}">${i + 1}월</button>`;
+      }).join('')}</div>
+      ${state.month !== now ? '<button class="btn ghost" data-ym="' + now + '">이번 달로 가기</button>' : ''}`;
+    openSheet(html(), (el) => el.addEventListener('click', (ev) => {
+      const b = ev.target.closest('button'); if (!b) return;
+      if (b.dataset.y) { year += Number(b.dataset.y); el.innerHTML = html(); return; }
+      if (b.dataset.ym) { state.month = b.dataset.ym; closeSheet(); render(); }
+    }));
+  }
+
   function openMenu() {
     openSheet(`<h2>설정</h2>
       <button class="menu-item" data-m="pin">PIN 변경 <small>›</small></button>
