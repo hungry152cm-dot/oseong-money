@@ -95,8 +95,8 @@
      원칙: 가까운 관계일수록 작은 여백. 한 덩어리 안 < 같은 묶음 < 다른 묶음 < 다른 영역 */
   --space-half: 2px;        /* 아주 작은 표시 안쪽 (태그) */
   --space-1: 4px;           /* 한 덩어리 안: 라벨↔숫자, 이름↔설명, 한 조작 안 선택지 사이 */
-  --space-2: 8px;           /* 라벨↔입력칸, 숫자↔보조 설명, 따로 동작하는 버튼 사이 */
-  --space-3: 12px;          /* 아이콘↔글자, 목록 줄 위아래, 입력 묶음 안 조작 사이, 월↔탭 */
+  --space-2: 8px;           /* 라벨↔입력칸, 숫자↔보조 설명, 따로 동작하는 버튼 사이, 카드 안 목록 줄 위아래 */
+  --space-3: 12px;          /* 아이콘↔글자, 내역 탭 줄 위아래, 입력 묶음 안 조작 사이, 월↔탭 */
   --space-4: 16px;          /* 화면 좌우 여백, 설정 메뉴 줄 */
   --space-5: 20px;          /* 카드·시트 안쪽 좌우, 목록 묶음 제목 위 */
   --space-6: 24px;          /* 입력 항목 사이 */
@@ -303,7 +303,7 @@ body.view-history { background: var(--surface); }
 .list.history :is(.item, .cat-row) { padding: var(--space-3); border-radius: var(--radius-s); } /* .cat-row는 불러오는 중 스켈레톤 */
 .list.history .group-h { padding: var(--space-5) var(--space-3) var(--space-1); }
 .group-h { font-size: var(--fs-caption); color: var(--text-3); font-weight: var(--fw-medium); padding: var(--space-5) var(--space-5) 0; } /* 바로 아래 줄과 가깝게 */
-.item { display: flex; align-items: center; gap: var(--space-3); width: 100%; padding: var(--space-3) var(--space-5); text-align: left; }
+.item { display: flex; align-items: center; gap: var(--space-3); width: 100%; padding: var(--space-2) var(--space-5); text-align: left; }
 .item:active { background: var(--bg); }
 .owner-ic {
   flex: none; width: var(--size-avatar); height: var(--size-avatar); border-radius: var(--radius-xs); display: grid; place-items: center;
@@ -320,7 +320,7 @@ body.view-history { background: var(--surface); }
 .item-amt.income { color: var(--income); }
 .item-amt.saving { color: var(--saving); }
 .tag { font-style: normal; display: inline-block; padding: var(--space-half) var(--space-2); border-radius: var(--radius-xs); background: var(--bg); color: var(--text-2); font-size: var(--fs-micro); font-weight: var(--fw-semibold); vertical-align: var(--border-hair); }
-.cat-row { display: flex; align-items: center; gap: var(--space-3); width: 100%; padding: var(--space-3) var(--space-4) var(--space-3) var(--space-5); text-align: left; }
+.cat-row { display: flex; align-items: center; gap: var(--space-3); width: 100%; padding: var(--space-2) var(--space-4) var(--space-2) var(--space-5); text-align: left; }
 .cat-row:not(.static):active { background: var(--bg); }
 .cat-ic {
   flex: none; width: var(--size-avatar); height: var(--size-avatar); border-radius: var(--radius-xs); display: grid; place-items: center;
