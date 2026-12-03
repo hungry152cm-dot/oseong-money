@@ -29,4 +29,4 @@
 - 실제 주소: https://hungry152cm-dot.github.io/oseong-money/ (브랜치 `claude/eager-babbage-drjiw4`에서 배포)
 
 ## 기타
-- 처음 PIN은 `0313` (`app.js`의 `DEFAULT_PIN`, `supabase/schema.sql`), 앱 메뉴(☰) › PIN 변경에서 바꿀 수 있음.
+- 처음 PIN은 `0313` (`app.js`의 `DEFAULT_PIN`, `supabase/schema.sql`), 앱 메뉴(☰) › 비밀번호 변경에서 바꿀 수 있음.

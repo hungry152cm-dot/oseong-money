@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261203125132'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261203125223'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -121,7 +121,7 @@
   };
 
   const LocalStore = {
-    // 처음 PIN은 DEFAULT_PIN. 메뉴(☰) › PIN 변경으로 바꾸면 그 값으로 저장됨
+    // 처음 PIN은 DEFAULT_PIN. 메뉴(☰) › 비밀번호 변경으로 바꾸면 그 값으로 저장됨
     async check(pin) {
       const hash = ls.get('om.pinhash') || (await sha256(DEFAULT_PIN));
       return (await sha256(pin)) === hash ? { ok: true } : { ok: false, error: 'pin' };
@@ -221,7 +221,7 @@
         if (r.ok) return unlock(pin);
         this.buf = ''; this.shake(); this.draw();
         this.msg('비밀번호를 입력하세요',
-          r.error === 'locked' ? '여러 번 틀려서 5분간 잠겼어요' : r.error === 'network' ? '서버에 연결하지 못했어요' : 'PIN이 맞지 않아요', true);
+          r.error === 'locked' ? '여러 번 틀려서 5분간 잠겼어요' : r.error === 'network' ? '서버에 연결하지 못했어요' : '비밀번호가 맞지 않아요', true);
       } finally { this.busy = false; }
     },
   };
@@ -796,49 +796,58 @@
       <aside class="drawer" role="dialog" aria-label="메뉴">
         <div class="drawer-head"><h2>메뉴</h2><button class="icon-btn" data-n="close" aria-label="닫기" title="닫기">${CLOSE}</button></div>
         <div class="drawer-body">
-          <button class="menu-item" data-n="refresh">새로고침 <small>가족이 넣은 내용 불러오기</small></button>
+          <button class="menu-item" data-n="refresh">새로고침</button>
           ${state.month !== now ? '<button class="menu-item" data-n="today">이번 달로 가기 <small>›</small></button>' : ''}
           <p class="drawer-group">설정</p>
-          <button class="menu-item" data-n="pin">PIN 변경 <small>›</small></button>
+          <button class="menu-item" data-n="pin">비밀번호 변경</button>
           <button class="menu-item" data-n="export">백업 파일 받기 <small>JSON</small></button>
-          <button class="menu-item" data-n="lock">잠그기 <small>PIN 다시 입력</small></button>
+          <button class="menu-item" data-n="lock">잠그기 <small>비밀번호 다시 입력</small></button>
           <p class="hint">${REMOTE ? '온라인 저장 중 · 가족 모두 같은 내용을 봐요' : '지금은 이 기기에만 저장되는 테스트 모드예요. README의 Supabase 설정을 하면 가족과 공유돼요.'}</p>
         </div>
       </aside>`;
-    const drawer = $('#sheet-root .drawer');
-    $('#sheet-root .dim').addEventListener('click', () => closeSheet());
+    const drawer = $('#sheet-root .drawer'), dim = $('#sheet-root .dim');
+    // 닫을 때: 오른쪽으로 밀려 들어가고 막이 옅어진 뒤 없어짐 (움직임 줄이기면 바로)
+    let closing = false;
+    const close = (after) => {
+      if (closing) return; closing = true;
+      if (reduceMotion()) { closeSheet(); return after && after(); }
+      drawer.classList.add('closing'); dim.classList.add('closing');
+      drawer.addEventListener('animationend', () => { closeSheet(); after && after(); }, { once: true });
+    };
+    dim.addEventListener('click', () => close());
     // 오른쪽으로 밀면 닫힘
     let sx = null;
     drawer.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; }, { passive: true });
-    drawer.addEventListener('touchend', (e) => { if (sx != null && e.changedTouches[0].clientX - sx > 60) closeSheet(); sx = null; }, { passive: true });
+    drawer.addEventListener('touchend', (e) => { if (sx != null && e.changedTouches[0].clientX - sx > 60) close(); sx = null; }, { passive: true });
     drawer.addEventListener('click', (ev) => {
       const b = ev.target.closest('[data-n]'); if (!b) return;
       const n = b.dataset.n;
-      if (n === 'pin') return openPinChange(); // 서랍 대신 PIN 변경 시트가 열림
-      closeSheet();
-      if (n === 'refresh') return refresh();
-      if (n === 'today') { state.month = now; return render(); }
+      if (n === 'pin') return openPinChange(); // 서랍 대신 비밀번호 변경 시트가 열림
       if (n === 'lock') return doLock();
+      if (n === 'close') return close();
+      if (n === 'refresh') return close(refresh);
+      if (n === 'today') return close(() => { state.month = now; render(); });
       if (n === 'export') {
         const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), entries: state.entries }, null, 2)], { type: 'application/json' });
         const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `oseong-money-${todayStr()}.json`; a.click();
+        close();
       }
     });
   }
 
   function openPinChange() {
-    openSheet(`<h2>PIN 변경</h2>
-      <div class="field"><label class="label" for="p1">새 PIN 4자리</label><input id="p1" class="text-input" inputmode="numeric" maxlength="4" type="password" autocomplete="off" /></div>
+    openSheet(`<h2>비밀번호 변경</h2>
+      <div class="field"><label class="label" for="p1">새 비밀번호 4자리</label><input id="p1" class="text-input" inputmode="numeric" maxlength="4" type="password" autocomplete="off" /></div>
       <div class="field"><label class="label" for="p2">한 번 더</label><input id="p2" class="text-input" inputmode="numeric" maxlength="4" type="password" autocomplete="off" /></div>
       <button class="btn" data-act="ok">변경하기</button>`, (el) => {
       el.addEventListener('click', async (ev) => {
         if (!ev.target.closest('[data-act="ok"]')) return;
         const a = $('#p1', el).value, b = $('#p2', el).value;
         if (!/^\d{4}$/.test(a)) return toast('숫자 4자리로 입력해 주세요');
-        if (a !== b) return toast('두 번 입력한 PIN이 달라요');
+        if (a !== b) return toast('두 번 입력한 비밀번호가 달라요');
         const r = await Store.changePin(state.pin, a);
         if (!r.ok) return toast('바꾸지 못했어요');
-        state.pin = a; ls.set('om.pin', a); closeSheet(); toast('PIN을 바꿨어요');
+        state.pin = a; ls.set('om.pin', a); closeSheet(); toast('비밀번호를 바꿨어요');
       });
     });
   }

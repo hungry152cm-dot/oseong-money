@@ -134,6 +134,7 @@
   --dur-shake: .35s;        /* PIN 틀림 흔들림 */
   --dur-pulse: 1.2s;        /* 스켈레톤 깜빡임 한 번 */
   --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --ease-in: cubic-bezier(.4, 0, 1, 1);  /* 사라질 때 (서랍 닫힘) */
 
   /* ---------- 쌓임 순서 ---------- */
   --z-bar: 5;               /* ===== 스켈레톤 =====
@@ -407,6 +408,11 @@ input[type="date"].text-input { line-height: var(--control-h-m); }
   animation: from-right var(--dur-slow) var(--ease-out);
 }
 @keyframes from-right { from { transform: translateX(100%); } }
+/* 닫힐 때: 오른쪽으로 들어가고 뒤의 막이 옅어짐 (app.js가 끝나길 기다렸다 지움) */
+.drawer.closing { animation: to-right var(--dur-base) var(--ease-in) forwards; }
+.dim.closing { animation: fade-out var(--dur-base) var(--ease-in) forwards; }
+@keyframes to-right { to { transform: translateX(100%); } }
+@keyframes fade-out { to { opacity: 0; } }
 .drawer-head { flex: none; display: flex; align-items: center; justify-content: space-between; height: calc(var(--control-h-s) + var(--space-2)); margin-top: var(--space-2); padding: 0 var(--space-2) 0 var(--space-5); }
 .drawer-head h2 { margin: 0; font-size: var(--fs-title); font-weight: var(--fw-bold); }
 .drawer-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-2) var(--space-5) var(--space-8); }
