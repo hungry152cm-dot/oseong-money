@@ -121,7 +121,7 @@
   };
 
   const LocalStore = {
-    // 처음 PIN은 DEFAULT_PIN. 설정 › PIN 변경으로 바꾸면 그 값으로 저장됨
+    // 처음 PIN은 DEFAULT_PIN. 메뉴(☰) › PIN 변경으로 바꾸면 그 값으로 저장됨
     async check(pin) {
       const hash = ls.get('om.pinhash') || (await sha256(DEFAULT_PIN));
       return (await sha256(pin)) === hash ? { ok: true } : { ok: false, error: 'pin' };
