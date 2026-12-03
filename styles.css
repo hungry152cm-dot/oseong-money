@@ -50,11 +50,12 @@
   --dim: rgba(0, 0, 0, 0.4);          /* 시트 뒤 어두운 막 */
   --toast-bg: rgba(25, 31, 40, 0.92); /* 알림 메시지 바탕 */
 
-  /* ---------- 글자 크기 (7단계) ---------- */
+  /* ---------- 글자 크기 (8단계) ---------- */
   --fs-display: 34px;       /* (예비) 한 숫자만 크게 보여줄 때 */
   --fs-headline: 26px;      /* 첫 화면 소비·수입 금액, 키패드 숫자, 금액 입력 */
   --fs-title: 20px;         /* 월, 화면·시트 제목, 하단 추가하기 버튼 */
   --fs-body-l: 17px;        /* 버튼, 목록 이름·금액, 입력칸, 메뉴 */
+  --fs-body-m: 16px;        /* 메뉴 줄 */
   --fs-body: 15px;          /* 기본 본문, 탭, 선택 버튼 */
   --fs-caption: 13px;       /* 날짜, 설명, 라벨, 안내 */
   --fs-micro: 11px;         /* 태그, 작은 표시 */
@@ -422,7 +423,7 @@ input[type="date"].text-input { line-height: var(--control-h-m); }
 /* 선택지 시트, 메뉴 줄 */
 .actions { display: grid; gap: var(--space-2); }
 .actions .desc { margin: calc(-1 * var(--space-4)) 0 var(--space-3); font-size: var(--fs-body); color: var(--text-2); line-height: var(--lh-text); }
-.menu-item { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: var(--space-4) var(--space-1); border-bottom: var(--border-hair) solid var(--line); font-size: var(--fs-body); font-weight: var(--fw-medium); text-align: left; }
+.menu-item { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: var(--space-4) var(--space-1); border-bottom: var(--border-hair) solid var(--line); font-size: var(--fs-body-m); font-weight: var(--fw-medium); text-align: left; }
 .menu-item:last-child, .menu-item:has(+ :not(.menu-item)) { border-bottom: 0; }
 .menu-item small { font-size: var(--fs-caption); color: var(--text-3); }
 
