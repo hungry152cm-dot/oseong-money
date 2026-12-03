@@ -297,7 +297,7 @@ p { margin: 0; }
 .item-main { flex: 1; min-width: 0; }
 /* 줄 안: 금액(위) → 이름(아래) → 날짜·메모(내역만) */
 .item-amt { font-size: var(--fs-body-l); font-weight: var(--fw-semibold); }
-.item-title { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-half); font-size: var(--fs-body); font-weight: var(--fw-medium); color: var(--text-2); }
+.item-title { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-half); font-size: var(--fs-caption); font-weight: var(--fw-regular); color: var(--text-3); }
 .item-title span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .item-sub { margin-top: var(--space-1); font-size: var(--fs-caption); color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .item-amt.income { color: var(--income); }
