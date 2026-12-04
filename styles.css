@@ -311,8 +311,8 @@ body.view-history { background: var(--surface); }
 }
 .item-main { flex: 1; min-width: 0; }
 /* 줄 안: 금액(위) → 이름(아래) → 날짜·메모(내역만) */
-.item-amt { font-size: var(--fs-body-l); font-weight: var(--fw-semibold); white-space: nowrap; }
-.item-amt .tag { margin-left: var(--space-2); vertical-align: middle; } /* 금액 옆 결제 수단 칩 (카드·현금) */
+.item-amt { display: flex; align-items: center; font-size: var(--fs-body-l); font-weight: var(--fw-semibold); white-space: nowrap; }
+.item-amt .tag { margin-left: var(--space-2); } /* 금액 옆 결제 수단 칩 (카드·현금) */
 .item-title { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-half); font-size: var(--fs-caption); font-weight: var(--fw-regular); color: var(--text-2); }
 .item-title span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* 내역 줄 오른쪽 끝: 매월 25일 · 카드 · 메모 (길면 … 으로 줄임) */
@@ -320,7 +320,7 @@ body.view-history { background: var(--surface); }
 .item-sub { flex: 0 1 auto; min-width: 0; margin-left: auto; text-align: right; font-size: var(--fs-caption); color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .item-amt.income { color: var(--income); }
 .item-amt.saving { color: var(--saving); }
-.tag { font-style: normal; display: inline-block; padding: var(--space-half) var(--space-2); border-radius: var(--radius-xs); background: var(--bg); color: var(--text-2); font-size: var(--fs-micro); font-weight: var(--fw-semibold); vertical-align: var(--border-hair); }
+.tag { font-style: normal; display: inline-block; padding: var(--space-half) var(--space-2); border-radius: var(--radius-xs); background: var(--line); color: var(--text-2); font-size: var(--fs-micro); font-weight: var(--fw-semibold); vertical-align: var(--border-hair); }
 .cat-row { display: flex; align-items: center; gap: var(--space-3); width: 100%; padding: var(--space-2) var(--space-4) var(--space-2) var(--space-5); text-align: left; }
 .cat-row:not(.static):active { background: var(--bg); }
 .cat-ic {
