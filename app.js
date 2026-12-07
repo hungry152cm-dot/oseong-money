@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261207151046'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261207151212'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -574,6 +574,26 @@
     }, Math.max(SWITCH_MS, goneEls.length ? ROW_MS : 0));
   }
 
+  // 카테고리 줄 펼치기·접기: 안쪽 목록 높이가 부드럽게 늘고 줄며, 화살표도 돌아감
+  function toggleCat(t) {
+    const id = t.dataset.cat, opening = !state.open.has(id);
+    opening ? state.open.add(id) : state.open.delete(id);
+    if (reduceMotion()) return render();
+    if (opening) {
+      render();
+      const row = $(`#app .cat-row[data-cat="${CSS.escape(id)}"]`); if (!row) return;
+      row.querySelector('.cat-chev')?.animate([{ transform: 'none' }, { transform: 'rotate(90deg)' }], { duration: ROW_MS, easing: 'ease' }); // 화살표가 돌아가게
+      const box = row.nextElementSibling;
+      if (box?.classList.contains('cat-items')) { const h = box.offsetHeight; box.style.opacity = '0'; slideHeight(box, 0, h, ROW_MS); }
+      return;
+    }
+    t.classList.remove('open'); t.setAttribute('aria-expanded', 'false');
+    const box = t.nextElementSibling;
+    if (!box?.classList.contains('cat-items')) return render();
+    slideHeight(box, box.offsetHeight, 0, ROW_MS);
+    setTimeout(render, ROW_MS);
+  }
+
   function countFrom(prev) {
     if (!prev || reduceMotion()) return;
     const els = [...document.querySelectorAll('#app [data-count]')];
@@ -625,7 +645,7 @@
     }
     if (t.dataset.ym) { state.month = t.dataset.ym; return render(); } // 통계: 6개월 막대
     if (t.dataset.add) { const [kind, category, part] = t.dataset.add.split(':'); return openForm(null, { kind, category, cycle: part === 'fixed' ? 'monthly' : 'once' }); }
-    if (t.dataset.cat) { const id = t.dataset.cat; state.open.has(id) ? state.open.delete(id) : state.open.add(id); return render(); }
+    if (t.dataset.cat) return toggleCat(t);
     if (t.dataset.key) { const o = state._occs.find((x) => x.key === t.dataset.key); if (o) openForm(o); }
   });
   $('#add-btn').addEventListener('click', () => openForm(null));
