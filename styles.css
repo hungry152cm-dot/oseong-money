@@ -325,6 +325,11 @@ body.view-history { background: var(--surface); }
 .tag { font-style: normal; display: inline-block; padding: var(--space-half) var(--space-2); border-radius: var(--radius-xs); background: var(--line); color: var(--text-2); font-size: var(--fs-micro); font-weight: var(--fw-semibold); vertical-align: var(--border-hair); }
 .cat-row { display: flex; align-items: center; gap: var(--space-3); width: 100%; padding: var(--space-2) var(--space-4) var(--space-2) var(--space-5); text-align: left; }
 .cat-row:not(.static):active { background: var(--bg); }
+/* 카드 안 줄: 호버·눌림 바탕을 줄 전체가 아니라 양옆 --space-2 안쪽의 둥근 칸으로 (글자 자리는 그대로) */
+.list:not(.history) :is(.item, .cat-row) { position: relative; isolation: isolate; }
+.list:not(.history) :is(.item, .cat-row)::after { content: ""; position: absolute; inset: 0 var(--space-2); z-index: -1; border-radius: var(--radius-s); transition: background-color var(--dur-fast); }
+.list:not(.history) :is(.item, .cat-row:not(.static)):active { background: none; }
+.list:not(.history) :is(.item, .cat-row:not(.static)):active::after { background: var(--bg); }
 .cat-ic {
   flex: none; width: var(--size-avatar); height: var(--size-avatar); border-radius: var(--radius-xs); display: grid; place-items: center;
   background: color-mix(in srgb, var(--c, var(--text-3)) var(--tint), var(--surface)); /* 그림 주 색을 옅게 */
@@ -523,6 +528,8 @@ input[type="date"].text-input { line-height: var(--control-h-m); }
   .owner-tabs button:not(.active):hover { color: var(--text-2); background: var(--bg); }
   .month-title:hover, .month-nav button:hover, .icon-btn:hover { background: var(--line); color: var(--text); }
   .item:hover, .cat-row:not(.static):hover { background: var(--bg); }
+  .list:not(.history) :is(.item, .cat-row:not(.static)):hover { background: none; }
+  .list:not(.history) :is(.item, .cat-row:not(.static)):hover::after { background: var(--bg); }
   .cat-pick button:not(.active):hover, .day-pick button:not(.active):hover { background: var(--line); }
   .cat-pick button.active:hover, .day-pick button.active:hover { background: var(--primary-weak-2); }
   .btn:hover { background: var(--primary-strong); }
