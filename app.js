@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261207150758'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261207150949'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -496,7 +496,7 @@
       ${state.loading ? (state.skeleton ? skeletonHTML() : '') : state.view === 'stats' ? statsHTML() : state.view === 'history' ? historyHTML() : `
       ${heroHTML(false)}
 
-      ${groups.length ? groups.map(([, g]) => `<section class="list">${g.map(groupHTML).join('')}</section>`).join('') : EMPTY}`}
+      ${groups.length ? groups.map(([title, g]) => `<section class="list" data-list="${title}">${g.map(groupHTML).join('')}</section>`).join('') : EMPTY}`}
     `;
     renderTabbar();
     state._occs = occs; state._totals = totals;
@@ -536,7 +536,40 @@
   // 지원 포함 켜고 끌 때만: 금액이 이전 값에서 새 값까지 굴러감 (--dur-count와 같게)
   const COUNT_MS = 500;
   const SWITCH_MS = 150; // 스위치 손잡이 움직임 (--dur-fast와 같게)
+  const ROW_MS = 200;    // 줄이 접히고 펼쳐지는 시간 (--dur-base와 같게)
   const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  // 지원 포함 켜고 끌 때: 스위치 손잡이가 미끄러지고, 없어질 줄은 접히며 사라지고,
+  // 다시 그린 뒤 새 줄은 펼쳐지며 나타나고, 금액이 바뀐 줄은 숫자가 살짝 굴러옴
+  const ROW_SEL = '.list[data-list], .cat-row[data-cat], .cat-row.has-add, .item[data-key]';
+  const rowId = (el) => el.dataset.list ? 'l:' + el.dataset.list : el.dataset.key || el.dataset.cat || el.querySelector('[data-add]')?.dataset.add;
+  const snapRows = () => new Map([...document.querySelectorAll('#app ' + ROW_SEL)].map((el) => [rowId(el), el.querySelector(':scope > .item-main .item-amt, :scope > .item-amt')?.textContent || '']));
+  const slideHeight = (el, from, to, ms) => {
+    const mt = getComputedStyle(el).marginTop, pad = getComputedStyle(el).paddingBlock; // 카드 사이 간격·안쪽 여백도 같이 접힘
+    el.style.overflow = 'hidden'; el.style.boxSizing = 'border-box'; el.style.height = from + 'px';
+    if (!from) { el.style.marginTop = '0px'; el.style.paddingBlock = '0px'; }
+    void el.offsetHeight;
+    el.style.transition = `height ${ms}ms var(--ease-out), opacity ${ms}ms, margin ${ms}ms var(--ease-out), padding ${ms}ms var(--ease-out)`;
+    el.style.height = to + 'px'; el.style.opacity = to ? '1' : '0';
+    el.style.marginTop = to ? mt : '0px'; el.style.paddingBlock = to ? pad : '0px';
+    setTimeout(() => { if (to) el.removeAttribute('style'); }, ms);
+  };
+  const topOnly = (els) => els.filter((el) => !els.some((p) => p !== el && p.contains(el))); // 안에 든 줄은 바깥 줄이 같이 움직이므로 뺌
+  function toggleWithMotion(prev) {
+    const app = $('#app'), oldHTML = app.innerHTML, before = snapRows();
+    render(); const after = snapRows(); // 바뀐 뒤 모습을 미리 그려서 무엇이 생기고 없어지는지 알아냄
+    const gone = [...before.keys()].filter((k) => !after.has(k));
+    app.innerHTML = oldHTML; fitHero(); // 지금 화면으로 되돌려서 움직임 시작
+    const sw = $('[data-act="toggle-jiwon"]', app); void sw.offsetWidth; sw.dataset.busy = '1'; sw.setAttribute('aria-checked', String(state.fixedWithJiwon));
+    const goneEls = topOnly([...app.querySelectorAll(ROW_SEL)].filter((el) => gone.includes(rowId(el))));
+    goneEls.forEach((el) => slideHeight(el, el.offsetHeight, 0, ROW_MS));
+    setTimeout(() => {
+      render(); countFrom(prev);
+      const rows = [...document.querySelectorAll('#app ' + ROW_SEL)];
+      topOnly(rows.filter((el) => !before.has(rowId(el)))).forEach((el) => { const h = el.offsetHeight; el.style.opacity = '0'; slideHeight(el, 0, h, ROW_MS); });
+      rows.filter((el) => before.has(rowId(el)) && before.get(rowId(el)) !== after.get(rowId(el))).forEach((el) => el.querySelector('.item-amt')?.classList.add('amt-change'));
+    }, Math.max(SWITCH_MS, goneEls.length ? ROW_MS : 0));
+  }
+
   function countFrom(prev) {
     if (!prev || reduceMotion()) return;
     const els = [...document.querySelectorAll('#app [data-count]')];
@@ -583,10 +616,8 @@
       if (t.dataset.busy) return;
       const prev = { ...state._totals };
       state.fixedWithJiwon = !state.fixedWithJiwon; ls.set('om.fixedWithJiwon', state.fixedWithJiwon);
-      // 지금 있는 스위치를 먼저 움직이고(손잡이가 미끄러짐), 다 움직인 뒤 화면을 다시 그림
-      t.dataset.busy = '1'; t.setAttribute('aria-checked', String(state.fixedWithJiwon));
-      setTimeout(() => { render(); countFrom(prev); }, reduceMotion() ? 0 : SWITCH_MS);
-      return;
+      if (reduceMotion()) { render(); return; }
+      return toggleWithMotion(prev);
     }
     if (t.dataset.ym) { state.month = t.dataset.ym; return render(); } // 통계: 6개월 막대
     if (t.dataset.add) { const [kind, category, part] = t.dataset.add.split(':'); return openForm(null, { kind, category, cycle: part === 'fixed' ? 'monthly' : 'once' }); }
