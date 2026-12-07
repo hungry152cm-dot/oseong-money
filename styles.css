@@ -264,7 +264,7 @@ p { margin: 0; }
 .tab-thumb { position: absolute; top: var(--space-1); bottom: var(--space-1); left: var(--space-1); width: calc((100% - 2 * var(--space-1)) / var(--n)); border-radius: var(--radius-xs); background: var(--surface); box-shadow: var(--shadow-s); transform: translateX(calc(100% * var(--i))); transition: transform var(--dur-base) var(--ease-out); }
 
 /* 켜고 끄는 스위치 (고정 탭: 지원 포함) */
-.switch-row { display: flex; justify-content: center; align-items: center; gap: var(--space-2); margin-top: var(--space-3); font-size: var(--fs-caption); color: var(--text-2); }
+.switch-row { display: flex; justify-content: center; align-items: center; gap: var(--space-2); margin-top: var(--space-3); font-size: var(--fs-body); color: var(--text-2); }
 .switch { position: relative; width: var(--switch-w); height: var(--switch-h); border-radius: var(--radius-full); background: var(--line); transition: background-color var(--dur-fast); }
 .switch::before { content: ""; position: absolute; inset: calc((var(--switch-h) - var(--control-h-s)) / 2) calc((var(--switch-w) - var(--control-h-s)) / 2); } /* 누르는 범위 44px */
 .switch i { position: absolute; top: var(--space-half); left: var(--space-half); width: calc(var(--switch-h) - var(--space-1)); height: calc(var(--switch-h) - var(--space-1)); border-radius: var(--radius-full); background: var(--surface); box-shadow: var(--shadow-s); transition: transform var(--dur-fast) var(--ease-out); }
