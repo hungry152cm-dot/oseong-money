@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261204123339'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261207150758'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -535,6 +535,7 @@
   }
   // 지원 포함 켜고 끌 때만: 금액이 이전 값에서 새 값까지 굴러감 (--dur-count와 같게)
   const COUNT_MS = 500;
+  const SWITCH_MS = 150; // 스위치 손잡이 움직임 (--dur-fast와 같게)
   const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   function countFrom(prev) {
     if (!prev || reduceMotion()) return;
@@ -579,9 +580,13 @@
     if (t.dataset.act === 'nav') return openNav();
     if (t.dataset.owner) { state.owner = t.dataset.owner; return render(); }
     if (t.dataset.act === 'toggle-jiwon') {
+      if (t.dataset.busy) return;
       const prev = { ...state._totals };
       state.fixedWithJiwon = !state.fixedWithJiwon; ls.set('om.fixedWithJiwon', state.fixedWithJiwon);
-      render(); return countFrom(prev);
+      // 지금 있는 스위치를 먼저 움직이고(손잡이가 미끄러짐), 다 움직인 뒤 화면을 다시 그림
+      t.dataset.busy = '1'; t.setAttribute('aria-checked', String(state.fixedWithJiwon));
+      setTimeout(() => { render(); countFrom(prev); }, reduceMotion() ? 0 : SWITCH_MS);
+      return;
     }
     if (t.dataset.ym) { state.month = t.dataset.ym; return render(); } // 통계: 6개월 막대
     if (t.dataset.add) { const [kind, category, part] = t.dataset.add.split(':'); return openForm(null, { kind, category, cycle: part === 'fixed' ? 'monthly' : 'once' }); }
