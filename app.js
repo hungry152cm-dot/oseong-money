@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261207152522'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261207152646'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -670,16 +670,19 @@
     $('#app').classList.add(dx < 0 ? 'slide-from-right' : 'slide-from-left'); // render()가 새로 만든 금액·목록에만 한 번 적용
   }, { passive: true });
 
-  // 당겨서 새로고침: 화면 맨 위에서 아래로 당기면 동그라미가 내려오고, 충분히(64px) 당겼다 놓으면 새로고침
+  // 당겨서 새로고침: 화면 맨 위에서 아래로 당기면 ☰ 줄 아래 내용이 따라 내려오고, 위 빈 공간에 새로고침 표시.
+  // 충분히(64px) 당겼다 놓으면 그 높이에 멈춰 표시가 돌고, 다 불러오면 내용이 제자리로 올라감
   const PULL_GO = 64, PULL_MAX = 96;
+  const root = document.documentElement;
   const ptr = document.createElement('div'); ptr.className = 'ptr'; ptr.setAttribute('aria-hidden', 'true'); ptr.innerHTML = REFRESH;
   document.body.append(ptr);
   const setPull = (px) => {
-    ptr.style.setProperty('--pull', px + 'px');
-    ptr.style.opacity = String(Math.min(1, px / PULL_GO));
+    root.style.setProperty('--pull', px + 'px');
+    ptr.style.opacity = String(Math.min(1, Math.max(0, (px - 16) / (PULL_GO - 16))));
     if (!ptr.classList.contains('loading')) ptr.firstElementChild.style.transform = `rotate(${px * 4}deg)`;
   };
-  let pull = null;
+  let pull = null, pullOff = 0;
+  const settlePull = () => { setPull(0); pullOff = setTimeout(() => document.body.classList.remove('ptr-on', 'ptr-settle'), ROW_MS); };
   window.addEventListener('touchstart', (e) => {
     pull = null;
     if (e.touches.length !== 1 || window.scrollY > 0 || $('#app').hidden || sheetOpen() || state.refreshing || state.loading) return;
@@ -688,18 +691,20 @@
   window.addEventListener('touchmove', (e) => {
     if (!pull) return;
     const dx = e.touches[0].clientX - pull.x, dy = e.touches[0].clientY - pull.y;
-    if (!pull.on) { if (Math.abs(dx) > Math.abs(dy) || dy < 8) { if (Math.abs(dx) > 8 || dy < -8) pull = null; return; } pull.on = true; ptr.classList.remove('settle'); }
-    pull.px = Math.min(PULL_MAX, Math.max(0, (dy - 8) * 0.5)); // 손가락의 반만큼 따라옴
-    setPull(pull.px); ptr.classList.toggle('ready', pull.px >= PULL_GO);
+    if (!pull.on) { if (Math.abs(dx) > Math.abs(dy) || dy < 8) { if (Math.abs(dx) > 8 || dy < -8) pull = null; return; } pull.on = true; clearTimeout(pullOff); document.body.classList.remove('ptr-settle'); document.body.classList.add('ptr-on'); }
+    const d = Math.max(0, dy - 8);
+    pull.px = d < PULL_GO ? d * 0.6 : Math.min(PULL_MAX, PULL_GO * 0.6 + (d - PULL_GO) * 0.3); // 많이 당길수록 덜 따라옴
+    pull.go = d >= PULL_GO;
+    setPull(pull.px); ptr.classList.toggle('ready', pull.go);
   }, { passive: true });
   const endPull = async () => {
     if (!pull?.on) { pull = null; return; }
-    const go = pull.px >= PULL_GO; pull = null;
-    ptr.classList.add('settle');
-    if (!go) { setPull(0); return; }
-    ptr.classList.add('loading'); setPull(PULL_GO);
+    const go = pull.go; pull = null;
+    document.body.classList.add('ptr-settle');
+    if (!go) return settlePull();
+    ptr.classList.add('loading'); setPull(PULL_GO * 0.75);
     await refresh(true);
-    ptr.classList.remove('loading', 'ready'); setPull(0);
+    ptr.classList.remove('loading', 'ready'); settlePull();
   };
   window.addEventListener('touchend', endPull); window.addEventListener('touchcancel', endPull);
 
