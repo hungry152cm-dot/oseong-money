@@ -462,9 +462,6 @@ body.view-history { background: var(--surface); }
 .amount-input:focus-within { border-color: var(--primary); }
 .amount-input input { flex: 1; min-width: 0; border: 0; outline: 0; padding: 0; background: none; font-size: var(--fs-headline); font-weight: var(--fw-bold); }
 .amount-input input.tick { animation: num-tick var(--dur-fast) var(--ease-out); }
-/* 지원 포함 켜고 끌 때 금액이 바뀐 줄: 숫자가 아래에서 살짝 올라옴 */
-.item-amt.amt-change { animation: amt-change var(--dur-count) var(--ease-out); }
-@keyframes amt-change { from { transform: translateY(var(--space-2)); opacity: 0; } }
 @keyframes num-tick { from { transform: translateY(var(--space-1)); opacity: .5; } }
 .amount-input span { font-size: var(--fs-headline); font-weight: var(--fw-bold); }
 .text-input { display: block; width: 100%; min-width: 0; max-width: 100%; height: var(--control-h-m); -webkit-appearance: none; appearance: none; padding: 0 var(--space-4); border: 0; outline: 0; border-radius: var(--radius-s); background: var(--bg); font-size: var(--fs-body-l); }

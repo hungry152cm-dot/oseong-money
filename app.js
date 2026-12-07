@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261207152344'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261207152522'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -588,7 +588,8 @@
         const dy = (a.top - a.boxTop) - (b.top - b.boxTop);
         if (Math.abs(dy) > 1) el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: MOVE_MS, easing: 'cubic-bezier(.2, .8, .2, 1)' });
       });
-      rows.filter((el) => before.has(rowId(el)) && before.get(rowId(el)) !== after.get(rowId(el))).forEach((el) => el.querySelector('.item-amt')?.classList.add('amt-change'));
+      // 합계가 바뀐 줄: 금액이 예전 값에서 새 값까지 굴러감 (위 큰 금액과 같은 속도)
+      rows.filter((el) => before.has(rowId(el)) && before.get(rowId(el)) !== after.get(rowId(el))).forEach((el) => rollAmt(el.querySelector('.item-amt'), before.get(rowId(el))));
     }, Math.max(SWITCH_MS, goneEls.length ? ROW_MS : 0));
   }
 
@@ -612,6 +613,28 @@
     setTimeout(render, ROW_MS);
   }
 
+  // 목록 줄 금액 굴리기: 금액 글자(맨 앞 글자 덩어리, "-850,000원")만 바꾸고 옆 칩은 그대로
+  function rollAmt(el, oldText) {
+    const node = el?.firstChild; if (!node || node.nodeType !== 3) return;
+    const parse = (t) => { const m = /^([^\d]*)([\d,]+)원/.exec(t || ''); return m ? [m[1], Number(m[2].replace(/,/g, ''))] : null; };
+    const a = parse(oldText), b = parse(node.nodeValue); if (!a || !b || a[1] === b[1]) return;
+    const t0 = performance.now();
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / COUNT_MS), ease = 1 - Math.pow(1 - k, 3);
+      node.nodeValue = `${b[0]}${num(Math.round(a[1] + (b[1] - a[1]) * ease))}원`;
+      if (k < 1 && node.isConnected) requestAnimationFrame(step);
+    };
+    step(t0);
+  }
+
+  // 금액 칸 크기 맞추기를 하되, 글자 크기가 바뀌면 툭 바뀌지 않고 부드럽게 커지거나 작아짐
+  function fitHeroSmooth() {
+    const amts = [...document.querySelectorAll('#app .hero:not([aria-busy]) .hero-amount')];
+    const was = amts.map((a) => getComputedStyle(a).fontSize);
+    fitHero();
+    amts.forEach((a, i) => { const now = getComputedStyle(a).fontSize; if (now !== was[i]) a.animate([{ fontSize: was[i] }, { fontSize: now }], { duration: ROW_MS, easing: 'cubic-bezier(.2, .8, .2, 1)' }); });
+  }
+
   function countFrom(prev) {
     if (!prev || reduceMotion()) return;
     const els = [...document.querySelectorAll('#app [data-count]')];
@@ -619,12 +642,12 @@
     if (!runs.length) return;
     // 굴러가는 중 더 긴 숫자도 들어가게, 큰 쪽 기준으로 크기 맞춤
     runs.forEach((r) => { r.el.textContent = num(Math.max(r.from, r.to)); });
-    fitHero();
+    fitHero(); // 시작: 바로 전 화면과 같은 크기 (그려지기 전이라 바로 맞춤)
     const t0 = performance.now();
     const step = (now) => {
       const k = Math.min(1, (now - t0) / COUNT_MS), ease = 1 - Math.pow(1 - k, 3);
       runs.forEach((r) => { if (r.el.isConnected) r.el.textContent = num(r.from + (r.to - r.from) * ease); });
-      if (k < 1) requestAnimationFrame(step); else fitHero();
+      if (k < 1) requestAnimationFrame(step); else fitHeroSmooth();
     };
     step(t0);
   }
