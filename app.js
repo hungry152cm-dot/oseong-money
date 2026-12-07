@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261207151212'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261207151643'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -541,11 +541,15 @@
   const COUNT_MS = 500;
   const SWITCH_MS = 150; // 스위치 손잡이 움직임 (--dur-fast와 같게)
   const ROW_MS = 200;    // 줄이 접히고 펼쳐지는 시간 (--dur-base와 같게)
+  const MOVE_MS = 250;   // 순서가 바뀐 줄이 새 자리로 옮겨 가는 시간 (--dur-slow와 같게)
   const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   // 지원 포함 켜고 끌 때: 스위치 손잡이가 미끄러지고, 없어질 줄은 접히며 사라지고,
   // 다시 그린 뒤 새 줄은 펼쳐지며 나타나고, 금액이 바뀐 줄은 숫자가 살짝 굴러옴
-  const ROW_SEL = '.list[data-list], .cat-row[data-cat], .cat-row.has-add, .item[data-key]';
-  const rowId = (el) => el.dataset.list ? 'l:' + el.dataset.list : el.dataset.key || el.dataset.cat || el.querySelector('[data-add]')?.dataset.add;
+  // 움직이는 단위: 카드 · 카테고리 줄 · 펼친 안쪽 묶음(.cat-items) · 내역 줄
+  const ROW_SEL = '.list[data-list], .cat-row[data-cat], .cat-row.has-add, .cat-items, .item[data-key]';
+  const rowId = (el) => el.dataset.list ? 'l:' + el.dataset.list
+    : el.classList.contains('cat-items') ? 'i:' + (el.previousElementSibling?.dataset.cat || '')
+    : el.dataset.key || el.dataset.cat || el.querySelector('[data-add]')?.dataset.add;
   const snapRows = () => new Map([...document.querySelectorAll('#app ' + ROW_SEL)].map((el) => [rowId(el), el.querySelector(':scope > .item-main .item-amt, :scope > .item-amt')?.textContent || '']));
   const slideHeight = (el, from, to, ms) => {
     const mt = getComputedStyle(el).marginTop, pad = getComputedStyle(el).paddingBlock; // 카드 사이 간격·안쪽 여백도 같이 접힘
@@ -557,6 +561,10 @@
     el.style.marginTop = to ? mt : '0px'; el.style.paddingBlock = to ? pad : '0px';
     setTimeout(() => { if (to) el.removeAttribute('style'); }, ms);
   };
+  const rowTops = () => new Map([...document.querySelectorAll('#app ' + ROW_SEL)].map((el) => {
+    const box = el.parentElement.closest(ROW_SEL); // 바로 바깥 단위 기준 자리
+    return [rowId(el), { top: el.getBoundingClientRect().top, boxTop: box ? box.getBoundingClientRect().top : 0 }];
+  }));
   const topOnly = (els) => els.filter((el) => !els.some((p) => p !== el && p.contains(el))); // 안에 든 줄은 바깥 줄이 같이 움직이므로 뺌
   function toggleWithMotion(prev) {
     const app = $('#app'), oldHTML = app.innerHTML, before = snapRows();
@@ -567,9 +575,17 @@
     const goneEls = topOnly([...app.querySelectorAll(ROW_SEL)].filter((el) => gone.includes(rowId(el))));
     goneEls.forEach((el) => slideHeight(el, el.offsetHeight, 0, ROW_MS));
     setTimeout(() => {
+      const from = rowTops(); // 다시 그리기 직전 자리 (순서가 바뀐 줄을 옮겨 보이기 위해)
       render(); countFrom(prev);
       const rows = [...document.querySelectorAll('#app ' + ROW_SEL)];
       topOnly(rows.filter((el) => !before.has(rowId(el)))).forEach((el) => { const h = el.offsetHeight; el.style.opacity = '0'; slideHeight(el, 0, h, ROW_MS); });
+      // 순서가 바뀌거나 밀린 줄: 예전 자리에서 새 자리로 미끄러짐. 각자 바로 바깥 단위(카드·안쪽 묶음) 기준으로 계산해 겹쳐 움직이지 않게
+      const to = rowTops();
+      rows.forEach((el) => {
+        const a = from.get(rowId(el)), b = to.get(rowId(el)); if (!a || !b) return;
+        const dy = (a.top - a.boxTop) - (b.top - b.boxTop);
+        if (Math.abs(dy) > 1) el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: MOVE_MS, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+      });
       rows.filter((el) => before.has(rowId(el)) && before.get(rowId(el)) !== after.get(rowId(el))).forEach((el) => el.querySelector('.item-amt')?.classList.add('amt-change'));
     }, Math.max(SWITCH_MS, goneEls.length ? ROW_MS : 0));
   }
