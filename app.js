@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261207152849'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261207152922'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -681,7 +681,7 @@
   }, { passive: true });
 
   // 당겨서 새로고침: 화면 맨 위에서 아래로 당기면 ☰ 줄 아래 내용이 따라 내려오고, 위 빈 공간에 새로고침 표시.
-  // 충분히(64px) 당겼다 놓으면 그 높이에 멈춰 표시가 돌고, 다 불러오면 내용이 제자리로 올라감
+  // 충분히(64px) 당겼다 놓으면 놓은 높이에 그대로 멈춰 표시가 돌고, 다 불러오면 내용이 제자리로 올라감
   const PULL_GO = 64, PULL_MAX = 96;
   const root = document.documentElement;
   const ptr = document.createElement('div'); ptr.className = 'ptr'; ptr.setAttribute('aria-hidden', 'true'); ptr.innerHTML = REFRESH;
@@ -709,10 +709,10 @@
   }, { passive: true });
   const endPull = async () => {
     if (!pull?.on) { pull = null; return; }
-    const go = pull.go; pull = null;
+    const go = pull.go, at = pull.px; pull = null;
     document.body.classList.add('ptr-settle');
     if (!go) return settlePull();
-    ptr.classList.add('loading'); setPull(PULL_GO * 0.75);
+    ptr.classList.add('loading'); setPull(at); // 놓은 자리에 그대로 멈춰서 돎 (중간으로 끌려가지 않게)
     await refresh(true);
     ptr.classList.remove('loading', 'ready'); settlePull();
   };
