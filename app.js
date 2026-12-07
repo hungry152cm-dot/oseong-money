@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261207151858'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261207152140'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -479,6 +479,7 @@
       <header class="topbar">
         <div class="topbar-side">
           ${REMOTE ? '' : '<span class="mode-badge">이 기기 저장</span>'}
+          ${fixedTab ? `<label class="switch-row"><span>지원 포함</span><button type="button" class="switch" role="switch" aria-checked="${state.fixedWithJiwon}" aria-label="고정 탭에 지원 내역 포함" data-act="toggle-jiwon"><i></i></button></label>` : ''}
         </div>
         <div class="topbar-side end">
           <button class="icon-btn" data-act="nav" aria-label="메뉴" title="메뉴">${MENU}</button>
@@ -492,7 +493,6 @@
       </div>
 
       <nav class="owner-tabs" style="--n:${TAB_ORDER.length}"><i class="tab-thumb" style="--i:${state._tabAt ?? TAB_ORDER.indexOf(state.owner)}"></i>${TAB_ORDER.map((k) => tab(k, TAB_LABELS[k])).join('')}</nav>
-      ${fixedTab ? `<label class="switch-row"><span>지원 포함</span><button type="button" class="switch" role="switch" aria-checked="${state.fixedWithJiwon}" aria-label="고정 탭에 지원 내역 포함" data-act="toggle-jiwon"><i></i></button></label>` : ''}
 
       ${state.loading ? (state.skeleton ? skeletonHTML() : '') : state.view === 'stats' ? statsHTML() : state.view === 'history' ? historyHTML() : `
       ${heroHTML(false)}

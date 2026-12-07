@@ -264,7 +264,7 @@ p { margin: 0; }
 .tab-thumb { position: absolute; top: var(--space-1); bottom: var(--space-1); left: var(--space-1); width: calc((100% - 2 * var(--space-1)) / var(--n)); border-radius: var(--radius-xs); background: var(--surface); box-shadow: var(--shadow-s); transform: translateX(calc(100% * var(--i))); transition: transform var(--dur-base) var(--ease-out); }
 
 /* 켜고 끄는 스위치 (고정 탭: 지원 포함) */
-.switch-row { display: flex; justify-content: center; align-items: center; gap: var(--space-2); margin-top: var(--space-3); font-size: var(--fs-body); color: var(--text-2); }
+.switch-row { display: flex; align-items: center; gap: var(--space-2); font-size: var(--fs-body); color: var(--text-2); } /* 고정 탭: 맨 위 왼쪽 */
 .switch { position: relative; width: var(--switch-w); height: var(--switch-h); border-radius: var(--radius-full); background: var(--line); transition: background-color var(--dur-fast); }
 .switch::before { content: ""; position: absolute; inset: calc((var(--switch-h) - var(--control-h-s)) / 2) calc((var(--switch-w) - var(--control-h-s)) / 2); } /* 누르는 범위 44px */
 .switch i { position: absolute; top: var(--space-half); left: var(--space-half); width: calc(var(--switch-h) - var(--space-1)); height: calc(var(--switch-h) - var(--space-1)); border-radius: var(--radius-full); background: var(--surface); box-shadow: var(--shadow-s); transition: transform var(--dur-fast) var(--ease-out); }
@@ -280,6 +280,9 @@ p { margin: 0; }
 .hero { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-6); margin-top: var(--space-8); padding: 0 var(--space-5); } /* 칸 너비를 반반 고정 → 탭을 바꿔도 글씨 자리가 그대로 */
 .hero-col { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; align-items: center; column-gap: var(--space-2); row-gap: var(--space-2); min-width: 0; }
 /* 전체 탭: 금액 하나만 (아래 목록 카드 안쪽 글자와 같은 선) */
+/* 고정 탭 두 줄 금액: 위아래 여백을 줄여 카드가 전체·지원 탭과 같은 높이에서 시작 */
+.hero:not(.net) { margin-top: var(--space-5); }
+.hero:not(.net) + .list { margin-top: var(--space-5); }
 .hero.net { grid-template-columns: auto; justify-content: start; padding-left: var(--space-5); }
 .hero.net .hero-amount { text-align: left; font-size: var(--fs-headline); }
 .hero-label { font-size: var(--fs-body); font-weight: var(--fw-medium); color: var(--text-2); transform: translateY(calc(var(--space-half) / 2)); }
