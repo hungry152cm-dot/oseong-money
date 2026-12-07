@@ -141,23 +141,13 @@
   --dur-count: .5s;         /* 지원 포함 켜고 끌 때 금액 굴러가기 (app.js COUNT_MS와 같게) */
   --dur-shake: .35s;        /* PIN 틀림 흔들림 */
   --dur-pulse: 1.2s;        /* 스켈레톤 깜빡임 한 번 */
+  --dur-spin: .8s;          /* 당겨서 새로고침 동그라미 한 바퀴 */
+  --pull-max: 96px;         /* 당겨서 새로고침: 동그라미가 내려오는 최대 거리 (64px 넘게 당기면 새로고침) */
   --ease-out: cubic-bezier(.2, .8, .2, 1);
   --ease-in: cubic-bezier(.4, 0, 1, 1);  /* 사라질 때 (서랍 닫힘) */
 
   /* ---------- 쌓임 순서 ---------- */
-  --z-bar: 5;               /* ===== 스켈레톤 =====
-   진짜 요소(.hero-label, .hero-amount, .group-h, .cat-row …) 안에 회색 막대만 넣음.
-   줄 높이·자리는 진짜 요소가 정하고, 막대는 그 글자 크기(1em)만큼 */
-.skel { display: inline-block; vertical-align: middle; height: 1em; background: var(--line); border-radius: var(--radius-xs); animation: skel-pulse var(--dur-pulse) ease-in-out infinite; }
-.list .skel { background: var(--bg); }
-.skel-label, .skel-group { width: 2em; }
-.skel-amount { width: calc(var(--space-16) + var(--space-8)); }
-.skel-amt { width: calc(var(--space-16) + var(--space-4)); }
-.skel-title { width: calc(var(--space-12) + var(--space-4)); }
-.skel-avatar { flex: none; display: block; width: var(--size-avatar); height: var(--size-avatar); border-radius: var(--radius-xs); }
-@keyframes skel-pulse { 50% { opacity: .45; } }
-
-/* 하단 추가하기 */
+  --z-bar: 5;               /* 하단 추가하기 */
   --z-dim: 10;              /* 어두운 막 */
   --z-sheet: 11;            /* 바텀시트 */
   --z-toast: 20;            /* 알림 메시지 */
@@ -169,6 +159,19 @@
 
   --font: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
 }
+
+/* ===== 스켈레톤 =====
+   진짜 요소(.hero-label, .hero-amount, .group-h, .cat-row …) 안에 회색 막대만 넣음.
+   줄 높이·자리는 진짜 요소가 정하고, 막대는 그 글자 크기(1em)만큼 */
+.skel { display: inline-block; vertical-align: middle; height: 1em; background: var(--line); border-radius: var(--radius-xs); animation: skel-pulse var(--dur-pulse) ease-in-out infinite; }
+.list .skel { background: var(--bg); }
+.skel-label, .skel-group { width: 2em; }
+.skel-amount { width: calc(var(--space-16) + var(--space-8)); }
+.skel-amt { width: calc(var(--space-16) + var(--space-4)); }
+.skel-title { width: calc(var(--space-12) + var(--space-4)); }
+.skel-avatar { flex: none; display: block; width: var(--size-avatar); height: var(--size-avatar); border-radius: var(--radius-xs); }
+@keyframes skel-pulse { 50% { opacity: .45; } }
+
 
 /* ===== 스퀴클 모서리 =====
    지원하는 브라우저(최신 크롬·안드로이드 등)에서만 적용. 스퀴클은 같은 반지름이면 덜 둥글어 보여서 1.5배로 키움.
@@ -183,13 +186,14 @@
   }
   * { corner-shape: var(--corner); }
   /* 동그라미·알약 모양은 스퀴클이면 네모처럼 보여서 일반 둥근 모양 유지 */
-  .dot, .icon-btn, .mode-badge, .pin-dots i, .sheet-handle::after, .switch, .switch i, .bar, .bar i { corner-shape: round; }
+  .dot, .icon-btn, .mode-badge, .pin-dots i, .sheet-handle::after, .switch, .switch i, .bar, .bar i, .ptr { corner-shape: round; }
 }
 
 /* ===== 기본 ===== */
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 /* 앱처럼: 두 번 탭 확대 막기 (두 손가락 확대는 app.js에서 막음) */
-html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
+html { touch-action: manipulation; -webkit-text-size-adjust: 100%; overscroll-behavior-y: none; } /* 위에서 당겨도 화면 전체(☰ 포함)가 딸려 내려오지 않게. 대신 당겨서 새로고침 동그라미 */
+body { overscroll-behavior-y: none; }
 html, body { margin: 0; }
 body {
   background: var(--bg);
@@ -376,7 +380,19 @@ body.view-history { background: var(--surface); }
 /* 탭 막대가 있으면: 추가하기·알림·화면 아래 여백을 탭 막대 위로 올림 */
 .has-tabbar .add-bar { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px)); padding-bottom: var(--space-3); }
 .has-tabbar .app { padding-bottom: calc(var(--tabbar-h) + var(--control-h-xl) + var(--space-12)); }
-.has-tabbar .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + var(--tabbar-h) + var(--control-h-xl) + var(--space-6)); }
+.has-tabbar /* 당겨서 새로고침: 맨 위에서 아래로 당기면 위에서 동그라미가 내려옴 (--pull = 당긴 거리) */
+.ptr {
+  position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + var(--space-2)); z-index: var(--z-bar);
+  width: var(--control-h-xs); height: var(--control-h-xs); margin-left: calc(var(--control-h-xs) / -2);
+  display: grid; place-items: center; border-radius: var(--radius-full); background: var(--surface); box-shadow: var(--shadow-m); color: var(--text-3);
+  transform: translateY(calc(var(--pull, 0px) - var(--control-h-xs) - var(--space-2))); opacity: 0; pointer-events: none; /* 투명도·회전은 당긴 만큼 JS가 정함 */
+}
+.ptr svg { width: var(--icon-size-s); height: var(--icon-size-s); }
+.ptr.ready { color: var(--primary); }
+.ptr.settle { transition: transform var(--dur-base) var(--ease-out), opacity var(--dur-base); }
+.ptr.loading svg { animation: spin var(--dur-spin) linear infinite; }
+@keyframes spin { to { rotate: 360deg; } }
+.toast { bottom: calc(env(safe-area-inset-bottom, 0px) + var(--tabbar-h) + var(--control-h-xl) + var(--space-6)); }
 
 /* ===== 통계 ===== */
 .stat-card { margin-top: var(--space-4); padding: var(--space-5); background: var(--surface); border-radius: var(--radius-m); box-shadow: var(--shadow-m); }
@@ -523,6 +539,13 @@ input[type="date"].text-input { line-height: var(--control-h-m); }
 }
 
 /* ===== 호버 (마우스 쓰는 기기에서만) ===== */
+/* 카드 안 줄 호버: 왼쪽 것(그림·금액·이름)은 살짝 오른쪽으로, 오른쪽 것(›·설명)은 살짝 왼쪽으로 */
+.list:not(.history) :is(.item, .cat-row) > :is(.cat-ic, .owner-ic, .item-main, .item-sub) { transition: translate var(--dur-fast) var(--ease-out); }
+.list:not(.history) .cat-row > .cat-chev { transition: transform var(--dur-base), translate var(--dur-fast) var(--ease-out); }
+@media (hover: hover) {
+  .list:not(.history) :is(.item, .cat-row:not(.static)):hover > :is(.cat-ic, .owner-ic, .item-main) { translate: var(--space-1) 0; }
+  .list:not(.history) :is(.item, .cat-row:not(.static)):hover > :is(.cat-chev, .item-sub) { translate: calc(-1 * var(--space-1)) 0; }
+}
 @media (hover: hover) {
   .keypad button:hover { background: var(--primary-weak-2); }
   .switch:hover { background: var(--text-3); }

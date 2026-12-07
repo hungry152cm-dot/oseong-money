@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261207152140'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261207152344'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -90,6 +90,7 @@
   const IC_HOME = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>';
   const IC_STATS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>';
   const IC_LIST = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>';
+  const REFRESH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4.5h-4.5"/></svg>';
   const MENU = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
   const CHEV_L = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>';
   const CHEV_R = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>';
@@ -301,9 +302,9 @@
   }
 
   // 새로고침 (메뉴): 앱 새 버전 확인 + 가족이 입력한 최신 내용 불러오기. 불러오는 중에 또 누르면 무시
-  async function refresh() {
+  async function refresh(quiet) {
     if (state.refreshing) return;
-    toast('불러오는 중이에요');
+    if (!quiet) toast('불러오는 중이에요'); // 당겨서 새로고침은 동그라미가 대신 알려줌
     if (await checkUpdate()) return;
     state.refreshing = true;
     await reload();
@@ -645,6 +646,39 @@
     state.owner = next; render();
     $('#app').classList.add(dx < 0 ? 'slide-from-right' : 'slide-from-left'); // render()가 새로 만든 금액·목록에만 한 번 적용
   }, { passive: true });
+
+  // 당겨서 새로고침: 화면 맨 위에서 아래로 당기면 동그라미가 내려오고, 충분히(64px) 당겼다 놓으면 새로고침
+  const PULL_GO = 64, PULL_MAX = 96;
+  const ptr = document.createElement('div'); ptr.className = 'ptr'; ptr.setAttribute('aria-hidden', 'true'); ptr.innerHTML = REFRESH;
+  document.body.append(ptr);
+  const setPull = (px) => {
+    ptr.style.setProperty('--pull', px + 'px');
+    ptr.style.opacity = String(Math.min(1, px / PULL_GO));
+    if (!ptr.classList.contains('loading')) ptr.firstElementChild.style.transform = `rotate(${px * 4}deg)`;
+  };
+  let pull = null;
+  window.addEventListener('touchstart', (e) => {
+    pull = null;
+    if (e.touches.length !== 1 || window.scrollY > 0 || $('#app').hidden || sheetOpen() || state.refreshing || state.loading) return;
+    pull = { x: e.touches[0].clientX, y: e.touches[0].clientY, px: 0, on: false };
+  }, { passive: true });
+  window.addEventListener('touchmove', (e) => {
+    if (!pull) return;
+    const dx = e.touches[0].clientX - pull.x, dy = e.touches[0].clientY - pull.y;
+    if (!pull.on) { if (Math.abs(dx) > Math.abs(dy) || dy < 8) { if (Math.abs(dx) > 8 || dy < -8) pull = null; return; } pull.on = true; ptr.classList.remove('settle'); }
+    pull.px = Math.min(PULL_MAX, Math.max(0, (dy - 8) * 0.5)); // 손가락의 반만큼 따라옴
+    setPull(pull.px); ptr.classList.toggle('ready', pull.px >= PULL_GO);
+  }, { passive: true });
+  const endPull = async () => {
+    if (!pull?.on) { pull = null; return; }
+    const go = pull.px >= PULL_GO; pull = null;
+    ptr.classList.add('settle');
+    if (!go) { setPull(0); return; }
+    ptr.classList.add('loading'); setPull(PULL_GO);
+    await refresh(true);
+    ptr.classList.remove('loading', 'ready'); setPull(0);
+  };
+  window.addEventListener('touchend', endPull); window.addEventListener('touchcancel', endPull);
 
   $('#app').addEventListener('click', (ev) => {
     const t = ev.target.closest('button'); if (!t) return;
