@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261207151801'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261207151844'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -346,6 +346,7 @@
     const list = occs.filter(pick);
     const totals = Object.fromEntries(KIND_ORDER.map((k) => [k, sum(list.filter((o) => o.e.kind === k))]));
     totals.net = totals.income - totals.expense - totals.saving;
+    totals.given = totals.expense + totals.saving; // 지원 탭: 지원에게 들어간 돈 (지출 + 저금)
 
     // 카테고리별 묶음 (금액 큰 순). 지출은 고정지출 / 일반지출로 나눠서 묶음
     const groupBy = (kind, pick = () => true, part = '') => {
@@ -408,12 +409,13 @@
     };
 
     // 스켈레톤: 진짜 요소와 같은 클래스(같은 자리·줄 높이) 안에 회색 막대만 넣음
-    // 홈 금액: 전체 탭은 금액 하나만(수입 − 지출 − 저금, 검정, 왼쪽 정렬)
-    // 나머지 탭은 두 칸: 첫 칸 지출·저금, 둘째 칸 수입. skel이면 같은 틀에 회색 막대만
-    const heroCols = allTab ? [['net']] : [['expense', 'saving'], ['income']];
+    // 홈 금액: 전체 탭은 금액 하나만(수입 − 지출 − 저금), 지원 탭도 하나만(지원받은 총 금액 = 지출 + 저금). 검정, 왼쪽 정렬
+    // 고정 탭은 두 칸: 첫 칸 지출·저금, 둘째 칸 수입. skel이면 같은 틀에 회색 막대만
+    const single = allTab ? 'net' : state.owner === 'jiwon' ? 'given' : null;
+    const heroCols = single ? [[single]] : [['expense', 'saving'], ['income']];
     const heroHTML = (skel) => `
-      <section class="hero${allTab ? ' net' : ''}"${skel ? ' aria-busy="true" aria-label="불러오는 중"' : ''}>
-        ${heroCols.map((col) => `<div class="hero-col">${col.map((k) => (k === 'net' ? '' : `<p class="hero-label">${skel ? '<i class="skel skel-label"></i>' : KINDS[k].label}</p>`)
+      <section class="hero${single ? ' net' : ''}"${skel ? ' aria-busy="true" aria-label="불러오는 중"' : ''}>
+        ${heroCols.map((col) => `<div class="hero-col">${col.map((k) => (k === single ? '' : `<p class="hero-label">${skel ? '<i class="skel skel-label"></i>' : KINDS[k].label}</p>`)
           + `<p class="hero-amount ${KINDS[k]?.cls || ''}">${skel ? '<i class="skel skel-amount"></i>' : `<span data-count="${k}">${num(totals[k])}</span><small>원</small>`}</p>`).join('')}</div>`).join('')}
       </section>`;
     const skeletonHTML = () => `
@@ -490,8 +492,7 @@
       </div>
 
       <nav class="owner-tabs" style="--n:${TAB_ORDER.length}"><i class="tab-thumb" style="--i:${state._tabAt ?? TAB_ORDER.indexOf(state.owner)}"></i>${TAB_ORDER.map((k) => tab(k, TAB_LABELS[k])).join('')}</nav>
-      ${fixedTab ? `<label class="switch-row"><span>지원 포함</span><button type="button" class="switch" role="switch" aria-checked="${state.fixedWithJiwon}" aria-label="고정 탭에 지원 내역 포함" data-act="toggle-jiwon"><i></i></button></label>`
-        : state.owner === 'jiwon' ? '<div class="switch-row is-ghost" aria-hidden="true"><span>지원 포함</span><i class="switch"></i></div>' : ''}
+      ${fixedTab ? `<label class="switch-row"><span>지원 포함</span><button type="button" class="switch" role="switch" aria-checked="${state.fixedWithJiwon}" aria-label="고정 탭에 지원 내역 포함" data-act="toggle-jiwon"><i></i></button></label>` : ''}
 
       ${state.loading ? (state.skeleton ? skeletonHTML() : '') : state.view === 'stats' ? statsHTML() : state.view === 'history' ? historyHTML() : `
       ${heroHTML(false)}
