@@ -257,9 +257,11 @@ p { margin: 0; }
 .month-pick button.now:not(.active) { color: var(--primary); }
 .month-pick + .btn { margin-top: var(--space-6); }
 
-.owner-tabs { display: flex; max-width: var(--tabs-max-w); margin: var(--space-3) auto 0; padding: var(--space-1); background: var(--line); border-radius: var(--radius-s); }
-.owner-tabs button { flex: 1; height: var(--control-h-xs); border-radius: var(--radius-xs); font-size: var(--fs-body); font-weight: var(--fw-semibold); color: var(--text-3); }
-.owner-tabs button.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow-s); }
+.owner-tabs { position: relative; display: flex; max-width: var(--tabs-max-w); margin: var(--space-3) auto 0; padding: var(--space-1); background: var(--line); border-radius: var(--radius-s); }
+.owner-tabs button { position: relative; flex: 1; height: var(--control-h-xs); border-radius: var(--radius-xs); font-size: var(--fs-body); font-weight: var(--fw-semibold); color: var(--text-3); }
+.owner-tabs button.active { color: var(--text); }
+/* 선택된 탭의 흰 칸: 버튼 뒤에서 옆으로 미끄러짐 (--i = 몇 번째, --n = 탭 수) */
+.tab-thumb { position: absolute; top: var(--space-1); bottom: var(--space-1); left: var(--space-1); width: calc((100% - 2 * var(--space-1)) / var(--n)); border-radius: var(--radius-xs); background: var(--surface); box-shadow: var(--shadow-s); transform: translateX(calc(100% * var(--i))); transition: transform var(--dur-base) var(--ease-out); }
 
 /* 켜고 끄는 스위치 (고정 탭: 지원 포함) */
 .switch-row { display: flex; justify-content: center; align-items: center; gap: var(--space-2); margin-top: var(--space-3); font-size: var(--fs-caption); color: var(--text-2); }

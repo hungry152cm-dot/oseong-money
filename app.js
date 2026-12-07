@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261207151004'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261207151046'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -489,7 +489,7 @@
         <button class="icon-btn" data-act="next" aria-label="다음 달" title="다음 달">${CHEV_R}</button>
       </div>
 
-      <nav class="owner-tabs">${TAB_ORDER.map((k) => tab(k, TAB_LABELS[k])).join('')}</nav>
+      <nav class="owner-tabs" style="--n:${TAB_ORDER.length}"><i class="tab-thumb" style="--i:${state._tabAt ?? TAB_ORDER.indexOf(state.owner)}"></i>${TAB_ORDER.map((k) => tab(k, TAB_LABELS[k])).join('')}</nav>
       ${fixedTab ? `<label class="switch-row"><span>지원 포함</span><button type="button" class="switch" role="switch" aria-checked="${state.fixedWithJiwon}" aria-label="고정 탭에 지원 내역 포함" data-act="toggle-jiwon"><i></i></button></label>`
         : state.owner === 'jiwon' ? '<div class="switch-row is-ghost" aria-hidden="true"><span>지원 포함</span><i class="switch"></i></div>' : ''}
 
@@ -500,6 +500,10 @@
     `;
     renderTabbar();
     state._occs = occs; state._totals = totals;
+    // 탭 바탕(흰 칸)은 지난번 자리에서 그려 두고, 지금 탭 자리로 미끄러지게
+    const thumb = $('#app .tab-thumb'), at = TAB_ORDER.indexOf(state.owner);
+    if (thumb && state._tabAt !== at) { void thumb.offsetWidth; thumb.style.setProperty('--i', at); }
+    state._tabAt = at;
     fitHero();
   }
 

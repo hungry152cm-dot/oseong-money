@@ -164,7 +164,7 @@
 | **텍스트 버튼** | `.btn.text` | 배경 없음, `--text-2` 글자. 높이·글자 크기는 다른 버튼과 같음. 취소처럼 덜 중요한 동작 | 호버 `--bg` 바탕 + `--text` |
 | **삭제 버튼** | `.btn.danger` | `--danger-weak` 바탕, `--danger` 글자 | 호버 `--danger-weak-2` |
 | **아이콘 버튼** | `.icon-btn` | `--control-h-s` 동그라미, 24px 선 아이콘 (‹ › ☰ ✕) | 호버·눌림 `--line` |
-| **사람 탭 (토글)** | `.owner-tabs` | `--line` 바탕 + 안쪽 버튼 `--control-h-xs`, 최대 `--tabs-max-w` | 선택: 흰 바탕 + `--shadow-s` + `--text` |
+| **사람 탭 (토글)** | `.owner-tabs` | `--line` 바탕 + 안쪽 버튼 `--control-h-xs`, 최대 `--tabs-max-w` | 선택: 흰 칸(`.tab-thumb`, `--shadow-s`)이 버튼 뒤에서 옆으로 미끄러짐(`--dur-base`) + 글자 `--text` |
 | **스위치** | `.switch-row` > `.switch` | 라벨(`--fs-caption`) + 스위치(`--switch-w`×`--switch-h`, 동그란 손잡이). 누르는 범위는 44px. 가운데 정렬 | 꺼짐 `--line`, 켜짐 `--primary`(손잡이가 `--dur-fast` 동안 미끄러짐. 홈 "지원 포함"은 손잡이가 다 움직인 뒤 화면을 다시 그림. 이때 바뀌는 부분도 움직임: 없어지는 줄·카드는 접히며 사라지고, 새로 생기는 줄·카드는 펼쳐지며 나타나고(`--dur-base`, 높이·간격 같이), 합계가 바뀐 줄은 금액이 아래에서 올라옴(`.amt-change`, `--dur-count`). 움직임 줄이기 설정이면 바로 바뀜). 호버 `--text-3` / `--primary-strong` |
 | **선택 해제 가능한 선택 버튼** | `.seg` (결제 수단) | 선택 버튼과 같은 모양. 고른 걸 다시 누르면 선택이 풀림. 라벨에 "(선택)", 아래 안내 `.hint` | 선택 버튼과 같음 |
 | **종류 선택** | `.seg.kind` | 지출 · 저금 · 수입 | 선택 색: 지출 빨강(`--danger-weak`), 저금 초록(`--saving-weak`), 수입 파랑(`--primary-weak`) |
