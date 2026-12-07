@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261207152700'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261207152849'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -40,7 +40,13 @@
   // 그림마다 가장 많이 쓰인 선명한 색(그림에서 자동 추출). 이 색을 --tint 만큼 옅게 깔아 칸 바탕으로 씀
   const CAT_MAIN = {"deposit": "#f9c23c", "edu": "#321b41", "emergency": "#8d65c5", "etc": "#fac87c", "event": "#fcd53f", "fixed": "#f8312f", "food": "#c9c0d4", "health": "#00a6ed", "house": "#f3c07b", "insurance": "#00a6ed", "invest": "#319fe7", "leisure": "#7d4533", "living": "#fcd53f", "normal": "#00a6ed", "phone": "#321b41", "salary": "#f3c07b", "savings": "#321b41", "side": "#aeddff", "subscribe": "#83cbff", "transport": "#f8312f"};
   const CAT_SOFT = new Set(['fixed']); // 바탕이 너무 진해 보이는 그림은 한 단계 옅게 (--tint-soft)
-  const catIcon = (key) => `<div class="cat-ic${CAT_SOFT.has(key) ? ' soft' : ''}" style="--c:${CAT_MAIN[key] || 'var(--text-3)'}"><img src="emoji/${key}.svg?v=${APP_VERSION}" alt="" width="20" height="20" decoding="async" /></div>`;
+  const catIcon = (key) => `<div class="cat-ic${CAT_SOFT.has(key) ? ' soft' : ''}" style="--c:${CAT_MAIN[key] || 'var(--text-3)'}"><img src="emoji/${key}.svg?v=${APP_VERSION}" alt="" width="20" height="20" decoding="sync" /></div>`; // 미리 받아 둔 그림이라 바로 그림 (async면 다시 그릴 때 한 순간 빈칸)
+  // 카테고리 그림을 로그인하자마자 미리 받아 둠 → 처음 줄을 펼칠 때 그림이 늦게 뜨지 않음
+  const iconCache = [];
+  const preloadIcons = () => {
+    if (iconCache.length) return;
+    Object.keys(CAT_MAIN).forEach((k) => { const im = new Image(); im.src = `emoji/${k}.svg?v=${APP_VERSION}`; im.decode?.().catch(() => {}); iconCache.push(im); });
+  };
 
   // 내역 종류 3가지: 지출 / 저금 / 수입
   const KINDS = {
@@ -258,7 +264,7 @@
     state.pin = pin; ls.set('om.pin', pin);
     $('#lock').hidden = true; $('#app').hidden = false;
     state.loading = true; state.skeleton = false;
-    render();
+    render(); preloadIcons();
     const t = setTimeout(() => { if (state.loading) { state.skeleton = true; render(); } }, SKELETON_DELAY);
     await reload();
     clearTimeout(t);
@@ -276,13 +282,17 @@
     const myRev = rev;
     const r = await Store.list(state.pin);
     if (myRev !== rev || saving) return; // 그 사이에 새로 저장함 → 이 결과는 버림
+    const wasLoading = state.loading;
     state.loading = false; state.skeleton = false;
     if (!r.ok) {
       if (r.error === 'pin' || r.error === 'locked') return doLock();
       if (!silent) toast('불러오지 못했어요. 인터넷 연결을 확인해 주세요');
       return render();
     }
-    state.entries = (r.entries || []).filter(Boolean);
+    const entries = (r.entries || []).filter(Boolean), json = JSON.stringify(entries);
+    // 30초마다 자동으로 불러올 때 바뀐 게 없으면 화면을 다시 그리지 않음 (펼치는 중 움직임이 끊기지 않게)
+    if (!wasLoading && json === JSON.stringify(state.entries)) return;
+    state.entries = entries;
     render();
   }
 
