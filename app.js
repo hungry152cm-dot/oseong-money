@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261207153031'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261207153221'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -664,11 +664,12 @@
 
   // 홈을 옆으로 밀면 옆 탭으로 (전체 ↔ 고정 ↔ 지원)
   let swipe = null;
-  $('#app').addEventListener('touchstart', (e) => {
-    if (e.touches.length !== 1 || state.loading) { swipe = null; return; }
+  // 화면 어디서 밀어도 됨 (내용이 짧은 탭에서 아래 빈 곳을 밀어도). 시트·메뉴가 열려 있거나 잠금 화면이면 무시
+  window.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1 || state.loading || $('#app').hidden || sheetOpen()) { swipe = null; return; }
     swipe = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() };
   }, { passive: true });
-  $('#app').addEventListener('touchend', (e) => {
+  window.addEventListener('touchend', (e) => {
     if (!swipe) return;
     const dx = e.changedTouches[0].clientX - swipe.x, dy = e.changedTouches[0].clientY - swipe.y;
     const ms = Date.now() - swipe.t, ax = Math.abs(dx); swipe = null;
