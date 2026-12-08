@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261208010010'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261208124915'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -621,14 +621,33 @@
       old?.remove();
       const box = document.createElement('div'); box.className = 'cat-items'; box.innerHTML = inner();
       t.after(box);
-      if (!reduceMotion()) { const h = box.offsetHeight; box.style.opacity = '0'; slideHeight(box, 0, h, ROW_MS); }
+      if (!reduceMotion()) revealBox(box, true);
       return;
     }
     if (!old) return;
     if (reduceMotion()) return old.remove();
     old.dataset.closing = '1';
-    slideHeight(old, old.offsetHeight, 0, ROW_MS);
-    setTimeout(() => { if (old.dataset.closing && !state.open.has(id)) old.remove(); }, ROW_MS);
+    revealBox(old, false, () => { if (old.dataset.closing && !state.open.has(id)) old.remove(); });
+  }
+
+  // 펼치기·접기 움직임: 높이를 매 순간 바꾸면 폰이 화면 배치를 계속 다시 계산해서 무거움.
+  // 대신 안쪽 묶음은 위에서부터 드러나게(잘라 보이기), 그 아래 줄·카드는 통째로 미끄러지게(transform) → 가벼움
+  const EASE = 'cubic-bezier(.2, .8, .2, 1)';
+  function revealBox(box, opening, done) {
+    const h = box.offsetHeight, card = box.closest('.list');
+    const below = []; // 이 묶음 아래에 있는 것들: 같은 카드 안 아래 줄들 + 아래 카드들
+    for (let n = box; n && n.id !== 'app'; n = n.parentElement) for (let s = n.nextElementSibling; s; s = s.nextElementSibling) below.push(s);
+    const shut = `inset(0 0 ${h}px 0)`, full = 'inset(0 0 0 0)';
+    const opt = { duration: ROW_MS, easing: EASE, fill: 'both' };
+    const frames = (a, b) => (opening ? [a, b] : [b, a]);
+    const anims = [
+      box.animate(frames({ clipPath: shut }, { clipPath: full }), opt),
+      // 카드 아래 끝도 같이 늘고 줄어드는 것처럼 (그림자는 잠깐만 가려짐)
+      card && ((r) => card.animate(frames({ clipPath: `inset(-${h}px 0 ${h}px 0 round 0 0 ${r} ${r})` }, { clipPath: `inset(-${h}px 0 0 0 round 0 0 ${r} ${r})` }), opt))(getComputedStyle(card).borderBottomLeftRadius),
+      ...below.map((el) => el.animate(frames({ transform: `translateY(${-h}px)` }, { transform: 'none' }), opt)),
+    ].filter(Boolean);
+    anims[0].finished.then(() => { done?.(); anims.forEach((a) => a.cancel()); }, () => {});
+    box._anims?.forEach((a) => a.cancel()); box._anims = anims;
   }
 
   // 목록 줄 금액 굴리기: 금액 글자(맨 앞 글자 덩어리, "-850,000원")만 바꾸고 옆 칩은 그대로
