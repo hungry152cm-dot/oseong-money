@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261207153221'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261208010010'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -339,6 +339,8 @@
   const TAB_ORDER = ['all', 'fixed', 'jiwon'];
   const TAB_LABELS = { all: '전체', fixed: '고정', jiwon: '지원' };
 
+  const catInner = new Map(); // 카테고리 줄 id → 펼쳤을 때 안쪽 HTML 만드는 함수 (마지막 render 기준)
+
   // ================= 메인 렌더 =================
   function render() {
     if (!state.pin) return;
@@ -383,6 +385,7 @@
         [KINDS.income.label, groupBy('income')],
       ];
     const groups = sections.filter(([, g]) => g.length);
+    catInner.clear();
 
     // 내역 한 줄: [사람] [금액 / 이름] ······ [날짜(매월·매년은 생략) · 주기 · 결제 수단 · 메모] (오른쪽 끝)
     const itemHTML = (o, noDate) => {
@@ -411,12 +414,14 @@
       const fixedList = fixedTab || g.part === 'fixed';
       const byLevel = (x, y) => lvRank(x) - lvRank(y);
       const items = g.items.slice().sort((x, y) => (fixedList ? x.date.localeCompare(y.date) : y.date.localeCompare(x.date)) || byLevel(x, y));
+      const inner = () => (g.cats ? g.cats.map(groupHTML).join('') : items.map((o) => itemHTML(o)).join(''));
+      catInner.set(id, inner); // 펼칠 때 화면 전체를 다시 그리지 않고 이 안쪽만 끼워 넣기 위해
       return `<button class="cat-row ${open ? 'open' : ''}" data-cat="${id}" aria-expanded="${open}">
           ${catIcon(g.cat)}
           <div class="item-main"><div class="item-amt ${KINDS[g.kind].cls}">${won(g.total)}</div><div class="item-title"><span>${name}</span></div></div>
           <span class="cat-chev">${CHEV_R}</span>
         </button>
-        ${open ? `<div class="cat-items">${g.cats ? g.cats.map(groupHTML).join('') : items.map((o) => itemHTML(o)).join('')}</div>` : ''}`;
+        ${open ? `<div class="cat-items">${inner()}</div>` : ''}`;
     };
 
     // 스켈레톤: 진짜 요소와 같은 클래스(같은 자리·줄 높이) 안에 회색 막대만 넣음
@@ -571,7 +576,8 @@
     el.style.transition = `height ${ms}ms var(--ease-out), opacity ${ms}ms, margin ${ms}ms var(--ease-out), padding ${ms}ms var(--ease-out)`;
     el.style.height = to + 'px'; el.style.opacity = to ? '1' : '0';
     el.style.marginTop = to ? mt : '0px'; el.style.paddingBlock = to ? pad : '0px';
-    setTimeout(() => { if (to) el.removeAttribute('style'); }, ms);
+    const run = el._slide = {}; // 도중에 반대로 움직이기 시작하면 앞 움직임의 마무리는 건너뜀
+    setTimeout(() => { if (to && el._slide === run) el.removeAttribute('style'); }, ms);
   };
   const rowTops = () => new Map([...document.querySelectorAll('#app ' + ROW_SEL)].map((el) => {
     const box = el.parentElement.closest(ROW_SEL); // 바로 바깥 단위 기준 자리
@@ -604,23 +610,25 @@
   }
 
   // 카테고리 줄 펼치기·접기: 안쪽 목록 높이가 부드럽게 늘고 줄며, 화살표도 돌아감
+  // 화면 전체를 다시 그리지 않고 그 줄 아래 안쪽 묶음만 넣고 뺌 (그림·다른 줄은 그대로라 가벼움)
   function toggleCat(t) {
     const id = t.dataset.cat, opening = !state.open.has(id);
     opening ? state.open.add(id) : state.open.delete(id);
-    if (reduceMotion()) return render();
+    t.classList.toggle('open', opening); t.setAttribute('aria-expanded', String(opening)); // 화살표는 CSS로 돌아감
+    const old = t.nextElementSibling?.classList.contains('cat-items') ? t.nextElementSibling : null;
     if (opening) {
-      render();
-      const row = $(`#app .cat-row[data-cat="${CSS.escape(id)}"]`); if (!row) return;
-      row.querySelector('.cat-chev')?.animate([{ transform: 'none' }, { transform: 'rotate(90deg)' }], { duration: ROW_MS, easing: 'ease' }); // 화살표가 돌아가게
-      const box = row.nextElementSibling;
-      if (box?.classList.contains('cat-items')) { const h = box.offsetHeight; box.style.opacity = '0'; slideHeight(box, 0, h, ROW_MS); }
+      const inner = catInner.get(id); if (!inner) return render();
+      old?.remove();
+      const box = document.createElement('div'); box.className = 'cat-items'; box.innerHTML = inner();
+      t.after(box);
+      if (!reduceMotion()) { const h = box.offsetHeight; box.style.opacity = '0'; slideHeight(box, 0, h, ROW_MS); }
       return;
     }
-    t.classList.remove('open'); t.setAttribute('aria-expanded', 'false');
-    const box = t.nextElementSibling;
-    if (!box?.classList.contains('cat-items')) return render();
-    slideHeight(box, box.offsetHeight, 0, ROW_MS);
-    setTimeout(render, ROW_MS);
+    if (!old) return;
+    if (reduceMotion()) return old.remove();
+    old.dataset.closing = '1';
+    slideHeight(old, old.offsetHeight, 0, ROW_MS);
+    setTimeout(() => { if (old.dataset.closing && !state.open.has(id)) old.remove(); }, ROW_MS);
   }
 
   // 목록 줄 금액 굴리기: 금액 글자(맨 앞 글자 덩어리, "-850,000원")만 바꾸고 옆 칩은 그대로
