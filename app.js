@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261208124915'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261211120034'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -631,17 +631,18 @@
   }
 
   // 펼치기·접기 움직임: 높이를 매 순간 바꾸면 폰이 화면 배치를 계속 다시 계산해서 무거움.
-  // 대신 안쪽 묶음은 위에서부터 드러나게(잘라 보이기), 그 아래 줄·카드는 통째로 미끄러지게(transform) → 가벼움
+  // 대신 안쪽 묶음은 위 줄 밑에서 미끄러져 나오고, 그 아래 줄·카드도 같이 통째로 미끄러지게(transform) → 가벼움
   const EASE = 'cubic-bezier(.2, .8, .2, 1)';
   function revealBox(box, opening, done) {
     const h = box.offsetHeight, card = box.closest('.list');
     const below = []; // 이 묶음 아래에 있는 것들: 같은 카드 안 아래 줄들 + 아래 카드들
     for (let n = box; n && n.id !== 'app'; n = n.parentElement) for (let s = n.nextElementSibling; s; s = s.nextElementSibling) below.push(s);
-    const shut = `inset(0 0 ${h}px 0)`, full = 'inset(0 0 0 0)';
+    // 안쪽 묶음은 제자리에서 잘리지 않고 위 줄 밑으로 통째로 들어가고 나옴 → 아래 줄과 붙어서 같이 움직여 겹쳐 보이지 않음
+    const shut = { transform: `translateY(${-h}px)`, clipPath: `inset(${h}px 0 0 0)`, opacity: 0 }, full = { transform: 'none', clipPath: 'inset(0px 0 0 0)', opacity: 1 };
     const opt = { duration: ROW_MS, easing: EASE, fill: 'both' };
     const frames = (a, b) => (opening ? [a, b] : [b, a]);
     const anims = [
-      box.animate(frames({ clipPath: shut }, { clipPath: full }), opt),
+      box.animate(frames(shut, full), opt),
       // 카드 아래 끝도 같이 늘고 줄어드는 것처럼 (그림자는 잠깐만 가려짐)
       card && ((r) => card.animate(frames({ clipPath: `inset(-${h}px 0 ${h}px 0 round 0 0 ${r} ${r})` }, { clipPath: `inset(-${h}px 0 0 0 round 0 0 ${r} ${r})` }), opt))(getComputedStyle(card).borderBottomLeftRadius),
       ...below.map((el) => el.animate(frames({ transform: `translateY(${-h}px)` }, { transform: 'none' }), opt)),
