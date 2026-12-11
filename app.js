@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261211135839'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261211140747'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -489,11 +489,9 @@
       const chartMonths = yr ? yearMonths : Array.from({ length: 6 }, (_, i) => addMonth(M, i - 5)).filter((ym) => ym >= START_YM);
       const months = chartMonths.map((ym) => ({ ym, v: sum(monthOccs(ym).filter((o) => o.e.kind === 'expense' && pick(o))) }));
       const max = Math.max(...months.map((x) => x.v), 1);
-      const [r0, r1] = [yearMonths[0], yearMonths[yearMonths.length - 1]].map((ym) => Number(ym?.slice(5)));
-      const range = !yearMonths.length ? '' : r0 === r1 ? `${r0}월` : `${r0}~${r1}월`; // 한 달뿐이면 "12월"
       const card = (title, body) => `<section class="stat-card"><h3 class="stat-title">${title}</h3>${body}</section>`;
       return `
-        ${card(`${yr ? `${y}년 ${range} ` : ''}지출 <b>${won(totalExp)}</b>`, totalExp ? `<div class="bar-list">${barRows(cats, totalExp)}</div>` : `<p class="stat-empty">${yr ? '이 해' : '이번 달'} 지출이 없어요</p>`)}
+        ${card(`${yr ? `${y}년 ` : ''}지출 <b>${won(totalExp)}</b>`, totalExp ? `<div class="bar-list">${barRows(cats, totalExp)}</div>` : `<p class="stat-empty">${yr ? '이 해' : '이번 달'} 지출이 없어요</p>`)}
         ${totalExp && people.length > 1 ? card('사람별 지출', `<div class="bar-list">${barRows(people, totalExp)}</div>`) : ''}
         ${totalExp ? card('중요도별 지출', `<div class="bar-list">${barRows(levels, totalExp)}</div>`) : ''}
         ${months.length ? card(yr ? `${y}년 달별 지출` : '최근 6개월 지출', `<div class="month-chart" style="--cols:${yr ? 12 : 6}">${months.map((x, i) => `
