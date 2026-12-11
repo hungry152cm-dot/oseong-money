@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261211140747'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261211141114'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -495,11 +495,11 @@
         ${totalExp && people.length > 1 ? card('사람별 지출', `<div class="bar-list">${barRows(people, totalExp)}</div>`) : ''}
         ${totalExp ? card('중요도별 지출', `<div class="bar-list">${barRows(levels, totalExp)}</div>`) : ''}
         ${months.length ? card(yr ? `${y}년 달별 지출` : '최근 6개월 지출', `<div class="month-chart" style="--cols:${yr ? 12 : 6}">${months.map((x, i) => `
-          <button style="grid-column:${yr ? Number(x.ym.slice(5)) : 6 - months.length + i + 1}" class="mc-col${!yr && x.ym === M ? ' on' : ''}" data-ym="${x.ym}" title="${Number(x.ym.slice(5))}월 ${won(x.v)}" aria-label="${Number(x.ym.slice(5))}월 ${won(x.v)}">
+          <button style="grid-column:${yr ? Number(x.ym.slice(5)) : 6 - months.length + i + 1}" class="mc-col${!yr && x.ym === M ? ' on' : ''}" ${yr ? `data-tip="${Number(x.ym.slice(5))}월 ${won(x.v)}"` : `data-ym="${x.ym}"`} title="${Number(x.ym.slice(5))}월 ${won(x.v)}" aria-label="${Number(x.ym.slice(5))}월 ${won(x.v)}">
             <span class="mc-val">${!yr && x.ym === M ? num(x.v) : ''}</span>
             <span class="mc-bar"><i style="height:${(x.v / max) * 100}%"></i></span>
             <span class="mc-label">${Number(x.ym.slice(5))}${yr ? '' : '월'}</span>
-          </button>`).join('')}</div>`) : ''}`;
+          </button>`).join('')}<div class="chart-tip" role="status" hidden></div></div>`) : ''}`; // 연도별 막대는 누르면 말풍선만 (달로 넘어가지 않음)
     };
 
     const tab = (k, label) => `<button class="${state.owner === k ? 'active' : ''}" data-owner="${k}" aria-pressed="${state.owner === k}">${label}</button>`;
@@ -810,6 +810,7 @@
       if (reduceMotion()) { render(); return; }
       return toggleWithMotion(prev);
     }
+    if (t.dataset.tip !== undefined) return showChartTip(t);
     if (t.dataset.ym) { state.month = t.dataset.ym; if (yearMode()) { state.statsMode = 'month'; ls.set('om.statsMode', 'month'); } return render(); } // 통계 막대: 그 달로 (연도별이면 월별로 바꿔서)
     if (t.dataset.add) { const [kind, category, part] = t.dataset.add.split(':'); return openForm(null, { kind, category, cycle: part === 'fixed' ? 'monthly' : 'once' }); }
     if (t.dataset.cat) return toggleCat(t);
@@ -1145,6 +1146,23 @@
       if (b.dataset.yy) { setMode('year'); state.month = clampYM(`${b.dataset.yy}-${state.month.slice(5)}`); closeSheet(); render(); }
     }));
   }
+
+  // 통계 막대 말풍선: 누른 막대 위에 "12월 1,019,630원". 같은 막대를 다시 누르거나 다른 곳을 누르면 사라짐
+  function showChartTip(col) {
+    const chart = col.closest('.month-chart'), tip = $('.chart-tip', chart);
+    const same = !tip.hidden && tip.dataset.for === col.dataset.tip;
+    chart.querySelectorAll('.mc-col.on').forEach((c) => c.classList.remove('on'));
+    if (same) { tip.hidden = true; return; }
+    col.classList.add('on'); tip.textContent = col.dataset.tip; tip.dataset.for = col.dataset.tip; tip.hidden = false;
+    // 막대 위 가운데에 두되, 카드 밖으로 나가지 않게 양끝에서 멈춤
+    const c = chart.getBoundingClientRect(), bar = col.querySelector('.mc-bar i').getBoundingClientRect();
+    const left = Math.min(Math.max(bar.left + bar.width / 2 - c.left - tip.offsetWidth / 2, 0), c.width - tip.offsetWidth);
+    tip.style.left = left + 'px'; tip.style.top = (bar.top - c.top - tip.offsetHeight) + 'px';
+  }
+  document.addEventListener('click', (ev) => { // 말풍선 밖을 누르면 닫힘
+    if (ev.target.closest('[data-tip]')) return;
+    document.querySelectorAll('#app .chart-tip:not([hidden])').forEach((tip) => { tip.hidden = true; tip.closest('.month-chart').querySelectorAll('.mc-col.on').forEach((c) => c.classList.remove('on')); });
+  });
 
   // 백업 파일 받기. 아이폰은 공유 창(파일에 저장 등)으로, 안 되면 내려받기.
   // 예전처럼 임시 주소(blob)로 페이지를 넘기면, 아이폰에서 '앞으로 가기'(오른쪽→왼쪽 밀기) 때 "Safari can't open the page"가 떴음

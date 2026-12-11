@@ -412,7 +412,7 @@ body.view-history::before { background: var(--surface); }
 .bar { grid-column: 1 / -1; height: var(--size-bar); border-radius: var(--radius-full); background: var(--bg); overflow: hidden; }
 .bar i { display: block; height: 100%; border-radius: var(--radius-full); background: var(--primary); }
 /* 최근 6개월: 세로 막대. 보는 달만 진한 파랑 + 금액 */
-.month-chart { display: grid; grid-template-columns: repeat(var(--cols, 6), minmax(0, 1fr)); gap: var(--space-1); }
+.month-chart { position: relative; display: grid; grid-template-columns: repeat(var(--cols, 6), minmax(0, 1fr)); gap: var(--space-1); }
 .mc-col { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); padding: var(--space-1) 0; border-radius: var(--radius-xs); }
 .mc-val { min-height: calc(var(--fs-micro) * var(--lh-text)); font-size: var(--fs-micro); font-weight: var(--fw-semibold); white-space: nowrap; }
 .mc-bar { display: flex; align-items: flex-end; width: min(var(--space-6), 100%); height: var(--chart-h); }
@@ -420,6 +420,8 @@ body.view-history::before { background: var(--surface); }
 .mc-col.on .mc-bar i { background: var(--primary); }
 .mc-label { font-size: var(--fs-caption); color: var(--text-3); }
 .mc-col.on .mc-label { color: var(--text); font-weight: var(--fw-semibold); }
+/* 막대 말풍선 (연도별 통계: 막대를 누르면 위에 금액). 알림 메시지와 같은 진한 바탕, 막대와 사이 --space-1 */
+.chart-tip { position: absolute; z-index: 1; margin-top: calc(-1 * var(--space-1)); padding: var(--space-1) var(--space-2); border-radius: var(--radius-xs); background: var(--toast-bg); color: var(--on-color); font-size: var(--fs-caption); font-weight: var(--fw-semibold); white-space: nowrap; pointer-events: none; animation: fade var(--dur-fast); }
 .menu-item .switch { flex: none; }
 
 /* ===== 버튼 ===== */
