@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261211120255'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261211125621'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -636,21 +636,55 @@
   // 대신 안쪽 묶음은 위 줄 밑에서 미끄러져 나오고, 그 아래 줄·카드도 같이 통째로 미끄러지게(transform) → 가벼움
   const EASE = 'cubic-bezier(.2, .8, .2, 1)';
   function revealBox(box, opening, done) {
-    const h = box.offsetHeight, card = box.closest('.list');
+    // 앞 움직임이 아직 도는 중이면 정리하고 시작
+    box._anims?.forEach((a) => a.cancel()); box._cleanup?.();
+    const card = box.closest('.list');
     const below = []; // 이 묶음 아래에 있는 것들: 같은 카드 안 아래 줄들 + 아래 카드들
     for (let n = box; n && n.id !== 'app'; n = n.parentElement) for (let s = n.nextElementSibling; s; s = s.nextElementSibling) below.push(s);
-    // 안쪽 묶음은 제자리에서 잘리지 않고 위 줄 밑으로 통째로 들어가고 나옴 → 아래 줄과 붙어서 같이 움직여 겹쳐 보이지 않음
-    const shut = { transform: `translateY(${-h}px)`, clipPath: `inset(${h}px 0 0 0)`, opacity: 0 }, full = { transform: 'none', clipPath: 'inset(0px 0 0 0)', opacity: 1 };
+    // 잘라 보이기(clip-path)는 폰에서 미끄러짐과 박자가 어긋나 튐 → 모두 '통째로 미끄러짐'과 '넘친 부분 가리기'로만:
+    // 1) 안쪽 묶음: 내용을 속 칸에 옮겨 담고 바깥은 넘친 부분을 가림. 속 칸이 위 줄 밑으로 미끄러져 들어가고 나옴
+    const cs = getComputedStyle(box), inner = document.createElement('div');
+    inner.style.padding = cs.padding; inner.style.background = cs.backgroundColor;
+    inner.append(...box.childNodes); box.append(inner);
+    box.style.cssText = 'padding:0;background:none;overflow:hidden';
+    const h = box.offsetHeight;
+    // 2) 카드 흰 바탕: 묶음 위쪽 판은 그대로, 아래쪽 판(둥근 아래 끝)은 아래 줄과 같이 미끄러짐 → 카드 끝이 튀지 않음
+    let plates = [];
+    if (card) {
+      const c = card.getBoundingClientRect(), b = box.getBoundingClientRect(), k = getComputedStyle(card);
+      const r = k.borderBottomLeftRadius, bg = k.backgroundColor;
+      const plate = (top, height, radius, shadow) => { const d = document.createElement('i'); d.style.cssText = `position:absolute;left:0;right:0;top:${top}px;height:${height}px;background:${bg};border-radius:${radius};box-shadow:${shadow};z-index:-1;pointer-events:none`; card.append(d); return d; };
+      card.style.position = 'relative'; card.style.isolation = 'isolate'; card.style.background = 'none'; card.style.boxShadow = 'none';
+      plates = [plate(0, b.top - c.top, `${r} ${r} 0 0`, 'none'), plate(b.bottom - c.top - 1, c.bottom - b.bottom + 1, `0 0 ${r} ${r}`, k.boxShadow)];
+      below.push(plates[1]);
+    }
+    const cleanup = box._cleanup = () => {
+      box._cleanup = null;
+      if (inner.parentNode === box) { box.append(...inner.childNodes); inner.remove(); }
+      box.removeAttribute('style'); plates.forEach((d) => d.remove());
+      if (card) ['position', 'isolation', 'background', 'box-shadow'].forEach((p) => card.style.removeProperty(p));
+    };
     const opt = { duration: ROW_MS, easing: EASE, fill: 'both' };
     const frames = (a, b) => (opening ? [a, b] : [b, a]);
     const anims = [
-      box.animate(frames(shut, full), opt),
-      // 카드 아래 끝도 같이 늘고 줄어드는 것처럼 (그림자는 잠깐만 가려짐)
-      card && ((r) => card.animate(frames({ clipPath: `inset(-${h}px 0 ${h}px 0 round 0 0 ${r} ${r})` }, { clipPath: `inset(-${h}px 0 0 0 round 0 0 ${r} ${r})` }), opt))(getComputedStyle(card).borderBottomLeftRadius),
+      inner.animate(frames({ transform: `translateY(${-h}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }), opt),
       ...below.map((el) => el.animate(frames({ transform: `translateY(${-h}px)` }, { transform: 'none' }), opt)),
-    ].filter(Boolean);
-    anims[0].finished.then(() => { done?.(); anims.forEach((a) => a.cancel()); }, () => {});
-    box._anims?.forEach((a) => a.cancel()); box._anims = anims;
+    ];
+    box._anims = anims;
+    // 3) 화면을 아래로 내린 채 접으면 끝에 화면이 툭 내려오지 않도록, 접는 동안 같이 부드럽게 스크롤
+    const maxAfter = document.documentElement.scrollHeight - h - window.innerHeight, y0 = window.scrollY;
+    if (!opening && y0 > maxAfter) {
+      const dy = y0 - Math.max(0, maxAfter);
+      // 줄 움직임과 똑같은 진행 정도(같은 빠르기 곡선)를 그대로 따라감 → 아래 카드가 출렁이지 않음
+      const step = () => {
+        if (box._anims !== anims) return;
+        const k = anims[0].effect.getComputedTiming().progress ?? 1; // 0 → 1
+        window.scrollTo(0, y0 - dy * k);
+        if (anims[0].playState === 'running') requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }
+    anims[0].finished.then(() => { anims.forEach((a) => a.cancel()); cleanup(); box._anims = null; done?.(); }, () => {});
   }
 
   // 목록 줄 금액 굴리기: 금액 글자(맨 앞 글자 덩어리, "-850,000원")만 바꾸고 옆 칩은 그대로
