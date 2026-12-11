@@ -248,6 +248,9 @@ p { margin: 0; }
 .icon-btn { width: var(--control-h-s); height: var(--control-h-s); border-radius: var(--radius-full); color: var(--text-2); display: grid; place-items: center; }
 .icon-btn svg { width: var(--icon-size); height: var(--icon-size); }
 .icon-btn:active { background: var(--line); }
+/* 못 누르는 버튼 (가계부 시작 달 앞으로 가기 등): 흐리게, 호버·눌림 없음 */
+button:disabled { cursor: default; }
+:is(.icon-btn, .cat-pick button):disabled { opacity: var(--opacity-disabled); background: none; }
 
 .month-nav { display: flex; align-items: center; justify-content: center; gap: var(--space-2); margin-top: var(--space-2); font-size: var(--fs-title); font-weight: var(--fw-bold); }
 .month-nav .icon-btn { color: var(--text-3); }
@@ -394,6 +397,9 @@ body.view-history::before { background: var(--surface); }
 /* ===== 통계 ===== */
 .stat-card { margin-top: var(--space-2); padding: var(--space-5); background: var(--surface); border-radius: var(--radius-m); box-shadow: var(--shadow-m); }
 .stat-card:first-of-type { margin-top: var(--space-8); }
+/* 통계 월별 / 연도별: 사람 탭과 같은 토글. 위(사람 탭)와는 다른 영역 간격, 아래 카드와는 한 묶음처럼 가깝게 */
+.stat-mode { margin-top: var(--space-8); }
+.stat-mode + .stat-card { margin-top: var(--space-4); }
 .stat-title { margin: 0 0 var(--space-4); }
 .stat-title b { display: block; margin-top: var(--space-1); font-size: var(--fs-headline); font-weight: var(--fw-bold); color: var(--text); letter-spacing: var(--ls-tight); font-variant-numeric: tabular-nums; } /* 홈 큰 금액과 같은 숫자 모양 */
 .stat-empty { color: var(--text-3); font-size: var(--fs-body); }
@@ -408,10 +414,10 @@ body.view-history::before { background: var(--surface); }
 .bar { grid-column: 1 / -1; height: var(--size-bar); border-radius: var(--radius-full); background: var(--bg); overflow: hidden; }
 .bar i { display: block; height: 100%; border-radius: var(--radius-full); background: var(--primary); }
 /* 최근 6개월: 세로 막대. 보는 달만 진한 파랑 + 금액 */
-.month-chart { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-1); }
+.month-chart { display: grid; grid-template-columns: repeat(var(--cols, 6), minmax(0, 1fr)); gap: var(--space-1); }
 .mc-col { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); padding: var(--space-1) 0; border-radius: var(--radius-xs); }
 .mc-val { min-height: calc(var(--fs-micro) * var(--lh-text)); font-size: var(--fs-micro); font-weight: var(--fw-semibold); white-space: nowrap; }
-.mc-bar { display: flex; align-items: flex-end; width: var(--space-6); height: var(--chart-h); }
+.mc-bar { display: flex; align-items: flex-end; width: min(var(--space-6), 100%); height: var(--chart-h); }
 .mc-bar i { display: block; width: 100%; min-height: var(--space-half); border-radius: var(--radius-2xs) var(--radius-2xs) 0 0; background: var(--primary-weak-2); }
 .mc-col.on .mc-bar i { background: var(--primary); }
 .mc-label { font-size: var(--fs-caption); color: var(--text-3); }
@@ -568,11 +574,11 @@ button.menu-item:active::after { background: var(--bg); }
   .switch:hover { background: var(--text-3); }
   .switch[aria-checked="true"]:hover { background: var(--primary-strong); }
   .owner-tabs button:not(.active):hover { color: var(--text-2); background: var(--bg); }
-  .month-title:hover, .month-nav button:hover, .icon-btn:hover { background: var(--line); color: var(--text); }
+  .month-title:hover, .month-nav button:not(:disabled):hover, .icon-btn:not(:disabled):hover { background: var(--line); color: var(--text); }
   .item:hover, .cat-row:not(.static):hover { background: var(--bg); }
   .list:not(.history) :is(.item, .cat-row:not(.static)):hover { background: none; }
   .list:not(.history) :is(.item, .cat-row:not(.static)):hover::after { background: var(--bg); }
-  .cat-pick button:not(.active):hover, .day-pick button:not(.active):hover { background: var(--line); }
+  .cat-pick button:not(.active):not(:disabled):hover, .day-pick button:not(.active):hover { background: var(--line); }
   .cat-pick button.active:hover, .day-pick button.active:hover { background: var(--primary-weak-2); }
   .btn:hover { background: var(--primary-strong); }
   .btn.ghost:hover { background: var(--line); }

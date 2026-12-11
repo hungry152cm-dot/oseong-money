@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261211135146'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261211135519'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -86,6 +86,10 @@
     if (e.cycle === 'yearly') return y2 - y1;
     return (y2 - y1) * 12 + (m2 - m1);
   };
+  // 가계부 시작 달: 이보다 앞 달은 볼 수도, 입력할 수도 없음
+  const START_YM = '2026-12';
+  const clampYM = (ym) => (ym < START_YM ? START_YM : ym);
+  const yearMode = () => state.view === 'stats' && state.statsMode === 'year'; // 통계 연도별 보기
   const addMonth = (ym, n) => { const [y, m] = ym.split('-').map(Number); const d = new Date(y, m - 1 + n, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
   const weekday = (ds) => { const [y, m, d] = ds.split('-').map(Number); return new Date(y, m - 1, d).getDay(); };
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -168,7 +172,8 @@
   const state = {
     pin: null,
     entries: [],
-    month: todayStr().slice(0, 7),
+    month: clampYM(todayStr().slice(0, 7)),
+    statsMode: ls.get('om.statsMode', 'month') === 'year' ? 'year' : 'month', // 통계: 월별 | 연도별 (이 기기에 기억)
     owner: 'all',    // 탭: all | fixed | jiwon
     open: new Set(), // 홈에서 펼친 줄 (kind[-part]:category)
     fixedWithJiwon: ls.get('om.fixedWithJiwon', true) !== false, // 고정 탭에 지원 내역 포함 (이 기기에 기억)
@@ -466,7 +471,12 @@
       </div>`;
     }).join('');
     const statsHTML = () => {
-      const exp = list.filter((o) => o.e.kind === 'expense');
+      // 월별: 보는 달 / 연도별: 보는 해 (시작 달부터, 올해는 이번 달까지 = 지금까지 쓴 것)
+      const yr = yearMode(), thisYM = todayStr().slice(0, 7);
+      const yearMonths = Array.from({ length: 12 }, (_, i) => `${y}-${pad(i + 1)}`)
+        .filter((ym) => ym >= START_YM && (y !== thisYM.slice(0, 4) || ym <= thisYM));
+      const scope = yr ? yearMonths.flatMap((ym) => monthOccs(ym).filter(pick)) : list;
+      const exp = scope.filter((o) => o.e.kind === 'expense');
       const totalExp = sum(exp);
       const by = (keyOf) => { const mp = new Map(); exp.forEach((o) => { const k = keyOf(o); mp.set(k, (mp.get(k) || 0) + Number(o.amount || 0)); }); return mp; };
       const cats = [...by((o) => catOf(o.e))].sort((a, b) => b[1] - a[1])
@@ -475,20 +485,25 @@
         .map(([k, v]) => { const ow = OWNERS[k] || OWNERS.common; return { name: ow.label, value: v, icon: `<div class="owner-ic" style="--c:${ow.color}">${ow.label}</div>` }; }); // 홈과 같은 사람 배지
       const lvMap = by((o) => lvOf(o.level));
       const levels = LEVEL_ORDER.filter((l) => lvMap.get(l)).map((l) => ({ name: LEVELS[l].label, value: lvMap.get(l), icon: `<i class="dot" style="--c:${LEVELS[l].color}"></i>` }));
-      // 최근 6개월 (보고 있는 달까지). 막대를 누르면 그 달로
-      const months = Array.from({ length: 6 }, (_, i) => addMonth(M, i - 5)).map((ym) => ({ ym, v: sum(monthOccs(ym).filter((o) => o.e.kind === 'expense' && pick(o))) }));
+      // 막대 그래프: 월별은 최근 6개월(보는 달까지), 연도별은 그 해의 달들. 시작 달 앞은 없음. 막대를 누르면 그 달 월별 보기로
+      const chartMonths = yr ? yearMonths : Array.from({ length: 6 }, (_, i) => addMonth(M, i - 5)).filter((ym) => ym >= START_YM);
+      const months = chartMonths.map((ym) => ({ ym, v: sum(monthOccs(ym).filter((o) => o.e.kind === 'expense' && pick(o))) }));
       const max = Math.max(...months.map((x) => x.v), 1);
+      const [r0, r1] = [yearMonths[0], yearMonths[yearMonths.length - 1]].map((ym) => Number(ym?.slice(5)));
+      const range = !yearMonths.length ? '' : r0 === r1 ? `${r0}월` : `${r0}~${r1}월`; // 한 달뿐이면 "12월"
       const card = (title, body) => `<section class="stat-card"><h3 class="stat-title">${title}</h3>${body}</section>`;
+      const modes = [['month', '월별'], ['year', '연도별']], mi = yr ? 1 : 0;
       return `
-        ${card(`지출 <b>${won(totalExp)}</b>`, totalExp ? `<div class="bar-list">${barRows(cats, totalExp)}</div>` : '<p class="stat-empty">이번 달 지출이 없어요</p>')}
+        <nav class="owner-tabs stat-mode" style="--n:2" aria-label="통계 기간"><i class="tab-thumb" style="--i:${state._modeAt ?? mi}"></i>${modes.map(([k, label]) => `<button class="${state.statsMode === k ? 'active' : ''}" data-smode="${k}" aria-pressed="${state.statsMode === k}">${label}</button>`).join('')}</nav>
+        ${card(`${yr ? `${y}년 ${range} ` : ''}지출 <b>${won(totalExp)}</b>`, totalExp ? `<div class="bar-list">${barRows(cats, totalExp)}</div>` : `<p class="stat-empty">${yr ? '이 해' : '이번 달'} 지출이 없어요</p>`)}
         ${totalExp && people.length > 1 ? card('사람별 지출', `<div class="bar-list">${barRows(people, totalExp)}</div>`) : ''}
         ${totalExp ? card('중요도별 지출', `<div class="bar-list">${barRows(levels, totalExp)}</div>`) : ''}
-        ${card('최근 6개월 지출', `<div class="month-chart">${months.map((x) => `
-          <button class="mc-col${x.ym === M ? ' on' : ''}" data-ym="${x.ym}" title="${Number(x.ym.slice(5))}월 ${won(x.v)}" aria-label="${Number(x.ym.slice(5))}월 ${won(x.v)}">
-            <span class="mc-val">${x.ym === M ? num(x.v) : ''}</span>
+        ${months.length ? card(yr ? `${y}년 달별 지출` : '최근 6개월 지출', `<div class="month-chart" style="--cols:${yr ? 12 : 6}">${months.map((x, i) => `
+          <button style="grid-column:${yr ? Number(x.ym.slice(5)) : 6 - months.length + i + 1}" class="mc-col${!yr && x.ym === M ? ' on' : ''}" data-ym="${x.ym}" title="${Number(x.ym.slice(5))}월 ${won(x.v)}" aria-label="${Number(x.ym.slice(5))}월 ${won(x.v)}">
+            <span class="mc-val">${!yr && x.ym === M ? num(x.v) : ''}</span>
             <span class="mc-bar"><i style="height:${(x.v / max) * 100}%"></i></span>
-            <span class="mc-label">${Number(x.ym.slice(5))}월</span>
-          </button>`).join('')}</div>`)}`;
+            <span class="mc-label">${Number(x.ym.slice(5))}${yr ? '' : '월'}</span>
+          </button>`).join('')}</div>`) : ''}`;
     };
 
     const tab = (k, label) => `<button class="${state.owner === k ? 'active' : ''}" data-owner="${k}" aria-pressed="${state.owner === k}">${label}</button>`;
@@ -505,9 +520,9 @@
       </header>
 
       <div class="month-nav">
-        <button class="icon-btn" data-act="prev" aria-label="이전 달" title="이전 달">${CHEV_L}</button>
-        <button class="month-title" data-act="pick-month" aria-label="년·월 고르기">${y !== todayStr().slice(0, 4) || state.view === 'history' ? `${y}년 ` : ''}${Number(m)}월</button>
-        <button class="icon-btn" data-act="next" aria-label="다음 달" title="다음 달">${CHEV_R}</button>
+        <button class="icon-btn" data-act="prev" aria-label="${yearMode() ? '이전 해' : '이전 달'}" title="${yearMode() ? '이전 해' : '이전 달'}"${(yearMode() ? y <= START_YM.slice(0, 4) : M <= START_YM) ? ' disabled' : ''}>${CHEV_L}</button>
+        <button class="month-title" data-act="pick-month" aria-label="년·월 고르기">${yearMode() ? `${y}년` : `${y !== todayStr().slice(0, 4) || state.view === 'history' ? `${y}년 ` : ''}${Number(m)}월`}</button>
+        <button class="icon-btn" data-act="next" aria-label="${yearMode() ? '다음 해' : '다음 달'}" title="${yearMode() ? '다음 해' : '다음 달'}">${CHEV_R}</button>
       </div>
 
       <nav class="owner-tabs" style="--n:${TAB_ORDER.length}"><i class="tab-thumb" style="--i:${state._tabAt ?? TAB_ORDER.indexOf(state.owner)}"></i>${TAB_ORDER.map((k) => tab(k, TAB_LABELS[k])).join('')}</nav>
@@ -523,6 +538,10 @@
     const thumb = $('#app .tab-thumb'), at = TAB_ORDER.indexOf(state.owner);
     if (thumb && state._tabAt !== at) { void thumb.offsetWidth; thumb.style.setProperty('--i', at); }
     state._tabAt = at;
+    // 통계 월별/연도별 토글도 같은 방식으로 미끄러짐
+    const mThumb = $('#app .stat-mode .tab-thumb'), mAt = state.statsMode === 'year' ? 1 : 0;
+    if (mThumb && state._modeAt !== mAt) { void mThumb.offsetWidth; mThumb.style.setProperty('--i', mAt); }
+    if (mThumb) state._modeAt = mAt;
     fitHero();
   }
 
@@ -786,8 +805,10 @@
 
   $('#app').addEventListener('click', (ev) => {
     const t = ev.target.closest('button'); if (!t) return;
-    if (t.dataset.act === 'prev') { state.month = addMonth(state.month, -1); return render(); }
-    if (t.dataset.act === 'next') { state.month = addMonth(state.month, 1); return render(); }
+    const step = yearMode() ? 12 : 1;
+    if (t.dataset.act === 'prev') { state.month = clampYM(addMonth(state.month, -step)); return render(); }
+    if (t.dataset.act === 'next') { state.month = addMonth(state.month, step); return render(); }
+    if (t.dataset.smode) { state.statsMode = t.dataset.smode; ls.set('om.statsMode', state.statsMode); return render(); }
     if (t.dataset.act === 'pick-month') return openMonthPicker();
     if (t.dataset.act === 'nav') return openNav();
     if (t.dataset.owner) { state.owner = t.dataset.owner; return render(); }
@@ -798,7 +819,7 @@
       if (reduceMotion()) { render(); return; }
       return toggleWithMotion(prev);
     }
-    if (t.dataset.ym) { state.month = t.dataset.ym; return render(); } // 통계: 6개월 막대
+    if (t.dataset.ym) { state.month = t.dataset.ym; if (yearMode()) { state.statsMode = 'month'; ls.set('om.statsMode', 'month'); } return render(); } // 통계 막대: 그 달로 (연도별이면 월별로 바꿔서)
     if (t.dataset.add) { const [kind, category, part] = t.dataset.add.split(':'); return openForm(null, { kind, category, cycle: part === 'fixed' ? 'monthly' : 'once' }); }
     if (t.dataset.cat) return toggleCat(t);
     if (t.dataset.key) { const o = state._occs.find((x) => x.key === t.dataset.key); if (o) openForm(o); }
@@ -909,7 +930,7 @@
         <h2>${e ? '내역 수정' : '내역 추가'}</h2>
         <div class="field"><label class="label" for="f-date">기본 정보</label>
           <div class="field-stack">
-            <input id="f-date" type="date" class="text-input" value="${f.date}" aria-label="${f.cycle === 'once' ? '날짜' : '시작일'}" />
+            <input id="f-date" type="date" class="text-input" min="${START_YM}-01" value="${f.date}" aria-label="${f.cycle === 'once' ? '날짜' : '시작일'}" />
             <div class="seg" role="group" aria-label="누구">${segBtns('owner', ownerOpts, f.owner)}</div>
             <div class="seg kind" role="group" aria-label="지출, 저금, 수입">${segBtns('kind', Object.fromEntries(KIND_ORDER.map((k) => [k, KINDS[k].label])), f.kind, f.kind)}</div>
           </div></div>
@@ -1011,6 +1032,7 @@
 
   async function saveForm(occ, f) {
     if (!f.title) return toast('내용을 입력해 주세요'); // 금액은 비워도 됨 (0원으로 저장)
+    if (f.date < `${START_YM}-01`) return toast(`${Number(START_YM.slice(0, 4))}년 ${Number(START_YM.slice(5))}월부터 입력할 수 있어요`); // 가계부 시작 달 앞은 입력 안 됨
     const base = { kind: f.kind, category: f.category, owner: f.owner, title: f.title, amount: Number(f.amount) || 0, date: f.date, cycle: f.cycle, monthDay: f.cycle === 'monthly' ? f.monthDay : undefined, level: f.level, memo: f.memo, pay: f.kind === 'expense' && PAYS[f.pay] ? f.pay : undefined, times: f.cycle !== 'once' && Number(f.times) > 0 ? Number(f.times) : undefined };
 
     if (!occ) {
@@ -1097,17 +1119,17 @@
     let year = Number(state.month.slice(0, 4));
     const now = todayStr().slice(0, 7);
     const html = () => `<div class="month-nav year-nav">
-        <button class="icon-btn" data-y="-1" aria-label="이전 해" title="이전 해">${CHEV_L}</button>
+        <button class="icon-btn" data-y="-1" aria-label="이전 해" title="이전 해"${year <= Number(START_YM.slice(0, 4)) ? ' disabled' : ''}>${CHEV_L}</button>
         <span>${year}년</span>
         <button class="icon-btn" data-y="1" aria-label="다음 해" title="다음 해">${CHEV_R}</button>
       </div>
       <div class="cat-pick month-pick">${Array.from({ length: 12 }, (_, i) => {
         const ym = `${year}-${pad(i + 1)}`;
-        return `<button class="${ym === state.month ? 'active' : ''}${ym === now ? ' now' : ''}" data-ym="${ym}">${i + 1}월</button>`;
+        return `<button class="${ym === state.month ? 'active' : ''}${ym === now ? ' now' : ''}" data-ym="${ym}"${ym < START_YM ? ' disabled' : ''}>${i + 1}월</button>`; // 시작 달 앞은 못 고름
       }).join('')}</div>
       ${state.month !== now ? '<button class="btn ghost" data-ym="' + now + '">이번 달로 가기</button>' : ''}`;
     openSheet(html(), (el) => el.addEventListener('click', (ev) => {
-      const b = ev.target.closest('button'); if (!b) return;
+      const b = ev.target.closest('button'); if (!b || b.disabled) return;
       if (b.dataset.y) { year += Number(b.dataset.y); el.innerHTML = html(); return; }
       if (b.dataset.ym) { state.month = b.dataset.ym; closeSheet(); render(); }
     }));
