@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261211134651'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261211134847'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -496,7 +496,7 @@
     $('#app').innerHTML = `
       <header class="topbar">
         <div class="topbar-side">
-          ${REMOTE ? '' : '<span class="mode-badge">이 기기 저장</span>'}
+          ${REMOTE ? '' : '<span class="tag">이 기기 저장</span>'}
           ${fixedTab ? `<label class="switch-row"><span>지원 포함</span><button type="button" class="switch" role="switch" aria-checked="${state.fixedWithJiwon}" aria-label="고정 탭에 지원 내역 포함" data-act="toggle-jiwon"><i></i></button></label>` : ''}
         </div>
         <div class="topbar-side end">
@@ -537,7 +537,7 @@
     document.body.classList.toggle('has-tabbar', on);
     // 내역 탭은 흰 바탕 (카드 없이). 폰 위쪽 상태바 색도 맞춤
     document.body.classList.toggle('view-history', state.view === 'history');
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', state.view === 'history' ? '#ffffff' : '#f2f4f6');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue(state.view === 'history' ? '--surface' : '--bg').trim()); // 색은 토큰에서
     $('#add-bar').hidden = state.view === 'stats'; // 통계에서는 추가하기 버튼 숨김
     bar.innerHTML = shown.map(([k, label, ic]) => `<button class="${state.view === k ? 'active' : ''}" data-view="${k}" aria-pressed="${state.view === k}">${ic}<span>${label}</span></button>`).join('');
   }
