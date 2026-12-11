@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261211135519'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261211135839'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -492,9 +492,7 @@
       const [r0, r1] = [yearMonths[0], yearMonths[yearMonths.length - 1]].map((ym) => Number(ym?.slice(5)));
       const range = !yearMonths.length ? '' : r0 === r1 ? `${r0}월` : `${r0}~${r1}월`; // 한 달뿐이면 "12월"
       const card = (title, body) => `<section class="stat-card"><h3 class="stat-title">${title}</h3>${body}</section>`;
-      const modes = [['month', '월별'], ['year', '연도별']], mi = yr ? 1 : 0;
       return `
-        <nav class="owner-tabs stat-mode" style="--n:2" aria-label="통계 기간"><i class="tab-thumb" style="--i:${state._modeAt ?? mi}"></i>${modes.map(([k, label]) => `<button class="${state.statsMode === k ? 'active' : ''}" data-smode="${k}" aria-pressed="${state.statsMode === k}">${label}</button>`).join('')}</nav>
         ${card(`${yr ? `${y}년 ${range} ` : ''}지출 <b>${won(totalExp)}</b>`, totalExp ? `<div class="bar-list">${barRows(cats, totalExp)}</div>` : `<p class="stat-empty">${yr ? '이 해' : '이번 달'} 지출이 없어요</p>`)}
         ${totalExp && people.length > 1 ? card('사람별 지출', `<div class="bar-list">${barRows(people, totalExp)}</div>`) : ''}
         ${totalExp ? card('중요도별 지출', `<div class="bar-list">${barRows(levels, totalExp)}</div>`) : ''}
@@ -538,10 +536,6 @@
     const thumb = $('#app .tab-thumb'), at = TAB_ORDER.indexOf(state.owner);
     if (thumb && state._tabAt !== at) { void thumb.offsetWidth; thumb.style.setProperty('--i', at); }
     state._tabAt = at;
-    // 통계 월별/연도별 토글도 같은 방식으로 미끄러짐
-    const mThumb = $('#app .stat-mode .tab-thumb'), mAt = state.statsMode === 'year' ? 1 : 0;
-    if (mThumb && state._modeAt !== mAt) { void mThumb.offsetWidth; mThumb.style.setProperty('--i', mAt); }
-    if (mThumb) state._modeAt = mAt;
     fitHero();
   }
 
@@ -808,7 +802,6 @@
     const step = yearMode() ? 12 : 1;
     if (t.dataset.act === 'prev') { state.month = clampYM(addMonth(state.month, -step)); return render(); }
     if (t.dataset.act === 'next') { state.month = addMonth(state.month, step); return render(); }
-    if (t.dataset.smode) { state.statsMode = t.dataset.smode; ls.set('om.statsMode', state.statsMode); return render(); }
     if (t.dataset.act === 'pick-month') return openMonthPicker();
     if (t.dataset.act === 'nav') return openNav();
     if (t.dataset.owner) { state.owner = t.dataset.owner; return render(); }
@@ -1115,23 +1108,43 @@
 
   // ================= 시트: 년·월 고르기 · 메뉴(서랍) · PIN 변경 =================
   // 년·월 고르기: 위에 년도 이동, 아래 12달 격자
+  // 월(또는 년도) 글씨를 누르면 나오는 고르기 시트.
+  // 통계 화면에서는 맨 위 토글로 월별 / 연도별을 고름: 월별이면 해 › 12달, 연도별이면 해 목록
   function openMonthPicker() {
     let year = Number(state.month.slice(0, 4));
-    const now = todayStr().slice(0, 7);
-    const html = () => `<div class="month-nav year-nav">
-        <button class="icon-btn" data-y="-1" aria-label="이전 해" title="이전 해"${year <= Number(START_YM.slice(0, 4)) ? ' disabled' : ''}>${CHEV_L}</button>
+    let mode = state.view === 'stats' ? state.statsMode : 'month', modeAt = mode === 'year' ? 1 : 0;
+    const now = todayStr().slice(0, 7), startY = Number(START_YM.slice(0, 4));
+    const toggle = () => state.view !== 'stats' ? '' : `<nav class="owner-tabs picker-mode" style="--n:2" aria-label="통계 기간"><i class="tab-thumb" style="--i:${modeAt}"></i>${[['month', '월별'], ['year', '연도별']].map(([k, label]) =>
+      `<button class="${mode === k ? 'active' : ''}" data-mode="${k}" aria-pressed="${mode === k}">${label}</button>`).join('')}</nav>`;
+    const months = () => `<div class="month-nav year-nav">
+        <button class="icon-btn" data-y="-1" aria-label="이전 해" title="이전 해"${year <= startY ? ' disabled' : ''}>${CHEV_L}</button>
         <span>${year}년</span>
         <button class="icon-btn" data-y="1" aria-label="다음 해" title="다음 해">${CHEV_R}</button>
       </div>
       <div class="cat-pick month-pick">${Array.from({ length: 12 }, (_, i) => {
         const ym = `${year}-${pad(i + 1)}`;
-        return `<button class="${ym === state.month ? 'active' : ''}${ym === now ? ' now' : ''}" data-ym="${ym}"${ym < START_YM ? ' disabled' : ''}>${i + 1}월</button>`; // 시작 달 앞은 못 고름
+        return `<button class="${ym === state.month && !yearMode() ? 'active' : ''}${ym === now ? ' now' : ''}" data-ym="${ym}"${ym < START_YM ? ' disabled' : ''}>${i + 1}월</button>`; // 시작 달 앞은 못 고름
       }).join('')}</div>
-      ${state.month !== now ? '<button class="btn ghost" data-ym="' + now + '">이번 달로 가기</button>' : ''}`;
+      ${state.month !== now || yearMode() ? '<button class="btn ghost" data-ym="' + now + '">이번 달로 가기</button>' : ''}`;
+    // 해 목록: 시작한 해부터 (보는 해·올해 중 늦은 해 + 3년)까지
+    const years = () => {
+      const last = Math.max(Number(now.slice(0, 4)), Number(state.month.slice(0, 4))) + 3;
+      return `<div class="cat-pick month-pick">${Array.from({ length: last - startY + 1 }, (_, i) => startY + i).map((yy) =>
+        `<button class="${yearMode() && yy === Number(state.month.slice(0, 4)) ? 'active' : ''}${yy === Number(now.slice(0, 4)) ? ' now' : ''}" data-yy="${yy}">${yy}년</button>`).join('')}</div>`;
+    };
+    const html = () => toggle() + (mode === 'year' ? years() : months());
+    const setMode = (m) => { state.statsMode = m; ls.set('om.statsMode', m); };
     openSheet(html(), (el) => el.addEventListener('click', (ev) => {
       const b = ev.target.closest('button'); if (!b || b.disabled) return;
+      if (b.dataset.mode) { // 토글: 흰 칸이 미끄러지고 아래 내용이 바뀜
+        if (b.dataset.mode === mode) return;
+        mode = b.dataset.mode; el.innerHTML = html();
+        const th = $('.tab-thumb', el); void th.offsetWidth; modeAt = mode === 'year' ? 1 : 0; th.style.setProperty('--i', modeAt);
+        return;
+      }
       if (b.dataset.y) { year += Number(b.dataset.y); el.innerHTML = html(); return; }
-      if (b.dataset.ym) { state.month = b.dataset.ym; closeSheet(); render(); }
+      if (b.dataset.ym) { if (state.view === 'stats') setMode('month'); state.month = b.dataset.ym; closeSheet(); render(); }
+      if (b.dataset.yy) { setMode('year'); state.month = clampYM(`${b.dataset.yy}-${state.month.slice(5)}`); closeSheet(); render(); }
     }));
   }
 

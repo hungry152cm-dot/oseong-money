@@ -397,9 +397,7 @@ body.view-history::before { background: var(--surface); }
 /* ===== 통계 ===== */
 .stat-card { margin-top: var(--space-2); padding: var(--space-5); background: var(--surface); border-radius: var(--radius-m); box-shadow: var(--shadow-m); }
 .stat-card:first-of-type { margin-top: var(--space-8); }
-/* 통계 월별 / 연도별: 사람 탭과 같은 토글. 위(사람 탭)와는 다른 영역 간격, 아래 카드와는 한 묶음처럼 가깝게 */
-.stat-mode { margin-top: var(--space-8); }
-.stat-mode + .stat-card { margin-top: var(--space-4); }
+.picker-mode { margin: 0 auto var(--space-6); } /* 년·월 고르기 시트 맨 위 월별 / 연도별 (통계에서만) */
 .stat-title { margin: 0 0 var(--space-4); }
 .stat-title b { display: block; margin-top: var(--space-1); font-size: var(--fs-headline); font-weight: var(--fw-bold); color: var(--text); letter-spacing: var(--ls-tight); font-variant-numeric: tabular-nums; } /* 홈 큰 금액과 같은 숫자 모양 */
 .stat-empty { color: var(--text-3); font-size: var(--fs-body); }
