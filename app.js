@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261211134847'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261211135146'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -1138,7 +1138,7 @@
         <div class="drawer-head"><h2>메뉴</h2><button class="icon-btn" data-n="close" aria-label="닫기" title="닫기">${CLOSE}</button></div>
         <div class="drawer-body">
           <button class="menu-item" data-n="refresh">새로고침</button>
-          ${state.month !== now ? '<button class="menu-item" data-n="today">이번 달로 가기 <small>›</small></button>' : ''}
+          ${state.month !== now ? `<button class="menu-item" data-n="today">이번 달로 가기 <span class="cat-chev">${CHEV_R}</span></button>` : ''}
           <p class="drawer-group">아래 탭</p>
           <div class="menu-item">홈 · 통계 · 내역<button type="button" class="switch" role="switch" aria-checked="${state.tabbar}" aria-label="아래 탭 보이기" data-n="tabbar"><i></i></button></div>
           <p class="drawer-group">설정</p>

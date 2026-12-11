@@ -316,7 +316,9 @@ body.view-history::before { background: var(--surface); }
 /* 카드가 아니니 줄 안쪽 여백을 줄여 내용이 화면 좌우 여백(--space-4)에 맞음. 호버 바탕은 둥글게 */
 .list.history :is(.item, .cat-row) { padding: var(--space-3); border-radius: var(--radius-s); } /* .cat-row는 불러오는 중 스켈레톤 */
 .list.history .group-h { padding: var(--space-5) var(--space-3) var(--space-1); }
-.group-h { font-size: var(--fs-caption); color: var(--text-3); font-weight: var(--fw-medium); padding: var(--space-5) var(--space-5) 0; } /* 바로 아래 줄과 가깝게 */
+/* 묶음 제목: 내역 날짜 · 통계 카드 제목 · 메뉴 묶음 이름이 같은 글자 모양을 씀 (자리·여백만 각자) */
+.group-h, .stat-title, .drawer-group { font-size: var(--fs-caption); font-weight: var(--fw-medium); color: var(--text-3); }
+.group-h { padding: var(--space-5) var(--space-5) 0; } /* 바로 아래 줄과 가깝게 */
 .item { display: flex; align-items: center; gap: var(--space-3); width: 100%; padding: var(--space-2) var(--space-5); text-align: left; }
 .item:active { background: var(--bg); }
 /* 아이콘 칸: 사람 배지·카테고리 그림·스켈레톤 칸이 같은 틀을 씀 */
@@ -392,8 +394,8 @@ body.view-history::before { background: var(--surface); }
 /* ===== 통계 ===== */
 .stat-card { margin-top: var(--space-2); padding: var(--space-5); background: var(--surface); border-radius: var(--radius-m); box-shadow: var(--shadow-m); }
 .stat-card:first-of-type { margin-top: var(--space-8); }
-.stat-title { margin: 0 0 var(--space-4); font-size: var(--fs-caption); font-weight: var(--fw-medium); color: var(--text-3); }
-.stat-title b { display: block; margin-top: var(--space-1); font-size: var(--fs-headline); font-weight: var(--fw-bold); color: var(--text); letter-spacing: var(--ls-tight); }
+.stat-title { margin: 0 0 var(--space-4); }
+.stat-title b { display: block; margin-top: var(--space-1); font-size: var(--fs-headline); font-weight: var(--fw-bold); color: var(--text); letter-spacing: var(--ls-tight); font-variant-numeric: tabular-nums; } /* 홈 큰 금액과 같은 숫자 모양 */
 .stat-empty { color: var(--text-3); font-size: var(--fs-body); }
 .bar-list { display: grid; gap: var(--space-4); }
 /* 한 줄: 홈 목록 줄과 같은 [카테고리 그림 / 사람 배지 / 중요도 점] 칸(--size-avatar) → 이름 ····· 금액 % / 그 아래 막대 */
@@ -445,7 +447,9 @@ body.view-history::before { background: var(--surface); }
 }
 @keyframes up { from { transform: translateY(100%); } }
 @keyframes fade { from { opacity: 0; } }
-.sheet-body h2 { font-size: var(--fs-title); font-weight: var(--fw-bold); margin: var(--space-1) 0 var(--space-6); }
+/* 시트·서랍 제목: 같은 글자 모양 */
+.sheet-body h2, .drawer-head h2 { font-size: var(--fs-title); font-weight: var(--fw-bold); }
+.sheet-body h2 { margin: var(--space-1) 0 var(--space-6); }
 .sheet-body > .btn { margin-top: var(--space-2); }
 
 /* 입력 */
@@ -504,9 +508,9 @@ input[type="date"].text-input { line-height: var(--control-h-m); }
 @keyframes to-right { to { transform: translateX(100%); } }
 @keyframes fade-out { to { opacity: 0; } }
 .drawer-head { flex: none; display: flex; align-items: center; justify-content: space-between; height: calc(var(--control-h-s) + var(--space-2)); margin-top: var(--space-2); padding: 0 var(--space-2) 0 var(--space-5); }
-.drawer-head h2 { margin: 0; font-size: var(--fs-title); font-weight: var(--fw-bold); }
+.drawer-head h2 { margin: 0; }
 .drawer-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-2) var(--space-5) var(--space-8); }
-.drawer-group { margin-top: var(--space-8); font-size: var(--fs-caption); font-weight: var(--fw-medium); color: var(--text-3); }
+.drawer-group { margin-top: var(--space-8); }
 .drawer-body .hint { margin-top: var(--space-4); }
 
 /* 선택지 시트, 메뉴 줄 */
@@ -515,6 +519,11 @@ input[type="date"].text-input { line-height: var(--control-h-m); }
 .menu-item { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: var(--space-4) var(--space-1); border-bottom: var(--border-hair) solid var(--line); font-size: var(--fs-body-l); font-weight: var(--fw-medium); text-align: left; }
 .menu-item:last-child, .menu-item:has(+ :not(.menu-item)) { border-bottom: 0; }
 .menu-item small { font-size: var(--fs-caption); color: var(--text-3); }
+.menu-item .cat-chev { margin-right: calc(-1 * var(--space-1)); } /* › 는 홈 카드 줄과 같은 펼침 화살표 */
+/* 누르는 메뉴 줄: 호버·눌림 바탕을 홈 카드 줄처럼 둥근 칸으로 (구분선은 그대로) */
+button.menu-item { position: relative; isolation: isolate; }
+button.menu-item::after { content: ""; position: absolute; inset: var(--space-1) calc(-1 * var(--space-2)); z-index: -1; border-radius: var(--radius-s); transition: background-color var(--dur-fast); }
+button.menu-item:active::after { background: var(--bg); }
 
 /* ===== 당겨서 새로고침 =====
    맨 위에서 아래로 당기면 ☰ 줄은 그대로, 그 아래 내용이 손가락을 따라 내려오고
@@ -575,7 +584,7 @@ input[type="date"].text-input { line-height: var(--control-h-m); }
   .seg.kind button.active.saving:hover { background: var(--saving-weak-2); }
   .text-input:not(:focus):hover { box-shadow: inset 0 0 0 var(--border-hair) var(--text-3); }
   .amount-input:not(:focus-within):hover { border-color: var(--text-3); }
-  button.menu-item:hover { background: var(--bg); }
+  button.menu-item:hover::after { background: var(--bg); }
   .mini-btn:hover { color: var(--text); }
   .tabbar button:not(.active):hover { color: var(--text-2); }
   .mc-col:hover { background: var(--bg); }
