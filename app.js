@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261211134532'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261211134651'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -457,7 +457,7 @@
     };
 
     // ---- 통계 탭: 막대 하나짜리 목록들 + 최근 6개월 지출 ----
-    // 막대 색은 한 가지(--primary): 크기만 보여줌. 누구·무엇인지는 아이콘·점·글자가 알려줌
+    // 막대 색은 한 가지(--primary): 크기만 보여줌. 누구·무엇인지는 홈과 같은 그림·사람 배지·중요도 점과 글자가 알려줌
     const barRows = (rows, total) => rows.map((r) => {
       const pct = total ? Math.round((r.value / total) * 100) : 0;
       return `<div class="bar-row" title="${esc(r.name)} ${won(r.value)} (${pct}%)">
@@ -472,7 +472,7 @@
       const cats = [...by((o) => catOf(o.e))].sort((a, b) => b[1] - a[1])
         .map(([k, v]) => ({ name: CATS.expense[k], value: v, icon: catIcon(k) }));
       const people = [...by((o) => o.e.owner)].sort((a, b) => b[1] - a[1])
-        .map(([k, v]) => ({ name: (OWNERS[k] || OWNERS.common).label, value: v, icon: `<i class="dot" style="--c:${(OWNERS[k] || OWNERS.common).color}"></i>` }));
+        .map(([k, v]) => { const ow = OWNERS[k] || OWNERS.common; return { name: ow.label, value: v, icon: `<div class="owner-ic" style="--c:${ow.color}">${ow.label}</div>` }; }); // 홈과 같은 사람 배지
       const lvMap = by((o) => lvOf(o.level));
       const levels = LEVEL_ORDER.filter((l) => lvMap.get(l)).map((l) => ({ name: LEVELS[l].label, value: lvMap.get(l), icon: `<i class="dot" style="--c:${LEVELS[l].color}"></i>` }));
       // 최근 6개월 (보고 있는 달까지). 막대를 누르면 그 달로
