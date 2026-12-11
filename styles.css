@@ -452,6 +452,10 @@ body.view-history::before { background: var(--surface); }
   padding: 0 var(--space-5) max(var(--space-8), calc(env(safe-area-inset-bottom, 0px) + var(--space-5)));
 }
 @keyframes up { from { transform: translateY(100%); } }
+/* 닫힐 때: 아래로 내려가고 막이 옅어짐 (서랍 메뉴 닫힘과 같은 --dur-base, --ease-in) */
+.sheet-leaving { pointer-events: none; }
+.sheet.closing { animation: down var(--dur-base) var(--ease-in) forwards; }
+@keyframes down { to { transform: translateY(100%); } }
 @keyframes fade { from { opacity: 0; } }
 /* 시트·서랍 제목: 같은 글자 모양 */
 .sheet-body h2, .drawer-head h2 { font-size: var(--fs-title); font-weight: var(--fw-bold); }

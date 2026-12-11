@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261211141114'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261211141232'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -173,7 +173,7 @@
     pin: null,
     entries: [],
     month: clampYM(todayStr().slice(0, 7)),
-    statsMode: ls.get('om.statsMode', 'month') === 'year' ? 'year' : 'month', // 통계: 월별 | 연도별 (이 기기에 기억)
+    statsMode: 'year', // 통계: 연도별(기본) | 월별. 앱을 열 때마다 연도별로 시작
     owner: 'all',    // 탭: all | fixed | jiwon
     open: new Set(), // 홈에서 펼친 줄 (kind[-part]:category)
     fixedWithJiwon: ls.get('om.fixedWithJiwon', true) !== false, // 고정 탭에 지원 내역 포함 (이 기기에 기억)
@@ -811,7 +811,7 @@
       return toggleWithMotion(prev);
     }
     if (t.dataset.tip !== undefined) return showChartTip(t);
-    if (t.dataset.ym) { state.month = t.dataset.ym; if (yearMode()) { state.statsMode = 'month'; ls.set('om.statsMode', 'month'); } return render(); } // 통계 막대: 그 달로 (연도별이면 월별로 바꿔서)
+    if (t.dataset.ym) { state.month = t.dataset.ym; if (yearMode()) state.statsMode = 'month'; return render(); } // 통계 막대: 그 달로 (연도별이면 월별로 바꿔서)
     if (t.dataset.add) { const [kind, category, part] = t.dataset.add.split(':'); return openForm(null, { kind, category, cycle: part === 'fixed' ? 'monthly' : 'once' }); }
     if (t.dataset.cat) return toggleCat(t);
     if (t.dataset.key) { const o = state._occs.find((x) => x.key === t.dataset.key); if (o) openForm(o); }
@@ -821,7 +821,7 @@
   // ================= 바텀시트 공통 =================
   let sheetResolve = null;
   function openSheet(html, onMount) {
-    closeSheet();
+    closeSheet(null, true); // 다른 시트로 바뀔 때는 바로 바꿈
     $('#sheet-root').innerHTML = `<div class="dim"></div><div class="sheet" role="dialog"><div class="sheet-handle" aria-hidden="true"></div><div class="sheet-body">${html}</div></div>`;
     $('#sheet-root .dim').addEventListener('click', () => closeSheet());
     enableDragClose($('#sheet-root .sheet'), $('#sheet-root .sheet-body'), $('#sheet-root .sheet-handle'), $('#sheet-root .dim'));
@@ -860,8 +860,19 @@
     handle.addEventListener('pointermove', (e) => { if (startY != null) move(e.clientY, e); });
     handle.addEventListener('pointerup', end); handle.addEventListener('pointercancel', end);
   }
-  function closeSheet(val = null) {
-    $('#sheet-root').innerHTML = '';
+  // 닫기: 시트는 아래로 내려가고 뒤의 막이 옅어짐 (열릴 때와 반대). 화면 상태는 바로 정리하고,
+  // 내려가는 모습만 따로 떼어 놓은 복사본이 보여줌 → 닫자마자 다음 동작(다른 시트 열기 등)을 해도 꼬이지 않음
+  function closeSheet(val = null, instant = false) {
+    const root = $('#sheet-root'), sheet = $('.sheet', root);
+    const dragged = sheet && sheet.style.transform.includes('100%'); // 끌어 내려서 이미 내려간 시트
+    if (sheet && !instant && !dragged && !reduceMotion()) {
+      const leaving = document.createElement('div'); leaving.className = 'sheet-leaving'; leaving.setAttribute('aria-hidden', 'true');
+      leaving.append(...root.childNodes); document.body.append(leaving);
+      $('.sheet', leaving).classList.add('closing'); $('.dim', leaving)?.classList.add('closing');
+      $('.sheet', leaving).addEventListener('animationend', () => leaving.remove(), { once: true });
+      setTimeout(() => leaving.remove(), 1000); // 혹시 끝 신호가 안 와도 치움
+    }
+    root.innerHTML = '';
     if (sheetResolve) { const r = sheetResolve; sheetResolve = null; r(val); }
   }
   // 선택지 시트: [{key, label, kind}] → 선택한 key (취소 시 null)
@@ -1129,10 +1140,11 @@
     const years = () => {
       const last = Math.max(Number(now.slice(0, 4)), Number(state.month.slice(0, 4))) + 3;
       return `<div class="cat-pick month-pick">${Array.from({ length: last - startY + 1 }, (_, i) => startY + i).map((yy) =>
-        `<button class="${yearMode() && yy === Number(state.month.slice(0, 4)) ? 'active' : ''}${yy === Number(now.slice(0, 4)) ? ' now' : ''}" data-yy="${yy}">${yy}년</button>`).join('')}</div>`;
+        `<button class="${yearMode() && yy === Number(state.month.slice(0, 4)) ? 'active' : ''}${yy === Number(now.slice(0, 4)) ? ' now' : ''}" data-yy="${yy}">${yy}년</button>`).join('')}</div>
+      ${!yearMode() || state.month.slice(0, 4) !== now.slice(0, 4) ? `<button class="btn ghost" data-yy="${now.slice(0, 4)}">올해로 가기</button>` : ''}`; // 월별의 "이번 달로 가기"와 같은 자리
     };
     const html = () => toggle() + (mode === 'year' ? years() : months());
-    const setMode = (m) => { state.statsMode = m; ls.set('om.statsMode', m); };
+    const setMode = (m) => { state.statsMode = m; };
     openSheet(html(), (el) => el.addEventListener('click', (ev) => {
       const b = ev.target.closest('button'); if (!b || b.disabled) return;
       if (b.dataset.mode) { // 토글: 흰 칸이 미끄러지고 아래 내용이 바뀜
