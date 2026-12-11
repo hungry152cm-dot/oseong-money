@@ -305,6 +305,13 @@ p { margin: 0; }
 .list + .list { margin-top: var(--space-2); } /* 지출·저금·수입(고정지출·고정저금…)은 카드를 나눔 */
 /* 내역 탭: 화면 전체가 흰 바탕, 카드 모양 없이 줄만 */
 body.view-history { background: var(--surface); }
+/* 맨 위 시계·배터리 칸: 고정된 단색 띠를 깔아 둠. 새 iOS는 이 칸 밑으로 지나가는 내용을 흐리게(블러) 보여주는데,
+   맨 위에 고정된 단색 요소가 있으면 그 색으로 칠해서 흐림이 안 생김. 바탕색과 같은 색이라 눈에는 안 보임 (잠금 화면 제외) */
+body:has(#app:not([hidden]))::before {
+  content: ""; position: fixed; top: 0; left: 0; right: 0; z-index: var(--z-bar); pointer-events: none;
+  height: max(env(safe-area-inset-top), var(--border-hair)); background: var(--bg);
+}
+body.view-history::before { background: var(--surface); }
 .view-history .add-bar { background: linear-gradient(to bottom, transparent, var(--surface) var(--space-6)); }
 .list.history { background: none; border-radius: 0; box-shadow: none; padding: 0; margin: var(--space-4) calc(-1 * var(--space-1)) 0; overflow: visible; }
 /* 카드가 아니니 줄 안쪽 여백을 줄여 내용이 화면 좌우 여백(--space-4)에 맞음. 호버 바탕은 둥글게 */
