@@ -165,6 +165,7 @@
 .skel { display: inline-block; vertical-align: middle; height: 1em; background: var(--line); border-radius: var(--radius-xs); animation: skel-pulse var(--dur-pulse) ease-in-out infinite; }
 .list .skel { background: var(--bg); }
 .skel-label, .skel-group { width: 2em; }
+.skel-strut { display: inline-block; width: 0; visibility: hidden; white-space: nowrap; } /* 막대 옆 안 보이는 글자: 줄 높이를 진짜 글자와 같게 */
 .skel-amount { width: calc(var(--space-16) + var(--space-8)); }
 .skel-amt { width: calc(var(--space-16) + var(--space-4)); }
 .skel-title { width: calc(var(--space-12) + var(--space-4)); }
