@@ -1,4 +1,4 @@
-import { Store, REMOTE, ls } from "./store.js?v=20261223133633";
+import { Store, REMOTE, ls } from "./store.js?v=20261223135014";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -32,7 +32,7 @@ function h(tag, attrs = {}, ...children) {
     else if (k === "class") el.className = v;
     else el.setAttribute(k, v === true ? "" : v);
   }
-  for (const c of children.flat()) {
+  for (const c of children.flat(Infinity)) {
     if (c == null || c === false) continue;
     el.append(c instanceof Node ? c : document.createTextNode(String(c)));
   }
@@ -49,7 +49,7 @@ const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2
 const splitList = (s) => (s || "").split(/[,，、]/).map((x) => x.trim()).filter(Boolean);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261223133633';
+const APP_VERSION = '20261223135014';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -228,7 +228,22 @@ function changePin() {
 }
 
 // ---------- 시작 ----------
-$("#today-label").textContent = fmtDate(todayStr());
+// 날짜·시계: 켜둔 채로 날이 바뀌면 오늘 기준으로 다시 그림
+let shownDay = todayStr();
+function tick() {
+  const now = new Date();
+  $("#today-label").textContent = fmtDate(todayStr());
+  $("#clock").textContent = `${now.getHours() < 12 ? "오전" : "오후"} ${now.getHours() % 12 || 12}:${pad(now.getMinutes())}`;
+  if (todayStr() !== shownDay) {
+    shownDay = todayStr();
+    state.selected = shownDay;
+    state.mealStart = new Date(new Date().setHours(0, 0, 0, 0));
+    const t = new Date(); state.calMonth = new Date(t.getFullYear(), t.getMonth(), 1);
+    render();
+  }
+}
+tick();
+setInterval(tick, 15000);
 
 function banner(msg, kind = "info") {
   const b = $("#banner");
@@ -249,10 +264,33 @@ $("#tabs").addEventListener("click", (e) => {
 });
 
 // ---------- 렌더링 ----------
+// 아이패드 가로처럼 넓은 화면: 오늘 탭이 한 화면 대시보드(오늘 | 달력 | 5일 식단)로 바뀜
+const wideQuery = window.matchMedia("(min-width: 900px) and (orientation: landscape)");
+const isWide = () => wideQuery.matches;
+function applyLayout() {
+  document.body.classList.toggle("wide", isWide());
+  if (isWide() && (state.tab === "calendar" || state.tab === "meals")) {
+    document.querySelector('#tabs button[data-tab="today"]').click();
+    return;
+  }
+  render();
+}
+wideQuery.addEventListener("change", applyLayout);
+document.body.classList.toggle("wide", isWide());
+
+function renderDashboard() {
+  const col = (title, ...kids) => h("div", { class: "dash-col" }, h("p", { class: "dash-title" }, title), ...kids);
+  return h("div", { class: "dash" },
+    col("오늘", renderToday()),
+    col("달력", renderCalendar().slice(0, 2)), // 그날 식단은 오른쪽 식단 칸에 있으니 뺌
+    col("식단", renderMeals()),
+  );
+}
+
 function render() {
   const sec = $(`#tab-${state.tab}`);
   if (!sec || $("#app").hidden) return;
-  const view = { today: renderToday, calendar: renderCalendar, meals: renderMeals, foods: renderFoods }[state.tab];
+  const view = { today: () => (isWide() ? [renderDashboard()] : renderToday()), calendar: renderCalendar, meals: renderMeals, foods: renderFoods }[state.tab];
   sec.replaceChildren(...view().flat(Infinity).filter((x) => x instanceof Node));
 }
 

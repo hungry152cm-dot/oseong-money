@@ -154,3 +154,23 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); bo
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* 시계: 넓은 화면(아이패드 가로)에서만 */
+.clock { display: none; margin: 0 16px 0 0; font-size: 28px; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+
+/* ---------- 아이패드 가로: 한 화면 대시보드 ---------- */
+body.wide { max-width: none; padding: 0 24px calc(72px + env(safe-area-inset-bottom)); height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
+body.wide .top { padding: calc(12px + env(safe-area-inset-top)) 4px 12px; }
+body.wide .top h1 { font-size: 26px; }
+body.wide .sub { font-size: 17px; }
+body.wide .clock { display: block; }
+body.wide main { flex: 1; min-height: 0; }
+body.wide #tab-today { height: 100%; }
+body.wide #tab-foods { height: 100%; overflow-y: auto; max-width: 720px; margin: 0 auto; }
+body.wide .tabs button[data-tab="calendar"], body.wide .tabs button[data-tab="meals"] { display: none; }
+.dash { display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 16px; height: 100%; }
+.dash-col { min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-bottom: 16px; scrollbar-width: none; }
+.dash-col::-webkit-scrollbar { display: none; }
+.dash-title { position: sticky; top: 0; z-index: 1; margin: 0; padding: 0 4px 8px; background: var(--bg); color: var(--muted); font-size: 13px; font-weight: 600; }
+body.wide .day { min-height: 56px; }
+body.wide .meal-row { font-size: 16px; }

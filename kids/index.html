@@ -5,13 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f2f4f6">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="우리아이">
   <title>우리 아이 — 어린이집 일정 & 식단</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-  <link rel="stylesheet" href="style.css?v=20261223133633">
+  <link rel="stylesheet" href="style.css?v=20261223135014">
 </head>
 <body>
   <header class="top">
@@ -19,6 +21,8 @@
       <h1>우리 아이</h1>
       <p id="today-label" class="sub"></p>
     </div>
+    <span class="grow"></span>
+    <p id="clock" class="clock"></p>
     <button id="menu-btn" class="icon-btn" type="button" aria-label="메뉴" hidden>☰</button>
   </header>
 
@@ -68,7 +72,7 @@
 
   <div id="toast" class="toast" role="status"></div>
 
-  <script src="config.js?v=20261223133633"></script>
-  <script type="module" src="app.js?v=20261223133633"></script>
+  <script src="config.js?v=20261223135014"></script>
+  <script type="module" src="app.js?v=20261223135014"></script>
 </body>
 </html>
