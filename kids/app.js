@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261223141423";
-import { Store, REMOTE, ls } from "./store.js?v=20261223141423";
+import { HOLIDAYS } from "./holidays.js?v=20261223141758";
+import { Store, REMOTE, ls } from "./store.js?v=20261223141758";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -50,7 +50,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261223141423';
+const APP_VERSION = '20261223141758';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -264,10 +264,11 @@ function renderHome() {
           : weekDiff(d) < 0 ? h("span", { class: "wk-chip last" }, "지난 주")
           : weekDiff(d) > 0 ? h("span", { class: "wk-chip next" }, "다음 주") : null),
       // ① 공휴일(자동) + 일정
-      holiday && h("div", { class: "wk-ev t-holiday" }, emoji(holidayIcon(holiday)), h("span", {}, holiday)),
-      evs.map((e) => h("div", { class: `wk-ev ${(EVENT_TYPES[e.type] || EVENT_TYPES["기타"]).cls}` },
+      // 공휴일·일정은 최대 3개, 각각 한 줄. 휴원·방학은 아래 어린이집 칸에 나오니 위에는 안 보여 줌
+      [holiday && h("div", { class: "wk-ev t-holiday" }, emoji(holidayIcon(holiday)), h("span", { class: "wk-ev-text" }, holiday)),
+      ...evs.filter((e) => e.type !== "휴원").map((e) => h("div", { class: `wk-ev ${(EVENT_TYPES[e.type] || EVENT_TYPES["기타"]).cls}` },
         emoji(eventIcon(e)),
-        h("span", {}, e.title, e.time && h("small", {}, " " + hm(e.time))))),
+        h("span", { class: "wk-ev-text" }, e.title, e.time && h("small", {}, " " + hm(e.time)))))].filter(Boolean).slice(0, 3),
       h("div", { class: "wk-rows" },
         row("이유식", food, info.babyfoodNote),
         row("어린이집", care, (info.daycareFrom || info.daycareTo) ? info.daycareNote : null)));
@@ -277,7 +278,7 @@ function renderHome() {
   // 화살표는 버튼이 아니고, 손으로 밀고 있을 때만 잠깐 보이는 표시
   const arrow = (dir) => { const b = h("span", { class: `strip-arrow ${dir}`, "aria-hidden": "true" }); b.innerHTML = CHEV_SVG; return b; };
   return h("div", { class: "week" }, topArea,
-    h("div", { class: "strip-wrap", id: "strip-wrap" }, h("div", { class: "strip", id: "strip", onscroll: stripScrolled }, dayBlocks), arrow("left"), arrow("right")));
+    h("div", { class: "strip-wrap", id: "strip-wrap" }, h("div", { class: "strip", id: "strip", onscroll: stripScrolled, onpointerdown: (e) => { e.currentTarget.parentElement.dataset.touched = "1"; }, ontouchstart: (e) => { e.currentTarget.parentElement.dataset.touched = "1"; } }, dayBlocks), arrow("left"), arrow("right")));
 }
 
 
@@ -291,8 +292,6 @@ async function refreshAll() {
 }
 document.addEventListener("touchstart", (e) => {
   if ($("#app").hidden || sheet.open || e.touches.length !== 1) { pull = null; return; }
-  const block = e.target.closest(".wk-block");
-  if (block && block.scrollTop > 0) { pull = null; return; } // 블록 안을 스크롤 중이면 무시
   pull = { y: e.touches[0].clientY, x: e.touches[0].clientX, d: 0 };
 }, { passive: true });
 document.addEventListener("touchmove", (e) => {
@@ -336,10 +335,10 @@ function stripEdges() {
 let scrollHide = null;
 function stripScrolled() {
   stripEdges();
-  const w = $("#strip-wrap"); if (!w) return;
+  const w = $("#strip-wrap"); if (!w || !w.dataset.touched) return; // 손으로 밀 때만
   w.classList.add("scrolling");
   clearTimeout(scrollHide);
-  scrollHide = setTimeout(() => w.classList.remove("scrolling"), 900);
+  scrollHide = setTimeout(() => { w.classList.remove("scrolling"); delete w.dataset.touched; }, 900);
 }
 let stripDay = null; // 카드 줄 위치를 맞춘 날 (날이 바뀌면 다시 오늘로)
 function render() {
@@ -348,10 +347,34 @@ function render() {
   const keep = old && stripDay === todayStr() ? old.scrollLeft : null;
   $("#home").replaceChildren(renderHome());
   const strip = $("#strip");
-  if (keep != null) strip.scrollLeft = keep;
-  else { strip.scrollLeft = strip.querySelector(".is-today").offsetLeft - strip.offsetLeft; stripDay = todayStr(); }
+  if (keep != null) { stripPad(); strip.scrollLeft = keep; }
+  else { goToday(); stripDay = todayStr(); }
   stripEdges();
+  fitCards();
 }
+// 기본 위치: 가운데 카드 4장(오늘부터)이 온전히 보이고 양옆에 카드가 조금씩 보임.
+// 멈추는 위치도 같은 자리(scroll-padding)라 밀어도 늘 4장 + 양옆 조금
+function stripPad() {
+  const st = $("#strip"); if (!st) return 0;
+  const c = st.firstElementChild.getBoundingClientRect().width, g = parseFloat(getComputedStyle(st).columnGap) || 0;
+  const pad = (st.clientWidth - (4 * c + 3 * g)) / 2;
+  st.style.scrollPaddingLeft = `${pad}px`;
+  return pad;
+}
+function goToday() {
+  const st = $("#strip"); if (!st) return;
+  st.scrollLeft = st.querySelector(".is-today").offsetLeft - st.offsetLeft - stripPad();
+}
+// 카드 안 내용이 다 보이게 맞춤 (스크롤 없음)
+function fitCards() {
+  const week = document.querySelector(".week"); if (!week) return;
+  const over = () => [...week.querySelectorAll(".wk-block")].some((c) => c.scrollHeight > c.clientHeight + 1);
+  week.classList.remove("tight"); week.style.removeProperty("--fit");
+  if (!over()) return;
+  week.classList.add("tight");
+  for (let f = 0.9; over() && f >= 0.4; f -= 0.1) week.style.setProperty("--fit", f.toFixed(1));
+}
+window.addEventListener("resize", () => { stripPad(); fitCards(); });
 
 // ---------- 편집 시트 ----------
 const sheet = $("#sheet");

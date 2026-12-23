@@ -165,6 +165,7 @@
   --ls-base: 0;
   --ls-tight: 0;
   --lh-text: 1.6;
+  --size-ev-icon: 32px; /* 일정·공휴일 그림 (글씨 한 줄 높이와 같게) */
   --lh-display: 1.1; /* 큰 시계만: 1.6이면 글자 위아래 빈 공간이 너무 커서 */
   /* 홈패드 최소 글씨 20px: 작은 글씨 토큰을 20 이상으로 끌어올림 (크기 순서는 유지) */
   --fs-micro: 20px;
@@ -197,8 +198,8 @@ button { border: 0; background: none; cursor: pointer; padding: 0; }
 
 /* ---------- 한 화면: 맨 위 ☰ 줄 + 2행 × 5열 ---------- */
 body { margin: 0; height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-direction: column;
-  padding: 0 calc(var(--space-5) + env(safe-area-inset-right)) calc(var(--space-4) + env(safe-area-inset-bottom)) calc(var(--space-5) + env(safe-area-inset-left)); }
-.top { display: flex; justify-content: flex-end; padding: calc(var(--space-2) + env(safe-area-inset-top)) 0 var(--space-2); } /* 맨 위: 햄버거 버튼만 */
+  padding: calc(var(--space-5) + env(safe-area-inset-top)) calc(var(--space-5) + env(safe-area-inset-right)) calc(var(--space-4) + env(safe-area-inset-bottom)) calc(var(--space-5) + env(safe-area-inset-left)); }
+.top { position: absolute; z-index: var(--z-bar); top: calc(var(--space-2) + env(safe-area-inset-top)); right: calc(var(--space-5) + env(safe-area-inset-right)); } /* 맨 위 오른쪽: 햄버거 버튼만 (떠 있음, 날짜·시간을 위로 올리려고) */
 .icon-btn { width: var(--control-h-s); height: var(--control-h-s); border-radius: var(--radius-full); color: var(--text-2); display: grid; place-items: center; corner-shape: var(--corner); transition: background var(--dur-fast); }
 .icon-btn svg { width: var(--icon-size); height: var(--icon-size); }
 .icon-btn:hover, .icon-btn:active { background: var(--line); }
@@ -225,7 +226,6 @@ main { flex: 1; min-height: 0; }
   overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; min-height: 0; }
 .strip::-webkit-scrollbar { display: none; }
 /* 옆에 카드가 더 있으면: 그쪽 끝을 흐리게 + 화살표 */
-.strip-wrap.more-right .strip { mask-image: linear-gradient(to right, #000 90%, transparent); }
 .strip-arrow { position: absolute; top: 50%; translate: 0 -50%; width: var(--control-h-l); height: var(--control-h-l); border-radius: var(--radius-full); display: grid; place-items: center;
   background: var(--surface); color: var(--text-2); box-shadow: var(--shadow-m); opacity: 0; pointer-events: none; transition: opacity var(--dur-base); z-index: var(--z-bar); }
 .strip-arrow svg { width: var(--icon-size); height: var(--icon-size); }
@@ -235,14 +235,13 @@ main { flex: 1; min-height: 0; }
 .strip-wrap.scrolling.more-left .strip-arrow.left, .strip-wrap.scrolling.more-right .strip-arrow.right { opacity: 1; } /* 미는 동안에만 */
 .strip > .wk-block { scroll-snap-align: start; }
 /* 윗줄: 왼쪽 세 칸어치에 시간·날짜 (블록 없음). 나머지 두 칸은 비움 */
-.now { grid-row: 1; grid-column: 1 / 4; display: flex; flex-direction: column; justify-content: flex-start; padding: 0 0 var(--space-5) var(--space-2); min-width: 0; }
-.now-time { line-height: var(--lh-display); font-size: var(--fs-display); font-weight: var(--fw-bold); letter-spacing: var(--ls-tight); white-space: nowrap; }
-.now-date { margin-bottom: var(--space-6); font-size: var(--fs-display-sub); font-weight: var(--fw-semibold); color: var(--text-2); letter-spacing: var(--ls-tight); white-space: nowrap; }
+.now { grid-row: 1; grid-column: 1 / 4; display: flex; flex-direction: column; justify-content: flex-start; padding: 0 0 calc(var(--space-5) + var(--space-12) + var(--space-3)) var(--space-2); min-width: 0; } /* 아래 여백: ☰ 줄이 빠진 만큼 더해서 카드 높이는 그대로 */
+.now-time { line-height: var(--lh-display); font-size: calc(var(--fs-display) * var(--fit, 1)); font-weight: var(--fw-bold); letter-spacing: var(--ls-tight); white-space: nowrap; }
+.now-date { line-height: var(--lh-display); margin-bottom: var(--space-6); font-size: calc(var(--fs-display-sub) * max(var(--fit, 1), .8)); font-weight: var(--fw-semibold); color: var(--text-2); letter-spacing: var(--ls-tight); white-space: nowrap; }
 
 /* 아랫줄: 날짜별 흰 블록 */
-.wk-block { background: var(--surface); border-radius: var(--radius-m); corner-shape: var(--corner); box-shadow: var(--shadow-m); padding: var(--space-4); min-height: 0; overflow-y: auto; scrollbar-width: none; cursor: default;
+.wk-block { background: var(--surface); border-radius: var(--radius-m); corner-shape: var(--corner); box-shadow: var(--shadow-m); padding: var(--space-4); min-height: 0; overflow: hidden; cursor: default;
   display: flex; flex-direction: column; gap: var(--space-2); }
-.wk-block::-webkit-scrollbar { display: none; }
 .wk-block.past { background: var(--line); box-shadow: none; } /* 지난 날짜는 회색 카드 */
 .wk-block.is-today { outline: var(--border-bold) solid var(--primary); outline-offset: calc(-1 * var(--border-bold)); }
 .wk-head { display: flex; align-items: baseline; gap: var(--space-2); }
@@ -254,15 +253,11 @@ main { flex: 1; min-height: 0; }
 .wk-chip.last { color: var(--on-color); background: var(--text-3); } /* 회색 카드보다 진하게 */
 .wk-chip.next { color: var(--primary); background: var(--primary-weak); }
 .wk-note { margin: auto; color: var(--text-3); font-size: var(--fs-body); }
-.wk-ev { display: flex; color: var(--text); gap: var(--space-2); align-items: flex-start; font-size: var(--fs-body); font-weight: var(--fw-semibold); word-break: keep-all; overflow-wrap: anywhere;
+.wk-ev { display: flex; color: var(--text); gap: var(--space-2); align-items: center; font-size: var(--fs-body); font-weight: var(--fw-semibold);
   padding: var(--space-2) var(--space-3); border-radius: var(--radius-s); corner-shape: var(--corner); background: var(--bg); }
-.wk-ev.t-event { background: var(--primary-weak); }
-.wk-ev.t-bring { background: var(--bring-weak); }
-.wk-ev.t-off { background: var(--danger-weak-2); }
-.wk-ev.t-health { background: var(--saving-weak); }
-.wk-ev-icon { flex: none; width: var(--icon-size); height: var(--icon-size); margin-top: calc((var(--fs-body) * var(--lh-text) - var(--icon-size)) / 2); }
+.wk-ev-icon { flex: none; width: var(--size-ev-icon); height: var(--size-ev-icon); }
+.wk-ev-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* 일정은 무조건 한 줄 */
 .wk-ev small { font-size: var(--fs-caption); font-weight: var(--fw-regular); }
-.wk-ev.t-holiday { background: var(--danger-weak); }
 .wk-rows { margin-top: auto; display: flex; flex-direction: column; gap: var(--space-2); }
 .wk-row { display: flex; flex-direction: column; }
 .wk-label { font-size: var(--fs-caption); color: var(--text-3); font-weight: var(--fw-medium); }
@@ -317,3 +312,14 @@ input:focus, select:focus, textarea:focus { outline: var(--border-bold) solid va
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* 카드 안은 절대 스크롤 없음: 내용이 넘치면 app.js fitCards()가
+   1) 카드 안 간격을 좁히고(.week.tight) 2) 그래도 넘치면 위 시계를 줄여(--fit) 카드 높이를 늘림. 글씨는 20 밑으로 안 줄임 */
+.week.tight .wk-block { padding: var(--space-3); gap: var(--space-1); }
+.week.tight .wk-ev { padding: var(--space-1) var(--space-2); }
+.week.tight .wk-rows { gap: var(--space-1); }
+.week.tight .wk-ev, .week.tight .wk-row, .week.tight .wk-value { line-height: 1.35; }
+
+/* 카드 안쪽 여백을 위아래·양옆 같게: 줄간격 1.6 때문에 첫 줄 위·마지막 줄 아래에 생기는 빈 공간만큼 빼 줌 */
+.wk-head { margin-top: calc((1 - var(--lh-text)) * var(--fs-headline) / 2); }
+.wk-rows > .wk-row:last-child { margin-bottom: calc((1 - var(--lh-text)) * var(--fs-body-l) / 2); }
