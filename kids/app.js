@@ -1,4 +1,4 @@
-import { Store, REMOTE, ls } from "./store.js?v=20261223135607";
+import { Store, REMOTE, ls } from "./store.js?v=20261223135734";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -41,7 +41,7 @@ const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2
 const splitList = (s) => (s || "").split(/[,，、]/).map((x) => x.trim()).filter(Boolean);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261223135607';
+const APP_VERSION = '20261223135734';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -240,35 +240,42 @@ const WEEK_DAYS = 5; // 열 개수 (오늘부터 며칠)
 function renderHome() {
   const today = todayStr();
   const days = Array.from({ length: WEEK_DAYS }, (_, i) => ymd(addDays(new Date(), i)));
-  const heads = days.map((d) => {
+  // 윗줄: 비워 둠 (나중에 넣을 내용 고민 중)
+  const topArea = h("div", { class: "wk-top" });
+  // 아랫줄: 날짜별 블록. 안에 요일·날짜, 일정, 식단
+  const dayBlocks = days.map((d) => {
     const dt = parseYmd(d);
-    return h("div", { class: `wk-head ${d === today ? "is-today" : ""} ${dt.getDay() === 0 ? "sun" : dt.getDay() === 6 ? "sat" : ""}` },
-      h("span", { class: "wk-dow" }, d === today ? "오늘" : WEEK[dt.getDay()]),
-      h("span", { class: "wk-date" }, `${dt.getMonth() + 1}/${dt.getDate()}`));
-  });
-  const eventBlocks = days.map((d) => {
     const evs = eventsOn(d);
     const off = evs.some((e) => e.type === "휴원");
-    return h("div", { class: `wk-block ${d === today ? "is-today" : ""} ${off ? "off" : ""}`, onclick: () => editEvent({ date: d }) },
-      evs.length
-        ? evs.map((e) => h("div", { class: `wk-ev ${(EVENT_TYPES[e.type] || EVENT_TYPES["기타"]).cls}`, onclick: (ev) => { ev.stopPropagation(); editEvent(e); } },
-            h("span", { class: "wk-ev-icon" }, (EVENT_TYPES[e.type] || EVENT_TYPES["기타"]).icon),
-            h("span", {}, e.title, e.time && h("small", {}, " " + e.time))))
-        : h("span", { class: "wk-empty" }, "+"));
-  });
-  const mealBlocks = days.map((d) => {
     const m = state.meals[d];
-    const off = eventsOn(d).some((e) => e.type === "휴원");
+    const hasMeal = m && MEAL_SLOTS.some(([k]) => m[k]);
     const newFoods = splitList(m?.newFoods);
-    return h("div", { class: `wk-block ${d === today ? "is-today" : ""}`, onclick: () => editMeal(d) },
-      off && !m ? h("span", { class: "wk-note" }, "휴원")
-      : m && MEAL_SLOTS.some(([k]) => m[k])
-        ? [MEAL_SLOTS.filter(([k]) => m[k]).map(([k, label]) =>
-            h("div", { class: "wk-meal" }, h("span", { class: "wk-label" }, label), h("span", {}, m[k]))),
-           newFoods.length > 0 && h("div", { class: "chips" }, newFoods.map((n) => h("span", { class: "chip new" }, "🆕 " + n)))]
-        : h("span", { class: "wk-empty" }, "+"));
+    const dowCls = dt.getDay() === 0 ? "sun" : dt.getDay() === 6 ? "sat" : "";
+    return h("div", { class: `wk-block ${d === today ? "is-today" : ""} ${off ? "off" : ""}`, onclick: () => openDay(d) },
+      h("div", { class: `wk-head ${dowCls}` },
+        h("span", { class: "wk-dow" }, WEEK[dt.getDay()]),
+        h("span", { class: "wk-date" }, `${dt.getMonth() + 1}/${dt.getDate()}`),
+        d === today && h("span", { class: "wk-today" }, "오늘")),
+      evs.map((e) => h("div", { class: `wk-ev ${(EVENT_TYPES[e.type] || EVENT_TYPES["기타"]).cls}`, onclick: (ev) => { ev.stopPropagation(); editEvent(e); } },
+        h("span", { class: "wk-ev-icon" }, (EVENT_TYPES[e.type] || EVENT_TYPES["기타"]).icon),
+        h("span", {}, e.title, e.time && h("small", {}, " " + e.time)))),
+      hasMeal && MEAL_SLOTS.filter(([k]) => m[k]).map(([k, label]) =>
+        h("div", { class: "wk-meal" }, h("span", { class: "wk-label" }, label), h("span", {}, m[k]))),
+      newFoods.length > 0 && h("div", { class: "chips" }, newFoods.map((n) => h("span", { class: "chip" }, "🆕 " + n))),
+      !evs.length && !hasMeal && h("span", { class: "wk-empty" }, "+"));
   });
-  return h("div", { class: "week" }, heads, eventBlocks, mealBlocks);
+  return h("div", { class: "week" }, topArea, dayBlocks);
+}
+
+// 날짜 블록을 누르면: 식단 편집 / 일정 추가
+function openDay(d) {
+  openSheet({
+    title: fmtDate(d),
+    actions: [
+      ["🥣 식단 편집", () => editMeal(d)],
+      ["📅 일정 추가", () => editEvent({ date: d })],
+    ],
+  });
 }
 
 // ---------- 아래로 당겼다 놓으면 새로고침 ----------

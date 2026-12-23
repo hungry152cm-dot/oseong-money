@@ -61,16 +61,17 @@ button { font: inherit; letter-spacing: inherit; border: 0; border-radius: 12px;
 .banner.error { background: var(--off-weak); color: var(--off); }
 
 /* ---------- 2행 × 7열 흰 블록 ---------- */
-.week { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: auto 1fr 1fr; gap: 10px; height: 100%; }
-.wk-head { display: flex; align-items: baseline; justify-content: center; gap: 6px; padding: 2px 0; color: var(--ink-2); }
-.wk-dow { font-size: 15px; font-weight: 700; }
-.wk-date { font-size: 13px; color: var(--muted); }
+.week { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: 1fr 1fr; gap: 10px; height: 100%; }
+.wk-head { display: flex; align-items: baseline; gap: 6px; color: var(--ink); }
+.wk-dow { font-size: 20px; font-weight: 700; }
+.wk-date { font-size: 15px; color: var(--muted); font-weight: 600; }
 .wk-head.sun .wk-dow { color: var(--off); }
 .wk-head.sat .wk-dow { color: var(--accent); }
-.wk-head.is-today .wk-dow, .wk-head.is-today .wk-date { color: var(--accent); }
+.wk-today { margin-left: auto; align-self: center; font-size: 12px; font-weight: 700; color: #fff; background: var(--accent); padding: 2px 8px; border-radius: 999px; }
 .wk-block { background: var(--card); border-radius: var(--radius); padding: 12px; min-height: 0; overflow-y: auto; scrollbar-width: none; cursor: pointer;
   display: flex; flex-direction: column; gap: 8px; box-shadow: 0 2px 12px rgba(0, 0, 0, .05); }
 .wk-block::-webkit-scrollbar { display: none; }
+.wk-top { grid-column: 1 / -1; } /* 윗줄: 비워 둠 */
 .wk-block:hover { background: #f9fafb; }
 .wk-block.is-today { outline: 2px solid var(--accent); outline-offset: -2px; }
 .wk-block.off { background: var(--off-weak); }
