@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261223150152";
-import { Store, REMOTE, ls } from "./store.js?v=20261223150152";
+import { HOLIDAYS } from "./holidays.js?v=20261223150320";
+import { Store, REMOTE, ls } from "./store.js?v=20261223150320";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -23,6 +23,8 @@ const holidayIcon = (name) => (HOLIDAY_ICONS.find(([k]) => name.includes(k)) || 
 // 일정 그림: 직접 지정 > 방학(겨울 눈사람, 그 외 바닷가) > 종류별
 const eventIcon = (e) => e.icon || (e.title.includes("방학") ? ([11, 0, 1].includes(parseYmd(e.date).getMonth()) ? "snowman" : "beach-with-umbrella")
   : (EVENT_TYPES[e.type] || EVENT_TYPES["기타"]).icon);
+// 1순위 일정: 엄마·아빠 일정, 엄마아빠 함께 일정(결혼기념일 등은 family: true 로 저장)
+const isFamily = (e) => e.family === true || /엄마|아빠/.test(e.title);
 const evItem = (e) => h("div", { class: `wk-ev ${(EVENT_TYPES[e.type] || EVENT_TYPES["기타"]).cls}` },
   emoji(eventIcon(e)), h("span", { class: "wk-ev-text" }, e.title, e.time && h("small", {}, " " + hm(e.time))));
 const emoji = (name) => h("img", { class: "wk-ev-icon", src: `emoji/${name}.svg`, alt: "" });
@@ -52,7 +54,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261223150152';
+const APP_VERSION = '20261223150320';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -283,9 +285,9 @@ function renderHome() {
       //    휴원·방학은 아래 어린이집 칸에 나오니 위에는 안 보여 줌
       (() => {
         const items = [
-          ...evs.filter((e) => e.type !== "휴원" && e.title.includes("엄마")).map(evItem),
+          ...evs.filter((e) => e.type !== "휴원" && isFamily(e)).map(evItem),
           holiday && h("div", { class: "wk-ev t-holiday" }, emoji(holidayIcon(holiday)), h("span", { class: "wk-ev-text" }, holiday)),
-          ...evs.filter((e) => e.type !== "휴원" && !e.title.includes("엄마")).map(evItem),
+          ...evs.filter((e) => e.type !== "휴원" && !isFamily(e)).map(evItem),
         ].filter(Boolean);
         if (d === today || items.length <= 1) return items;
         items[0].append(h("span", { class: "wk-more" }, `+${items.length - 1}`));
