@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261223142137";
-import { Store, REMOTE, ls } from "./store.js?v=20261223142137";
+import { HOLIDAYS } from "./holidays.js?v=20261223142320";
+import { Store, REMOTE, ls } from "./store.js?v=20261223142320";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -14,7 +14,7 @@ const EVENT_TYPES = {
 };
 // 공휴일 이름 → 그림 (앞에서부터 처음 맞는 것)
 const HOLIDAY_ICONS = [
-  ["신정", "sunrise-over-mountains"], ["설날", "kite"], ["추석", "full-moon"], ["성탄절", "christmas-tree"],
+  ["신정", "sunrise-over-mountains"], ["설날", "kite"], ["추석", "full-moon"], ["크리스마스", "christmas-tree"],
   ["어린이날", "balloon"], ["부처님", "lotus"], ["현충일", "white-flower"], ["한글날", "memo"],
   ["노동절", "hammer-and-wrench"], ["선거", "ballot-box-with-ballot"],
   ["삼일절", "triangular-flag"], ["광복절", "triangular-flag"], ["개천절", "triangular-flag"], ["제헌절", "triangular-flag"],
@@ -50,7 +50,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261223142137';
+const APP_VERSION = '20261223142320';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -233,13 +233,14 @@ const weekDiff = (d) => Math.round((startOfWeek(parseYmd(d)) - startOfWeek(new D
 const hm = (t) => (t || "").replace(/^0(\d)/, "$1");
 function renderHome() {
   const today = todayStr();
-  const days = Array.from({ length: RANGE_DAYS * 2 + 1 }, (_, i) => ymd(addDays(new Date(), i - RANGE_DAYS)));
-  // 윗줄: 왼쪽 세 칸어치에 날짜·요일, 그 아래 현재 시간 (블록 없이 큰 글씨). 나머지 두 칸은 비워 둠
+  // 오늘은 왼쪽 큰 카드로 따로, 넘기는 줄에는 지난 7일 + 내일부터 7일
+  const days = Array.from({ length: RANGE_DAYS * 2 + 1 }, (_, i) => ymd(addDays(new Date(), i - RANGE_DAYS))).filter((d) => d !== today);
+  // 오른쪽 위: 날짜·요일, 그 아래 현재 시간 (블록 없이 큰 글씨)
   const topArea = h("div", { class: "now" },
     h("div", { class: "now-date", id: "now-date" }, dateText()),
     h("div", { class: "now-time", id: "now-time" }, timeText()));
   // 아랫줄: 날짜별 블록. 카드에는 세 가지만: ① 공휴일·일정 ② 시판 이유식 여부 ③ 어린이집 시간
-  const dayBlocks = days.map((d) => {
+  const card = (d) => {
     const dt = parseYmd(d);
     const evs = eventsOn(d);
     const holiday = HOLIDAYS[d];
@@ -272,12 +273,14 @@ function renderHome() {
       h("div", { class: "wk-rows" },
         row("이유식", food, info.babyfoodNote),
         row("어린이집", care, (info.daycareFrom || info.daycareTo) ? info.daycareNote : null)));
-  });
-  // 아랫줄: 좌우로 넘기는 카드 줄 (4.5장씩 보임, CSS .strip)
+  };
+  const dayBlocks = days.map(card);
+  // 오른쪽 아래: 좌우로 넘기는 카드 줄 (3장 + 양옆 조금, CSS .strip)
   // 양옆에 더 있으면 그쪽 끝이 흐려짐. 밀고 있는 동안엔 화살표도 보임
   // 화살표는 버튼이 아니고, 손으로 밀고 있을 때만 잠깐 보이는 표시
   const arrow = (dir) => { const b = h("span", { class: `strip-arrow ${dir}`, "aria-hidden": "true" }); b.innerHTML = CHEV_SVG; return b; };
-  return h("div", { class: "week" }, topArea,
+  // 왼쪽: 오늘 큰 카드 (위아래 두 줄 높이)
+  return h("div", { class: "week" }, card(today), topArea,
     h("div", { class: "strip-wrap", id: "strip-wrap" }, h("div", { class: "strip", id: "strip", onscroll: stripScrolled, onpointerdown: (e) => { e.currentTarget.parentElement.dataset.touched = "1"; }, ontouchstart: (e) => { e.currentTarget.parentElement.dataset.touched = "1"; } }, dayBlocks), arrow("left"), arrow("right")));
 }
 
@@ -352,18 +355,21 @@ function render() {
   stripEdges();
   fitCards();
 }
-// 기본 위치: 가운데 카드 4장(오늘부터)이 온전히 보이고 양옆에 카드가 조금씩 보임.
-// 멈추는 위치도 같은 자리(scroll-padding)라 밀어도 늘 4장 + 양옆 조금
+// 기본 위치: 가운데 카드 3장(내일부터)이 온전히 보이고 양옆에 카드가 조금씩 보임.
+// 멈추는 위치도 같은 자리(scroll-padding)라 밀어도 늘 3장 + 양옆 조금
+const STRIP_FULL = 3; // 넘기는 줄 가운데 온전히 보이는 카드 수 (CSS .strip 의 3.5 와 같게)
 function stripPad() {
   const st = $("#strip"); if (!st) return 0;
   const c = st.firstElementChild.getBoundingClientRect().width, g = parseFloat(getComputedStyle(st).columnGap) || 0;
-  const pad = (st.clientWidth - (4 * c + 3 * g)) / 2;
+  const pad = (st.clientWidth - (STRIP_FULL * c + (STRIP_FULL - 1) * g)) / 2;
   st.style.scrollPaddingLeft = `${pad}px`;
   return pad;
 }
 function goToday() {
   const st = $("#strip"); if (!st) return;
-  st.scrollLeft = st.querySelector(".is-today").offsetLeft - st.offsetLeft - stripPad();
+  // 기본 위치: 내일부터 3장이 가운데, 왼쪽에 어제 조금
+  const first = [...st.children].find((c) => c.dataset.date > todayStr());
+  st.scrollLeft = first.offsetLeft - st.offsetLeft - stripPad();
 }
 // 카드 안 내용이 다 보이게 맞춤 (스크롤 없음)
 function fitCards() {
