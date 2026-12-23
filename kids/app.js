@@ -1,4 +1,4 @@
-import { Store, REMOTE, ls } from "./store.js?v=20261223132026";
+import { Store, REMOTE, ls } from "./store.js?v=20261223133633";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -49,7 +49,7 @@ const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2
 const splitList = (s) => (s || "").split(/[,，、]/).map((x) => x.trim()).filter(Boolean);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261223132026';
+const APP_VERSION = '20261223133633';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
