@@ -158,13 +158,20 @@
 
 /* 홈패드에만 필요한 토큰 (가계부에 맞는 값이 없어서 추가) */
 :root {
-  --fs-display: clamp(80px, min(13vw, 19vh), 220px);  /* 홈 윗줄 현재 시간 */
+  --fs-display: clamp(80px, min(13vw, 15vh), 220px);  /* 홈 윗줄 현재 시간 */
   --fs-display-sub: clamp(32px, min(4.6vw, 6.6vh), 72px); /* 홈 윗줄 날짜·요일 */
   --bring-weak: color-mix(in srgb, var(--lv2) var(--tint), var(--surface)); /* 준비물 일정 바탕 (노랑 옅게) */
   /* 홈패드 글씨: 자간 0, 줄간격 1.6 (가계부 토큰 값을 여기서만 덮어씀) */
   --ls-base: 0;
   --ls-tight: 0;
   --lh-text: 1.6;
+  /* 홈패드 최소 글씨 20px: 작은 글씨 토큰을 20 이상으로 끌어올림 (크기 순서는 유지) */
+  --fs-micro: 20px;
+  --fs-caption: 20px;
+  --fs-body: 20px;
+  --fs-body-l: 22px;
+  --fs-title: 24px;
+  --fs-headline: 28px;
 }
 @supports (corner-shape: squircle) {
   :root {
@@ -210,10 +217,27 @@ main { flex: 1; min-height: 0; }
 @keyframes spin { to { rotate: 360deg; } }
 
 /* ---------- 2행 × 5열 ---------- */
-.week { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: 1fr 1fr; gap: var(--space-3); height: 100%; }
-.week > .wk-block { grid-row: 2; } /* 날짜 블록은 항상 아랫줄 */
+.week { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr); gap: var(--space-3); height: 100%; } /* 윗줄은 시계 높이만큼, 나머지는 전부 카드 */
+/* 아랫줄: 카드 줄. 4.5장씩 보이고 좌우로 넘김 (카드 단위로 딱 멈춤) */
+.strip-wrap { grid-row: 2; grid-column: 1 / -1; position: relative; min-height: 0; }
+.strip { height: 100%; display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 4 * var(--space-3)) / 4.5); /* 4.5장 보임: 반 장으로 옆에 더 있음을 알려줌 */ gap: var(--space-3);
+  overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; min-height: 0; }
+.strip::-webkit-scrollbar { display: none; }
+/* 옆에 카드가 더 있으면: 그쪽 끝을 흐리게 + 화살표 */
+.strip-wrap.more-right .strip { mask-image: linear-gradient(to right, #000 90%, transparent); }
+.strip-wrap.more-left .strip { mask-image: linear-gradient(to left, #000 96%, transparent); }
+.strip-wrap.more-left.more-right .strip { mask-image: linear-gradient(to right, transparent, #000 4%, #000 90%, transparent); }
+.strip-arrow { position: absolute; top: 50%; translate: 0 -50%; width: var(--control-h-l); height: var(--control-h-l); border-radius: var(--radius-full); display: grid; place-items: center;
+  background: var(--surface); color: var(--text-2); box-shadow: var(--shadow-m); opacity: 0; pointer-events: none; transition: opacity var(--dur-base); z-index: var(--z-bar); }
+.strip-arrow svg { width: var(--icon-size); height: var(--icon-size); }
+.strip-arrow.left { left: var(--space-2); }
+.strip-arrow.right { right: var(--space-2); }
+.strip-arrow.right svg { rotate: 180deg; }
+.strip-wrap.more-left .strip-arrow.left, .strip-wrap.more-right .strip-arrow.right { opacity: 1; pointer-events: auto; }
+.strip-arrow:active { background: var(--surface-2); }
+.strip > .wk-block { scroll-snap-align: start; }
 /* 윗줄: 왼쪽 세 칸어치에 시간·날짜 (블록 없음). 나머지 두 칸은 비움 */
-.now { grid-row: 1; grid-column: 1 / 4; display: flex; flex-direction: column; justify-content: center; padding-left: var(--space-2); min-width: 0; }
+.now { grid-row: 1; grid-column: 1 / 4; display: flex; flex-direction: column; justify-content: flex-start; padding-left: var(--space-2); min-width: 0; }
 .now-time { font-size: var(--fs-display); font-weight: var(--fw-bold); letter-spacing: var(--ls-tight); white-space: nowrap; }
 .now-date { margin-bottom: var(--space-6); font-size: var(--fs-display-sub); font-weight: var(--fw-semibold); color: var(--text-2); letter-spacing: var(--ls-tight); white-space: nowrap; }
 
@@ -227,7 +251,10 @@ main { flex: 1; min-height: 0; }
 .wk-dow, .wk-date { font-size: var(--fs-headline); font-weight: var(--fw-bold); color: var(--text); } /* 요일·날짜는 같은 글씨 */
 .wk-head.sun .wk-dow, .wk-head.sun .wk-date { color: var(--danger); }
 .wk-head.sat .wk-dow, .wk-head.sat .wk-date { color: var(--primary); }
-.wk-today { margin-left: auto; align-self: center; flex: none; white-space: nowrap; font-size: var(--fs-body); font-weight: var(--fw-bold); color: var(--on-color); background: var(--primary); padding: var(--space-half) var(--space-3); border-radius: var(--radius-xs); corner-shape: var(--corner); }
+.wk-chip { margin-left: auto; align-self: center; flex: none; white-space: nowrap; font-size: var(--fs-body); font-weight: var(--fw-bold); padding: var(--space-half) var(--space-3); border-radius: var(--radius-xs); corner-shape: var(--corner); }
+.wk-chip.today { color: var(--on-color); background: var(--primary); }
+.wk-chip.last { color: var(--text-2); background: var(--bg); }
+.wk-chip.next { color: var(--primary); background: var(--primary-weak); }
 .wk-note { margin: auto; color: var(--text-3); font-size: var(--fs-body); }
 .wk-ev { display: flex; gap: var(--space-2); align-items: flex-start; font-size: var(--fs-body); font-weight: var(--fw-semibold); word-break: keep-all; overflow-wrap: anywhere;
   padding: var(--space-2) var(--space-3); border-radius: var(--radius-s); corner-shape: var(--corner); background: var(--bg); }
