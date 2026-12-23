@@ -328,3 +328,4 @@ input:focus, select:focus, textarea:focus { outline: var(--border-bold) solid va
 .wk-block.past .wk-head .wk-dow, .wk-block.past .wk-head .wk-date,
 .wk-block.past .wk-ev, .wk-block.past .wk-ev small,
 .wk-block.past .wk-value { color: var(--text-3); }
+.wk-block.past .wk-ev { background: color-mix(in srgb, var(--line), var(--text-4)); } /* 지난 날 일정 칸: 회색 카드보다 한 단계 진하게 (지난 주 칩과 같은 색) */
