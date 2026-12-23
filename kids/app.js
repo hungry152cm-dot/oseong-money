@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261223142444";
-import { Store, REMOTE, ls } from "./store.js?v=20261223142444";
+import { HOLIDAYS } from "./holidays.js?v=20261223142514";
+import { Store, REMOTE, ls } from "./store.js?v=20261223142514";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -50,7 +50,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261223142444';
+const APP_VERSION = '20261223142514';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -278,7 +278,7 @@ function renderHome() {
         row("어린이집", care, (info.daycareFrom || info.daycareTo) ? info.daycareNote : null)));
   };
   const dayBlocks = days.map(card);
-  // 오른쪽 아래: 좌우로 넘기는 카드 줄 (3장 + 양옆 조금, CSS .strip)
+  // 오른쪽 아래: 좌우로 넘기는 카드 줄 (2장 + 양옆 조금, CSS .strip)
   // 양옆에 더 있으면 그쪽 끝이 흐려짐. 밀고 있는 동안엔 화살표도 보임
   // 화살표는 버튼이 아니고, 손으로 밀고 있을 때만 잠깐 보이는 표시
   const arrow = (dir) => { const b = h("span", { class: `strip-arrow ${dir}`, "aria-hidden": "true" }); b.innerHTML = CHEV_SVG; return b; };
@@ -358,9 +358,9 @@ function render() {
   stripEdges();
   fitCards();
 }
-// 기본 위치: 가운데 카드 3장(내일부터)이 온전히 보이고 양옆에 카드가 조금씩 보임.
-// 멈추는 위치도 같은 자리(scroll-padding)라 밀어도 늘 3장 + 양옆 조금
-const STRIP_FULL = 3; // 넘기는 줄 가운데 온전히 보이는 카드 수 (CSS .strip 의 3.5 와 같게)
+// 기본 위치: 가운데 카드 2장(내일부터)이 온전히 보이고 양옆에 카드가 조금씩 보임.
+// 멈추는 위치도 같은 자리(scroll-padding)라 밀어도 늘 2장 + 양옆 조금
+const STRIP_FULL = 2; // 넘기는 줄 가운데 온전히 보이는 카드 수 (CSS .strip 의 2.5 와 같게)
 function stripPad() {
   const st = $("#strip"); if (!st) return 0;
   const c = st.firstElementChild.getBoundingClientRect().width, g = parseFloat(getComputedStyle(st).columnGap) || 0;
@@ -370,7 +370,7 @@ function stripPad() {
 }
 function goToday() {
   const st = $("#strip"); if (!st) return;
-  // 기본 위치: 내일부터 3장이 가운데, 왼쪽에 어제 조금
+  // 기본 위치: 내일부터 2장이 가운데, 왼쪽에 어제 조금
   const first = [...st.children].find((c) => c.dataset.date > todayStr());
   st.scrollLeft = first.offsetLeft - st.offsetLeft - stripPad();
 }
