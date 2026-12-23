@@ -1,4 +1,4 @@
-import { Store, REMOTE, ls } from "./store.js?v=20261223140145";
+import { Store, REMOTE, ls } from "./store.js?v=20261223140238";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -41,7 +41,7 @@ const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2
 const splitList = (s) => (s || "").split(/[,，、]/).map((x) => x.trim()).filter(Boolean);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261223140145';
+const APP_VERSION = '20261223140238';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -350,7 +350,8 @@ $("#sheet-delete").addEventListener("click", () => {
   const saved = ls.get("ok.pin");
   if (saved) unlock(saved); else showLock();
   // 가족이 입력한 내용: 30초마다, 그리고 앱을 다시 열 때 불러옴
-  setInterval(() => { if (!document.hidden) reload(); }, 30000);
+  // 켜둔 채로 30초마다: 새 버전(화면 바뀜)이 올라왔으면 새로 불러오고, 아니면 가족이 넣은 내용만 불러옴
+  setInterval(() => { if (!document.hidden) checkUpdate().then((moved) => { if (!moved) reload(); }); }, 30000);
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) { checkUpdate().then((moved) => { if (!moved) reload(); }); }
   });
