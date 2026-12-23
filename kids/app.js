@@ -1,4 +1,4 @@
-import { Store, REMOTE, ls } from "./store.js?v=20261223135014";
+import { Store, REMOTE, ls } from "./store.js?v=20261223135218";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -49,7 +49,7 @@ const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2
 const splitList = (s) => (s || "").split(/[,，、]/).map((x) => x.trim()).filter(Boolean);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261223135014';
+const APP_VERSION = '20261223135218';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -201,6 +201,7 @@ $("#menu-btn").addEventListener("click", () => {
     actions: [
       ["새로고침", async () => { toast("불러오는 중이에요"); if (await checkUpdate()) return; await reload({ silent: false }); toast("최신 내용으로 바꿨어요"); }],
       ["비밀번호 변경", changePin],
+      ...(isWide() ? [["🥕 먹어본 재료", () => goTab("foods")]] : []),
       ["잠그기", lock],
       ["💰 가계부", () => { location.href = "../"; }],
     ],
@@ -253,14 +254,16 @@ function banner(msg, kind = "info") {
   b.textContent = msg;
 }
 
-$("#tabs").addEventListener("click", (e) => {
-  const b = e.target.closest("button[data-tab]");
-  if (!b) return;
-  state.tab = b.dataset.tab;
-  document.querySelectorAll("#tabs button").forEach((x) => x.classList.toggle("on", x === b));
-  document.querySelectorAll(".tab").forEach((s) => { s.hidden = s.id !== `tab-${state.tab}`; });
+function goTab(tab) {
+  state.tab = tab;
+  document.querySelectorAll("#tabs button").forEach((x) => x.classList.toggle("on", x.dataset.tab === tab));
+  document.querySelectorAll(".tab").forEach((s) => { s.hidden = s.id !== `tab-${tab}`; });
   render();
   window.scrollTo(0, 0);
+}
+$("#tabs").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-tab]");
+  if (b) goTab(b.dataset.tab);
 });
 
 // ---------- 렌더링 ----------
@@ -270,7 +273,7 @@ const isWide = () => wideQuery.matches;
 function applyLayout() {
   document.body.classList.toggle("wide", isWide());
   if (isWide() && (state.tab === "calendar" || state.tab === "meals")) {
-    document.querySelector('#tabs button[data-tab="today"]').click();
+    goTab("today");
     return;
   }
   render();
@@ -325,7 +328,7 @@ function mealBlock(date, { compact = false } = {}) {
     ),
     m?.note && h("p", { class: "muted small" }, "메모: " + m.note),
     !compact && newFoods.some((n) => !knownFoods.has(n)) &&
-      h("p", { class: "small hint" }, "재료 탭에서 반응을 기록해 두세요.")
+      h("p", { class: "small hint" }, isWide() ? "메뉴(☰) › 먹어본 재료에서 반응을 기록해 두세요." : "재료 탭에서 반응을 기록해 두세요.")
   );
 }
 
@@ -442,6 +445,7 @@ function renderFoods() {
   for (const f of state.foods) counts[f.reaction || "관찰중"] = (counts[f.reaction || "관찰중"] || 0) + 1;
 
   return [
+    isWide() && h("button", { type: "button", class: "ghost back-btn", onclick: () => goTab("today") }, "‹ 홈으로"),
     card("먹어본 재료", h("button", { class: "ghost small", onclick: () => editFood({}) }, "+ 추가"),
       h("div", { class: "chips" },
         Object.keys(REACTIONS).map((r) => h("span", { class: `chip r-${REACTIONS[r]}` }, `${r} ${counts[r] || 0}`))),

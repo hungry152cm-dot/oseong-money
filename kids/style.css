@@ -174,3 +174,8 @@ body.wide .tabs button[data-tab="calendar"], body.wide .tabs button[data-tab="me
 .dash-title { position: sticky; top: 0; z-index: 1; margin: 0; padding: 0 4px 8px; background: var(--bg); color: var(--muted); font-size: 13px; font-weight: 600; }
 body.wide .day { min-height: 56px; }
 body.wide .meal-row { font-size: 16px; }
+
+/* 아이패드 가로: 아래 탭 없음 (재료는 메뉴에서) */
+body.wide .tabs { display: none !important; }
+body.wide { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+.back-btn { margin-bottom: 8px; }
