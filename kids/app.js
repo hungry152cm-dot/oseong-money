@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261223144052";
-import { Store, REMOTE, ls } from "./store.js?v=20261223144052";
+import { HOLIDAYS } from "./holidays.js?v=20261223144309";
+import { Store, REMOTE, ls } from "./store.js?v=20261223144309";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -52,7 +52,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261223144052';
+const APP_VERSION = '20261223144309';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -237,8 +237,12 @@ function renderHome() {
     // 글자로 넣은 값(예: "하루 2끼") 그대로, 예전 true/false 는 시판/집 이유식, 없으면 "구매필요"
     const food = typeof info.babyfood === "string" ? info.babyfood : info.babyfood === true ? "시판" : info.babyfood === false ? "집 이유식" : "구매필요";
     // ③ 어린이집: 시간이 있으면 시간, 없으면 휴원·쉬는 날·—
+    // 어린이집 시간: "10:00~13:00" + 옆에 작게 "3시간"
+    const careHours = (() => { if (!info.daycareFrom || !info.daycareTo) return null;
+      const m = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5), d = m(info.daycareTo) - m(info.daycareFrom);
+      return d > 0 ? `${Math.floor(d / 60) ? Math.floor(d / 60) + "시간" : ""}${d % 60 ? " " + (d % 60) + "분" : ""}`.trim() : null; })();
     const care = info.daycareFrom || info.daycareTo
-      ? `${hm(info.daycareFrom) || "?"} – ${hm(info.daycareTo) || "?"}`
+      ? `${info.daycareFrom || "?"}~${info.daycareTo || "?"}`
       : info.daycareNote || (off ? (evs.some((e) => e.type === "휴원" && e.title.includes("방학")) ? "방학" : "휴원") : restDay ? "쉬는 날" : null);
     const row = (label, value, note, icon) => h("div", { class: "wk-row" },
       h("span", { class: "wk-label" }, label),
@@ -267,7 +271,7 @@ function renderHome() {
       })(),
       h("div", { class: "wk-rows" },
         row("이유식", food, info.babyfoodNote),
-        row("어린이집", care, (info.daycareFrom || info.daycareTo) ? info.daycareNote : null, careIcon)));
+        row("어린이집", care, (info.daycareFrom || info.daycareTo) ? [careHours, info.daycareNote].filter(Boolean).join(" · ") || null : null, careIcon)));
   };
   const dayBlocks = days.map(card);
   // 오른쪽 아래: 좌우로 넘기는 카드 줄 (2장 + 양옆 조금, CSS .strip)

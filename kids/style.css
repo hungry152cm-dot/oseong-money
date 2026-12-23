@@ -358,8 +358,9 @@ html.sq .wk-block.is-today { outline: none !important; } /* 오늘 테두리는 
 .week > .is-today .wk-ev-icon { width: var(--size-ev-icon-l); height: var(--size-ev-icon-l); }
 .week > .is-today .wk-ev small { font-size: var(--fs-title); }
 .week > .is-today .wk-rows { gap: var(--space-4); }
-.week > .is-today .wk-label { font-size: var(--fs-title); }
-.week > .is-today .wk-value { font-size: var(--fs-display-sub); white-space: nowrap; }
+.week > .is-today .wk-label { font-size: var(--fs-headline); }
+.week > .is-today .wk-value { font-size: var(--fs-display-sub); flex-wrap: wrap; column-gap: var(--space-2); row-gap: 0; }
+.week > .is-today .wk-value small { flex-basis: 100%; font-size: var(--fs-headline); color: var(--text-2); white-space: nowrap; } /* "3시간"은 큰 카드에선 다음 줄 */
 .week > .is-today .wk-rows > .wk-row:last-child { margin-bottom: calc((1 - var(--lh-text)) * var(--fs-display-sub) / 2); }
 /* 메뉴를 열면 첫 줄에 자동으로 잡히는 포커스 테두리(하늘색) 없앰 */
 dialog button:focus, .icon-btn:focus { outline: none; }
