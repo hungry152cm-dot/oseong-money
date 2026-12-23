@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261223143636";
-import { Store, REMOTE, ls } from "./store.js?v=20261223143636";
+import { HOLIDAYS } from "./holidays.js?v=20261223143901";
+import { Store, REMOTE, ls } from "./store.js?v=20261223143901";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -52,7 +52,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261223143636';
+const APP_VERSION = '20261223143901';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -380,7 +380,7 @@ function fitCards() {
 }
 window.addEventListener("resize", () => { stripPad(); fitCards(); });
 // 스퀴클 모서리를 못 그리는 브라우저(아이패드 사파리)는 그림으로 오려 냄 (style.css html.sq)
-const SQ_SEL = ".wk-block, .wk-ev, .wk-chip, .banner, dialog, input, select, textarea, .sheet-actions button, .keypad button, .toast";
+const SQ_SEL = ".wk-block, .wk-ev, .wk-chip";
 // 스퀴클(CSS corner-shape: squircle 과 같은 |x|^4+|y|^4=1 모서리) 외곽선. inset 만큼 안으로 들인 모양
 function sqPath(w, h, r, inset = 0) {
   const x0 = inset, y0 = inset, x1 = w - inset, y1 = h - inset;
@@ -391,22 +391,22 @@ function sqPath(w, h, r, inset = 0) {
   corner(x1 - r, y0 + r, -Math.PI / 2); corner(x1 - r, y1 - r, 0); corner(x0 + r, y1 - r, Math.PI / 2); corner(x0 + r, y0 + r, Math.PI);
   return "M" + pts.map(([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`).join(" L") + " Z";
 }
+// color(srgb …) 같은 색 표기를 그림(SVG)에서도 확실히 읽히는 rgba(…)로 바꿈
+const toRgb = (c) => { const x = document.createElement("canvas").getContext("2d"); x.fillStyle = c; x.fillRect(0, 0, 1, 1);
+  const [r, g, b, a] = x.getImageData(0, 0, 1, 1).data; return `rgba(${r},${g},${b},${(a / 255).toFixed(3)})`; };
+// 사파리용: 요소 바탕을 "스퀴클 모양 그림"으로 깔아 줌 (clip-path 안 씀 → 사파리에서 확실히 보임).
+// 원래 바탕색은 처음 한 번 읽어 둠. 오늘 카드는 파란 테두리도 같은 그림에 그림.
 function squircle(el) {
   const w = el.offsetWidth, h = el.offsetHeight; if (!w || !h) return;
+  if (!el.dataset.sqBg) el.dataset.sqBg = toRgb(getComputedStyle(el).backgroundColor);
   const r = parseFloat(getComputedStyle(el).getPropertyValue("--sq")) || 0;
   const today = el.classList.contains("is-today");
   const key = `${w}x${h}x${r}${today ? "t" : ""}`; if (el.dataset.sq === key) return;
   el.dataset.sq = key;
-  const outer = sqPath(w, h, r);
-  el.style.clipPath = el.style.webkitClipPath = `path("${outer}")`;
-  // 오늘 카드 파란 테두리: 사파리에서 확실하게 보이도록 SVG 선으로 직접 그림
-  if (today) {
-    let svg = el.querySelector(":scope > .sq-ring");
-    if (!svg) { svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("class", "sq-ring"); svg.setAttribute("aria-hidden", "true");
-      svg.appendChild(document.createElementNS("http://www.w3.org/2000/svg", "path")); el.appendChild(svg); }
-    svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
-    svg.firstChild.setAttribute("d", sqPath(w, h, r, 1)); // 선 굵기 2의 가운데가 바깥에서 1 안쪽
-  }
+  const ring = today ? `<path d="${sqPath(w, h, r, 1)}" fill="none" stroke="#3182f6" stroke-width="2"/>` : "";
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><path d="${sqPath(w, h, r)}" fill="${el.dataset.sqBg}"/>${ring}</svg>`;
+  el.style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+  el.style.backgroundColor = "transparent"; // 원래 바탕색은 그림 안에
 }
 // 스퀴클 모서리를 못 그리는 브라우저(아이패드 사파리)는 요소마다 모양을 계산해서 오려 냄 (style.css html.sq).
 // 크기가 바뀔 때마다(글꼴 로딩, 자동 맞춤, 화면 회전) 다시 계산

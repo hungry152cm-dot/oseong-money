@@ -340,18 +340,14 @@ input:focus, select:focus, textarea:focus { outline: var(--border-bold) solid va
 .wk-block.past .wk-ev { background: color-mix(in srgb, var(--line), var(--text-4)); } /* 지난 날 일정 칸: 회색 카드보다 한 단계 진하게 (지난 주 칩과 같은 색) */
 
 /* ---------- 스퀴클 모서리 (아이패드 사파리용) ----------
-   사파리는 corner-shape: squircle 을 아직 못 함 → app.js squircles()가 요소 크기에 맞춘 스퀴클 모양(clip-path)으로 오려 냄.
-   html.sq 는 스퀴클을 지원하지 않는 브라우저에서만 붙음. 각 요소의 --sq 는 원래 쓰던 radius 토큰.
-   (완전 동그라미 --radius-full 은 그대로 둥글게) */
-.wk-block, .wk-ev, .wk-chip, .banner, dialog, input, select, textarea, .sheet-actions button, .keypad button, .toast { --sq: var(--radius-s); }
-.wk-block, .sheet-actions button, .keypad button { --sq: var(--radius-m); }
-dialog { --sq: var(--radius-l); }
+   사파리는 corner-shape: squircle 을 아직 못 함 → app.js squircle()가 요소 크기에 맞춘 스퀴클 모양 그림을 바탕으로 깔아 줌.
+   html.sq 는 스퀴클을 지원하지 않는 브라우저에서만 붙음. 각 요소의 --sq 는 원래 쓰던 radius 토큰. */
+.wk-block, .wk-ev, .wk-chip { --sq: var(--radius-s); }
+.wk-block { --sq: var(--radius-m); }
 .wk-chip { --sq: var(--radius-xs); }
-html.sq :is(.wk-block, .wk-ev, .wk-chip, .banner, dialog, input, select, textarea, .sheet-actions button, .keypad button, .toast) { border-radius: 0; }
-/* 오늘 카드 파란 테두리: app.js 가 넣는 SVG 선(.sq-ring) */
-html.sq .wk-block.is-today { outline: none !important; position: relative; }
-.sq-ring { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
-.sq-ring path { fill: none; stroke: var(--primary); stroke-width: var(--border-bold); }
+html.sq :is(.wk-block, .wk-ev, .wk-chip) { border-radius: 0; background-size: 100% 100%; background-repeat: no-repeat; }
+html.sq .wk-block { box-shadow: none; filter: drop-shadow(0 2px 12px rgba(0, 0, 0, .05)); } /* 그림자도 스퀴클 모양 따라 (--shadow-m 과 같은 값) */
+html.sq .wk-block.is-today { outline: none !important; } /* 오늘 테두리는 바탕 그림에 같이 그림 */
 
 /* ---------- 오늘 큰 카드 (왼쪽, 위아래 두 줄 높이) ---------- */
 .week > .wk-block.is-today { grid-column: 1; grid-row: 1 / 5; height: min(var(--today-h), 100%); align-self: center; /* 화면 세로 가운데 */ --sq: var(--radius-l); border-radius: var(--radius-l); padding: var(--space-8) var(--space-6); gap: var(--space-4); }
