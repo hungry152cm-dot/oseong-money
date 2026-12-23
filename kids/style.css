@@ -263,6 +263,7 @@ main { flex: 1; min-height: 0; }
   padding: var(--space-2); border-radius: var(--radius-s); corner-shape: var(--corner); background: var(--bg); }
 .wk-ev-icon { flex: none; width: var(--size-ev-icon); height: var(--size-ev-icon); }
 .wk-ev-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* 일정은 무조건 한 줄 */
+.wk-more { flex: none; margin-left: auto; font-size: var(--fs-caption); font-weight: var(--fw-bold); color: var(--text-2); padding-left: var(--space-1); } /* 일정이 더 있을 때 +N */
 .wk-ev small { font-size: var(--fs-caption); font-weight: var(--fw-regular); }
 .wk-rows { margin-top: auto; display: flex; flex-direction: column; gap: var(--space-2); }
 .wk-row { display: flex; flex-direction: column; }

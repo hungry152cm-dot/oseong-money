@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261223143301";
-import { Store, REMOTE, ls } from "./store.js?v=20261223143301";
+import { HOLIDAYS } from "./holidays.js?v=20261223143436";
+import { Store, REMOTE, ls } from "./store.js?v=20261223143436";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -23,6 +23,8 @@ const holidayIcon = (name) => (HOLIDAY_ICONS.find(([k]) => name.includes(k)) || 
 // 일정 그림: 직접 지정 > 방학(겨울 눈사람, 그 외 바닷가) > 종류별
 const eventIcon = (e) => e.icon || (e.title.includes("방학") ? ([11, 0, 1].includes(parseYmd(e.date).getMonth()) ? "snowman" : "beach-with-umbrella")
   : (EVENT_TYPES[e.type] || EVENT_TYPES["기타"]).icon);
+const evItem = (e) => h("div", { class: `wk-ev ${(EVENT_TYPES[e.type] || EVENT_TYPES["기타"]).cls}` },
+  emoji(eventIcon(e)), h("span", { class: "wk-ev-text" }, e.title, e.time && h("small", {}, " " + hm(e.time))));
 const emoji = (name) => h("img", { class: "wk-ev-icon", src: `emoji/${name}.svg`, alt: "" });
 
 // h("div", {class: "x", onclick}, "text", child) — 텍스트는 항상 textContent 로 들어감
@@ -50,7 +52,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261223143301';
+const APP_VERSION = '20261223143436';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -249,12 +251,19 @@ function renderHome() {
         d === today ? h("span", { class: "wk-chip today" }, "오늘")
           : weekDiff(d) < 0 ? h("span", { class: "wk-chip last" }, "지난 주")
           : weekDiff(d) > 0 ? h("span", { class: "wk-chip next" }, "다음 주") : null),
-      // ① 공휴일(자동) + 일정
-      // 공휴일·일정은 최대 3개, 각각 한 줄. 휴원·방학은 아래 어린이집 칸에 나오니 위에는 안 보여 줌
-      [holiday && h("div", { class: "wk-ev t-holiday" }, emoji(holidayIcon(holiday)), h("span", { class: "wk-ev-text" }, holiday)),
-      ...evs.filter((e) => e.type !== "휴원").map((e) => h("div", { class: `wk-ev ${(EVENT_TYPES[e.type] || EVENT_TYPES["기타"]).cls}` },
-        emoji(eventIcon(e)),
-        h("span", { class: "wk-ev-text" }, e.title, e.time && h("small", {}, " " + hm(e.time)))))].filter(Boolean).slice(0, 3),
+      // ① 공휴일(자동) + 일정, 한 줄씩. 순서: 엄마 오고 가는 일정 → 공휴일 → 나머지(시간순).
+      //    다른 날 카드는 맨 위 하나만 + 오른쪽에 "+N", 오늘 카드는 들어가는 만큼 다 (넘치면 fitCards 가 줄이고 +N)
+      //    휴원·방학은 아래 어린이집 칸에 나오니 위에는 안 보여 줌
+      (() => {
+        const items = [
+          ...evs.filter((e) => e.type !== "휴원" && e.title.includes("엄마")).map(evItem),
+          holiday && h("div", { class: "wk-ev t-holiday" }, emoji(holidayIcon(holiday)), h("span", { class: "wk-ev-text" }, holiday)),
+          ...evs.filter((e) => e.type !== "휴원" && !e.title.includes("엄마")).map(evItem),
+        ].filter(Boolean);
+        if (d === today || items.length <= 1) return items;
+        items[0].append(h("span", { class: "wk-more" }, `+${items.length - 1}`));
+        return items[0];
+      })(),
       h("div", { class: "wk-rows" },
         row("이유식", food, info.babyfoodNote),
         row("어린이집", care, (info.daycareFrom || info.daycareTo) ? info.daycareNote : null, careIcon)));
@@ -355,9 +364,19 @@ function fitCards() {
   const week = document.querySelector(".week"); if (!week) return;
   const over = () => [...week.querySelectorAll(".wk-block")].some((c) => c.scrollHeight > c.clientHeight + 1);
   week.classList.remove("tight"); week.style.removeProperty("--fit");
-  if (!over()) return;
-  week.classList.add("tight");
-  for (let f = 0.9; over() && f >= 0.4; f -= 0.1) week.style.setProperty("--fit", f.toFixed(1));
+  // 오늘 카드: 일정이 다 안 들어가면 뒤에서부터 숨기고 마지막 보이는 일정에 +N
+  const t = week.querySelector(":scope > .is-today");
+  if (t) {
+    const evs = [...t.querySelectorAll(".wk-ev")];
+    evs.forEach((e) => { e.hidden = false; e.querySelector(".wk-more")?.remove(); });
+    let shown = evs.length;
+    while (t.scrollHeight > t.clientHeight + 1 && shown > 1) {
+      evs[--shown].hidden = true;
+      evs[shown - 1].querySelector(".wk-more")?.remove();
+      evs[shown - 1].append(h("span", { class: "wk-more" }, `+${evs.length - shown}`));
+    }
+  }
+  if (over()) week.classList.add("tight");
 }
 window.addEventListener("resize", () => { stripPad(); fitCards(); });
 // 스퀴클 모서리를 못 그리는 브라우저(아이패드 사파리)는 그림으로 오려 냄 (style.css html.sq)
