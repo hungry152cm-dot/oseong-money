@@ -5,7 +5,7 @@
 
 const CFG = window.APP_CONFIG || {};
 export const REMOTE = Boolean(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
-export const DEFAULT_PIN = "0313";
+export const DEFAULT_PIN = "1228";
 
 export const ls = {
   get(k, d = null) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },

@@ -1,4 +1,4 @@
-import { Store, REMOTE, ls } from "./store.js?v=20261223131356";
+import { Store, REMOTE, ls } from "./store.js?v=20261223132026";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -49,7 +49,7 @@ const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2
 const splitList = (s) => (s || "").split(/[,，、]/).map((x) => x.trim()).filter(Boolean);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261223131356';
+const APP_VERSION = '20261223132026';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -96,7 +96,7 @@ function showLock(msg = "", err = false) {
   $("#tabs").hidden = true;
   $("#menu-btn").hidden = true;
   const sub = $("#lock-sub");
-  sub.textContent = msg || (REMOTE ? "" : "테스트 모드 · 처음 비밀번호는 0313");
+  sub.textContent = msg || (REMOTE ? "" : "테스트 모드 · 처음 비밀번호는 1228");
   sub.classList.toggle("err", err);
   drawDots();
 }
@@ -202,6 +202,7 @@ $("#menu-btn").addEventListener("click", () => {
       ["새로고침", async () => { toast("불러오는 중이에요"); if (await checkUpdate()) return; await reload({ silent: false }); toast("최신 내용으로 바꿨어요"); }],
       ["비밀번호 변경", changePin],
       ["잠그기", lock],
+      ["💰 가계부", () => { location.href = "../"; }],
     ],
   });
 });

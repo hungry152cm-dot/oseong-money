@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261211141232'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20261223132028'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -266,7 +266,7 @@
   // 처음 불러오는 동안: 0.3초 안에 끝나면 아무것도 안 보여주고, 더 걸리면 스켈레톤을 보여줌
   const SKELETON_DELAY = 300;
   async function unlock(pin) {
-    state.pin = pin; ls.set('om.pin', pin);
+    state.pin = pin; // 가계부는 기억하지 않음: 들어올 때마다 PIN 입력
     $('#lock').hidden = true; $('#app').hidden = false;
     state.loading = true; state.skeleton = false;
     render(); preloadIcons();
@@ -275,7 +275,7 @@
     clearTimeout(t);
   }
   function doLock() {
-    state.pin = null; state.entries = []; ls.del('om.pin');
+    state.pin = null; state.entries = [];
     closeSheet(); lock.show();
   }
 
@@ -310,6 +310,8 @@
       if (v && v !== APP_VERSION && APP_VERSION !== '0') {
         // 같은 버전으로는 한 번만 시도 (서버 쪽이 아직 덜 바뀌었을 때 무한 새로고침 방지)
         try { if (sessionStorage.getItem('om.upd') === v) return false; sessionStorage.setItem('om.upd', v); } catch {}
+        // 새 버전으로 바뀌는 순간에만 PIN을 한 번 넘겨줌 (다시 입력하지 않게)
+        if (state.pin) { try { sessionStorage.setItem('om.pin.once', state.pin); } catch {} }
         location.replace(`${location.pathname}?v=${v}`); return true;
       }
     } catch {}
@@ -1204,6 +1206,8 @@
           ${state.month !== now ? `<button class="menu-item" data-n="today">이번 달로 가기 <span class="cat-chev">${CHEV_R}</span></button>` : ''}
           <p class="drawer-group">아래 탭</p>
           <div class="menu-item">홈 · 통계 · 내역<button type="button" class="switch" role="switch" aria-checked="${state.tabbar}" aria-label="아래 탭 보이기" data-n="tabbar"><i></i></button></div>
+          <p class="drawer-group">다른 앱</p>
+          <button class="menu-item" data-n="kids">👶 우리 아이 <span class="cat-chev">${CHEV_R}</span></button>
           <p class="drawer-group">설정</p>
           <button class="menu-item" data-n="pin">비밀번호 변경</button>
           <button class="menu-item" data-n="export">백업 파일 받기 <small>JSON</small></button>
@@ -1238,6 +1242,7 @@
       if (n === 'refresh') return close(refresh);
       if (n === 'today') return close(() => { state.month = now; render(); });
       if (n === 'export') { close(); exportBackup(); }
+      if (n === 'kids') location.href = 'kids/';
     });
   }
 
@@ -1253,7 +1258,7 @@
         if (a !== b) return toast('두 번 입력한 비밀번호가 달라요');
         const r = await Store.changePin(state.pin, a);
         if (!r.ok) return toast('바꾸지 못했어요');
-        state.pin = a; ls.set('om.pin', a); closeSheet(); toast('비밀번호를 바꿨어요');
+        state.pin = a; closeSheet(); toast('비밀번호를 바꿨어요');
       });
     });
   }
@@ -1274,12 +1279,19 @@
 
   // ================= 시작 =================
   // 저장된 PIN은 목록을 불러오면서 함께 확인 (틀리면 잠금 화면으로)
-  const saved = ls.get('om.pin');
+  // 가계부는 들어올 때마다 PIN 입력 (예전에 기억해 둔 PIN은 지움). 새 버전으로 바뀔 때만 이어서 들어옴
+  ls.del('om.pin');
+  let saved = null;
+  try { saved = sessionStorage.getItem('om.pin.once'); sessionStorage.removeItem('om.pin.once'); } catch {}
   if (saved) unlock(saved); else lock.show();
   checkUpdate();
 
   // 앱으로 돌아오면 새 버전 확인 + 다른 가족이 입력한 내용 반영. 열어두면 30초마다 (입력 중엔 건너뜀)
   const autoReload = () => { if (REMOTE && !document.hidden && !sheetOpen()) reload(true); };
-  document.addEventListener('visibilitychange', () => { if (document.hidden) return; checkUpdate(); autoReload(); });
+  // 다른 앱으로 나가면 바로 잠금 → 다시 들어올 때 PIN 입력
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { if (state.pin) doLock(); return; }
+    checkUpdate(); autoReload();
+  });
   setInterval(autoReload, 30000);
 })();

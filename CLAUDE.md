@@ -33,4 +33,6 @@
 - 실제 주소: https://hungry152cm-dot.github.io/oseong-money/ (브랜치 `claude/eager-babbage-drjiw4`에서 배포)
 
 ## 기타
+- 가계부는 PIN을 기억하지 않음: 열 때마다 입력, 다른 앱으로 나가면(`visibilitychange` hidden) 바로 잠금. 새 버전으로 바뀔 때만 `sessionStorage`의 `om.pin.once`로 한 번 넘겨줌.
+- 메뉴 "다른 앱"에 👶 우리 아이(`kids/`, 원본 코드는 oseong-kids 저장소, 그쪽 `scripts/deploy.sh`로 배포)
 - 처음 PIN은 `0313` (`app.js`의 `DEFAULT_PIN`, `supabase/schema.sql`), 앱 메뉴(☰) › 비밀번호 변경에서 바꿀 수 있음.
