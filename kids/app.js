@@ -1,4 +1,4 @@
-import { Store, REMOTE, ls } from "./store.js?v=20261223135218";
+import { Store, REMOTE, ls } from "./store.js?v=20261223135457";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -10,18 +10,11 @@ const EVENT_TYPES = {
   병원: { icon: "💉", cls: "t-health" },
   기타: { icon: "📝", cls: "t-etc" },
 };
-const MEAL_DAYS = 5; // 식단 탭에 보여줄 날 수
 const MEAL_SLOTS = [
   ["morning", "오전 간식"],
   ["lunch", "점심"],
   ["afternoon", "오후 간식"],
 ];
-const REACTIONS = {
-  괜찮음: "ok",
-  관찰중: "watch",
-  주의: "warn",
-  알레르기: "bad",
-};
 
 // h("div", {class: "x", onclick}, "text", child) — 텍스트는 항상 textContent 로 들어감
 function h(tag, attrs = {}, ...children) {
@@ -44,22 +37,16 @@ const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate(
 const parseYmd = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 ${d.getDate()}일 (${WEEK[d.getDay()]})`; };
-const fmtShort = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}/${d.getDate()}(${WEEK[d.getDay()]})`; };
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const splitList = (s) => (s || "").split(/[,，、]/).map((x) => x.trim()).filter(Boolean);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261223135218';
+const APP_VERSION = '20261223135457';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
-  tab: "today",
   events: [],
   meals: {}, // date -> meal
-  foods: [],
-  calMonth: (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })(),
-  selected: ymd(new Date()),
-  mealStart: new Date(new Date().setHours(0, 0, 0, 0)), // 식단 탭: 이 날부터 5일
 };
 
 const todayStr = () => ymd(new Date());
@@ -71,8 +58,6 @@ const eventsOn = (date) =>
 function derive() {
   state.events = state.entries.filter((e) => e.col === "events");
   state.meals = Object.fromEntries(state.entries.filter((e) => e.col === "meals").map((m) => [m.date, m]));
-  state.foods = state.entries.filter((e) => e.col === "foods")
-    .sort((a, b) => (a.firstDate || "").localeCompare(b.firstDate || ""));
 }
 const storeId = (col, id) => (col === "meals" ? `meal-${id}` : id);
 
@@ -93,7 +78,6 @@ function showLock(msg = "", err = false) {
   pinInput = "";
   $("#lock").hidden = false;
   $("#app").hidden = true;
-  $("#tabs").hidden = true;
   $("#menu-btn").hidden = true;
   const sub = $("#lock-sub");
   sub.textContent = msg || (REMOTE ? "" : "테스트 모드 · 처음 비밀번호는 1228");
@@ -129,7 +113,6 @@ async function unlock(pin) {
   ls.set("ok.pin", pin);
   $("#lock").hidden = true;
   $("#app").hidden = false;
-  $("#tabs").hidden = false;
   $("#menu-btn").hidden = false;
   banner(REMOTE ? "" : "테스트 모드: 이 기기에만 저장돼요.");
   render();
@@ -200,8 +183,8 @@ $("#menu-btn").addEventListener("click", () => {
     fields: [],
     actions: [
       ["새로고침", async () => { toast("불러오는 중이에요"); if (await checkUpdate()) return; await reload({ silent: false }); toast("최신 내용으로 바꿨어요"); }],
+      ["🥣 식단표 한번에 입력", bulkImport],
       ["비밀번호 변경", changePin],
-      ...(isWide() ? [["🥕 먹어본 재료", () => goTab("foods")]] : []),
       ["잠그기", lock],
       ["💰 가계부", () => { location.href = "../"; }],
     ],
@@ -237,9 +220,6 @@ function tick() {
   $("#clock").textContent = `${now.getHours() < 12 ? "오전" : "오후"} ${now.getHours() % 12 || 12}:${pad(now.getMinutes())}`;
   if (todayStr() !== shownDay) {
     shownDay = todayStr();
-    state.selected = shownDay;
-    state.mealStart = new Date(new Date().setHours(0, 0, 0, 0));
-    const t = new Date(); state.calMonth = new Date(t.getFullYear(), t.getMonth(), 1);
     render();
   }
 }
@@ -254,214 +234,88 @@ function banner(msg, kind = "info") {
   b.textContent = msg;
 }
 
-function goTab(tab) {
-  state.tab = tab;
-  document.querySelectorAll("#tabs button").forEach((x) => x.classList.toggle("on", x.dataset.tab === tab));
-  document.querySelectorAll(".tab").forEach((s) => { s.hidden = s.id !== `tab-${tab}`; });
-  render();
-  window.scrollTo(0, 0);
+// ---------- 렌더링 ----------
+// 홈: 2행 × 7열 흰 블록. 열 = 오늘부터 7일, 윗줄 = 일정, 아랫줄 = 식단 (화면은 이것 하나)
+const WEEK_DAYS = 7;
+function renderHome() {
+  const today = todayStr();
+  const days = Array.from({ length: WEEK_DAYS }, (_, i) => ymd(addDays(new Date(), i)));
+  const heads = days.map((d) => {
+    const dt = parseYmd(d);
+    return h("div", { class: `wk-head ${d === today ? "is-today" : ""} ${dt.getDay() === 0 ? "sun" : dt.getDay() === 6 ? "sat" : ""}` },
+      h("span", { class: "wk-dow" }, d === today ? "오늘" : WEEK[dt.getDay()]),
+      h("span", { class: "wk-date" }, `${dt.getMonth() + 1}/${dt.getDate()}`));
+  });
+  const eventBlocks = days.map((d) => {
+    const evs = eventsOn(d);
+    const off = evs.some((e) => e.type === "휴원");
+    return h("div", { class: `wk-block ${d === today ? "is-today" : ""} ${off ? "off" : ""}`, onclick: () => editEvent({ date: d }) },
+      evs.length
+        ? evs.map((e) => h("div", { class: `wk-ev ${(EVENT_TYPES[e.type] || EVENT_TYPES["기타"]).cls}`, onclick: (ev) => { ev.stopPropagation(); editEvent(e); } },
+            h("span", { class: "wk-ev-icon" }, (EVENT_TYPES[e.type] || EVENT_TYPES["기타"]).icon),
+            h("span", {}, e.title, e.time && h("small", {}, " " + e.time))))
+        : h("span", { class: "wk-empty" }, "+"));
+  });
+  const mealBlocks = days.map((d) => {
+    const m = state.meals[d];
+    const off = eventsOn(d).some((e) => e.type === "휴원");
+    const newFoods = splitList(m?.newFoods);
+    return h("div", { class: `wk-block ${d === today ? "is-today" : ""}`, onclick: () => editMeal(d) },
+      off && !m ? h("span", { class: "wk-note" }, "휴원")
+      : m && MEAL_SLOTS.some(([k]) => m[k])
+        ? [MEAL_SLOTS.filter(([k]) => m[k]).map(([k, label]) =>
+            h("div", { class: "wk-meal" }, h("span", { class: "wk-label" }, label), h("span", {}, m[k]))),
+           newFoods.length > 0 && h("div", { class: "chips" }, newFoods.map((n) => h("span", { class: "chip new" }, "🆕 " + n)))]
+        : h("span", { class: "wk-empty" }, "+"));
+  });
+  return h("div", { class: "week" }, heads, eventBlocks, mealBlocks);
 }
-$("#tabs").addEventListener("click", (e) => {
-  const b = e.target.closest("button[data-tab]");
-  if (b) goTab(b.dataset.tab);
+
+// ---------- 아래로 당겼다 놓으면 새로고침 ----------
+// 블록 안 내용을 위로 다 올린 상태에서 화면을 아래로 당기면 동그라미가 내려오고, 충분히 당긴 뒤 놓으면 새로고침
+const PULL_MAX = 110, PULL_GO = 70;
+let pull = null;
+async function refreshAll() {
+  if (await checkUpdate()) return;
+  await reload({ silent: false });
+}
+document.addEventListener("touchstart", (e) => {
+  if ($("#app").hidden || sheet.open || e.touches.length !== 1) { pull = null; return; }
+  const block = e.target.closest(".wk-block");
+  if (block && block.scrollTop > 0) { pull = null; return; } // 블록 안을 스크롤 중이면 무시
+  pull = { y: e.touches[0].clientY, x: e.touches[0].clientX, d: 0 };
+}, { passive: true });
+document.addEventListener("touchmove", (e) => {
+  if (!pull) return;
+  const dy = e.touches[0].clientY - pull.y, dx = e.touches[0].clientX - pull.x;
+  if (pull.d === 0 && (dy <= 0 || Math.abs(dx) > Math.abs(dy))) { pull = null; return; }
+  pull.d = Math.min(PULL_MAX, dy * 0.5);
+  const ptr = $("#ptr"), home = $("#home");
+  home.classList.add("pulling");
+  home.style.transform = `translateY(${pull.d * 0.4}px)`;
+  ptr.style.opacity = String(Math.min(1, pull.d / PULL_GO));
+  ptr.style.transform = `translateY(${pull.d - 48}px) rotate(${pull.d * 3}deg)`;
+  ptr.classList.toggle("ready", pull.d >= PULL_GO);
+  if (e.cancelable) e.preventDefault();
+}, { passive: false });
+document.addEventListener("touchend", async () => {
+  if (!pull) return;
+  const go = pull.d >= PULL_GO;
+  pull = null;
+  const ptr = $("#ptr"), home = $("#home");
+  home.classList.remove("pulling");
+  home.style.transform = "";
+  if (!go) { ptr.style.opacity = "0"; ptr.style.transform = ""; return; }
+  ptr.style.transform = `translateY(${PULL_GO - 48}px)`;
+  ptr.classList.add("spin");
+  await refreshAll();
+  ptr.classList.remove("spin", "ready");
+  ptr.style.opacity = "0"; ptr.style.transform = "";
 });
 
-// ---------- 렌더링 ----------
-// 아이패드 가로처럼 넓은 화면: 오늘 탭이 한 화면 대시보드(오늘 | 달력 | 5일 식단)로 바뀜
-const wideQuery = window.matchMedia("(min-width: 900px) and (orientation: landscape)");
-const isWide = () => wideQuery.matches;
-function applyLayout() {
-  document.body.classList.toggle("wide", isWide());
-  if (isWide() && (state.tab === "calendar" || state.tab === "meals")) {
-    goTab("today");
-    return;
-  }
-  render();
-}
-wideQuery.addEventListener("change", applyLayout);
-document.body.classList.toggle("wide", isWide());
-
-function renderDashboard() {
-  const col = (title, ...kids) => h("div", { class: "dash-col" }, h("p", { class: "dash-title" }, title), ...kids);
-  return h("div", { class: "dash" },
-    col("오늘", renderToday()),
-    col("달력", renderCalendar().slice(0, 2)), // 그날 식단은 오른쪽 식단 칸에 있으니 뺌
-    col("식단", renderMeals()),
-  );
-}
-
 function render() {
-  const sec = $(`#tab-${state.tab}`);
-  if (!sec || $("#app").hidden) return;
-  const view = { today: () => (isWide() ? [renderDashboard()] : renderToday()), calendar: renderCalendar, meals: renderMeals, foods: renderFoods }[state.tab];
-  sec.replaceChildren(...view().flat(Infinity).filter((x) => x instanceof Node));
-}
-
-function eventItem(e) {
-  const t = EVENT_TYPES[e.type] || EVENT_TYPES["기타"];
-  return h("li", { class: `event ${t.cls}`, onclick: () => editEvent(e) },
-    h("span", { class: "ev-icon" }, t.icon),
-    h("div", { class: "grow" },
-      h("div", { class: "ev-title" }, e.title),
-      (e.time || e.endDate || e.note) && h("div", { class: "muted small" },
-        [e.time, e.endDate && e.endDate !== e.date ? `~ ${fmtShort(e.endDate)}` : "", e.note].filter(Boolean).join(" · "))
-    ),
-    h("span", { class: "tag" }, e.type || "기타")
-  );
-}
-
-function mealBlock(date, { compact = false } = {}) {
-  const m = state.meals[date];
-  const knownFoods = new Set(state.foods.map((f) => f.name));
-  const rows = MEAL_SLOTS.filter(([k]) => m?.[k]).map(([k, label]) =>
-    h("div", { class: "meal-row" }, h("span", { class: "meal-label" }, label), h("span", {}, m[k]))
-  );
-  const newFoods = splitList(m?.newFoods);
-  return h("div", { class: "meal" },
-    rows.length ? rows : h("p", { class: "muted" }, compact ? "식단 없음" : "아직 식단이 없어요."),
-    newFoods.length > 0 && h("div", { class: "chips" },
-      h("span", { class: "muted small" }, "처음 먹는 재료"),
-      newFoods.map((n) => {
-        const f = state.foods.find((x) => x.name === n);
-        return h("span", { class: `chip new ${f ? "r-" + (REACTIONS[f.reaction] || "watch") : ""}` }, "🆕 " + n);
-      })
-    ),
-    m?.note && h("p", { class: "muted small" }, "메모: " + m.note),
-    !compact && newFoods.some((n) => !knownFoods.has(n)) &&
-      h("p", { class: "small hint" }, isWide() ? "메뉴(☰) › 먹어본 재료에서 반응을 기록해 두세요." : "재료 탭에서 반응을 기록해 두세요.")
-  );
-}
-
-function card(title, action, ...body) {
-  return h("div", { class: "card" },
-    h("div", { class: "card-head" }, h("h2", {}, title), action),
-    ...body
-  );
-}
-
-function renderToday() {
-  const today = todayStr();
-  const tomorrow = ymd(addDays(new Date(), 1));
-  const todays = eventsOn(today);
-  const bring = eventsOn(tomorrow).filter((e) => e.type === "준비물" || e.type === "휴원");
-  const upcoming = [];
-  for (let i = 1; i <= 14; i++) {
-    const d = ymd(addDays(new Date(), i));
-    for (const e of state.events.filter((x) => x.date === d)) upcoming.push(e);
-  }
-  const isOff = todays.some((e) => e.type === "휴원");
-
-  return [
-    isOff && h("div", { class: "card off-card" }, "🚫 오늘은 휴원일이에요"),
-    card("오늘 식단", h("button", { class: "ghost small", onclick: () => editMeal(today) }, "편집"),
-      mealBlock(today)),
-    card("오늘 일정", h("button", { class: "ghost small", onclick: () => editEvent({ date: today }) }, "+ 추가"),
-      todays.length ? h("ul", { class: "list" }, todays.map(eventItem)) : h("p", { class: "muted" }, "오늘 일정이 없어요.")),
-    bring.length > 0 && card("내일 챙길 것", null, h("ul", { class: "list" }, bring.map(eventItem))),
-    card("다가오는 2주", null,
-      upcoming.length
-        ? h("ul", { class: "list" }, upcoming.map((e) =>
-            h("li", { class: "upcoming", onclick: () => editEvent(e) },
-              h("span", { class: "date-col" }, fmtShort(e.date)),
-              h("span", {}, (EVENT_TYPES[e.type]?.icon || "📝") + " " + e.title))))
-        : h("p", { class: "muted" }, "예정된 일정이 없어요.")),
-  ];
-}
-
-function renderCalendar() {
-  const m = state.calMonth;
-  const first = new Date(m.getFullYear(), m.getMonth(), 1);
-  const gridStart = addDays(first, -first.getDay());
-  const cells = [];
-  for (let i = 0; i < 42; i++) {
-    const d = addDays(gridStart, i);
-    if (i >= 35 && d.getMonth() !== m.getMonth()) break;
-    const ds = ymd(d);
-    const evs = eventsOn(ds);
-    const off = evs.some((e) => e.type === "휴원");
-    cells.push(h("button", {
-      type: "button",
-      class: ["day", d.getMonth() !== m.getMonth() && "other", ds === todayStr() && "today",
-        ds === state.selected && "sel", off && "off", d.getDay() === 0 && "sun", d.getDay() === 6 && "sat"]
-        .filter(Boolean).join(" "),
-      onclick: () => { state.selected = ds; render(); },
-    },
-      h("span", { class: "num" }, d.getDate()),
-      h("span", { class: "dots" },
-        evs.slice(0, 3).map((e) => h("i", { class: (EVENT_TYPES[e.type] || EVENT_TYPES["기타"]).cls })),
-        state.meals[ds] && h("i", { class: "t-meal" }))
-    ));
-  }
-  const sel = state.selected;
-  return [
-    h("div", { class: "card" },
-      h("div", { class: "month-nav" },
-        h("button", { class: "ghost", onclick: () => { state.calMonth = new Date(m.getFullYear(), m.getMonth() - 1, 1); render(); } }, "‹"),
-        h("h2", {}, `${m.getFullYear()}년 ${m.getMonth() + 1}월`),
-        h("button", { class: "ghost", onclick: () => { state.calMonth = new Date(m.getFullYear(), m.getMonth() + 1, 1); render(); } }, "›")),
-      h("div", { class: "cal" }, WEEK.map((w, i) => h("span", { class: `wd ${i === 0 ? "sun" : i === 6 ? "sat" : ""}` }, w)), cells),
-      h("div", { class: "legend" },
-        Object.entries(EVENT_TYPES).map(([k, v]) => h("span", {}, h("i", { class: v.cls }), k)),
-        h("span", {}, h("i", { class: "t-meal" }), "식단"))
-    ),
-    card(fmtDate(sel), h("button", { class: "ghost small", onclick: () => editEvent({ date: sel }) }, "+ 일정"),
-      eventsOn(sel).length ? h("ul", { class: "list" }, eventsOn(sel).map(eventItem)) : h("p", { class: "muted" }, "일정이 없어요.")),
-    card("식단", h("button", { class: "ghost small", onclick: () => editMeal(sel) }, "편집"), mealBlock(sel)),
-  ];
-}
-
-function renderMeals() {
-  const start = state.mealStart;
-  const days = Array.from({ length: MEAL_DAYS }, (_, i) => ymd(addDays(start, i)));
-  const end = parseYmd(days[MEAL_DAYS - 1]);
-  return [
-    h("div", { class: "card" },
-      h("div", { class: "month-nav" },
-        h("button", { class: "ghost", onclick: () => { state.mealStart = addDays(start, -MEAL_DAYS); render(); } }, "‹"),
-        h("h2", {}, `${start.getMonth() + 1}/${start.getDate()} ~ ${end.getMonth() + 1}/${end.getDate()}`),
-        h("button", { class: "ghost", onclick: () => { state.mealStart = addDays(start, MEAL_DAYS); render(); } }, "›")),
-      h("div", { class: "row gap" },
-        h("button", { class: "ghost small", onclick: () => { state.mealStart = new Date(new Date().setHours(0, 0, 0, 0)); render(); } }, "오늘부터"),
-        h("span", { class: "grow" }),
-        h("button", { class: "primary small", onclick: bulkImport }, "식단표 한번에 입력"))
-    ),
-    days.map((d) =>
-      h("div", { class: `card meal-day ${d === todayStr() ? "is-today" : ""}`, onclick: () => editMeal(d) },
-        h("div", { class: "card-head" }, h("h3", {}, fmtDate(d)), d === todayStr() && h("span", { class: "tag" }, "오늘")),
-        eventsOn(d).some((e) => e.type === "휴원") ? h("p", { class: "muted" }, "🚫 휴원") : mealBlock(d, { compact: true }))
-    ),
-  ];
-}
-
-function renderFoods() {
-  const known = new Set(state.foods.map((f) => f.name));
-  const pending = [];
-  for (const [date, m] of Object.entries(state.meals).sort()) {
-    for (const n of splitList(m.newFoods)) {
-      if (!known.has(n) && !pending.some((p) => p.name === n)) pending.push({ name: n, firstDate: date });
-    }
-  }
-  const counts = {};
-  for (const f of state.foods) counts[f.reaction || "관찰중"] = (counts[f.reaction || "관찰중"] || 0) + 1;
-
-  return [
-    isWide() && h("button", { type: "button", class: "ghost back-btn", onclick: () => goTab("today") }, "‹ 홈으로"),
-    card("먹어본 재료", h("button", { class: "ghost small", onclick: () => editFood({}) }, "+ 추가"),
-      h("div", { class: "chips" },
-        Object.keys(REACTIONS).map((r) => h("span", { class: `chip r-${REACTIONS[r]}` }, `${r} ${counts[r] || 0}`))),
-      state.foods.length
-        ? h("ul", { class: "list" }, state.foods.map((f) =>
-            h("li", { class: "food", onclick: () => editFood(f) },
-              h("div", { class: "grow" },
-                h("div", { class: "ev-title" }, f.name),
-                h("div", { class: "muted small" }, [f.firstDate && `처음 ${fmtShort(f.firstDate)}`, f.note].filter(Boolean).join(" · "))),
-              h("span", { class: `chip r-${REACTIONS[f.reaction] || "watch"}` }, f.reaction || "관찰중"))))
-        : h("p", { class: "muted" }, "아직 기록한 재료가 없어요.")),
-    pending.length > 0 && card("식단에 나온 새 재료", null,
-      h("p", { class: "muted small" }, "눌러서 반응을 기록하세요."),
-      h("div", { class: "chips" }, pending.map((p) =>
-        h("button", { type: "button", class: "chip new", onclick: () => editFood({ ...p, reaction: "관찰중" }) }, "🆕 " + p.name)))),
-  ];
+  if ($("#app").hidden) return;
+  $("#home").replaceChildren(renderHome());
 }
 
 // ---------- 편집 시트 ----------
@@ -548,26 +402,6 @@ function editMeal(date) {
   });
 }
 
-function editFood(f) {
-  const isNew = !f.id;
-  openSheet({
-    title: isNew ? "재료 기록" : "재료 수정",
-    fields: [
-      { name: "name", label: "재료", value: f.name, required: true, placeholder: "예: 달걀노른자" },
-      { name: "firstDate", label: "처음 먹은 날", type: "date", value: f.firstDate || todayStr() },
-      { name: "reaction", label: "반응", type: "select", options: Object.keys(REACTIONS), value: f.reaction || "관찰중" },
-      { name: "note", label: "메모", type: "textarea", value: f.note, rows: 2, placeholder: "예: 입 주변 살짝 붉어짐" },
-    ],
-    onSave: (v) => {
-      if (!v.name) return false;
-      const dup = state.foods.find((x) => x.name === v.name && x.id !== f.id);
-      if (dup && !confirm(`"${v.name}"은(는) 이미 있어요. 그래도 추가할까요?`)) return false;
-      save("foods", f.id || newId(), v);
-    },
-    onDelete: isNew ? null : () => remove("foods", f.id),
-  });
-}
-
 // 식단표 한번에 입력: 한 줄에 하루
 //   날짜 | 오전간식 | 점심 | 오후간식 | 새재료(쉼표)
 //   날짜는 2026-12-09, 12/9, 12.9, 9 (이번 주 기준 달) 모두 가능
@@ -599,7 +433,7 @@ function bulkImport() {
       help: "날짜 | 오전 간식 | 점심 | 오후 간식 | 처음 먹는 재료 — 같은 날짜에 이미 있는 식단은 덮어써요.",
     }],
     onSave: ({ text }) => {
-      const { rows, errors } = parseBulk(text || "", state.mealStart);
+      const { rows, errors } = parseBulk(text || "", new Date());
       if (errors.length) { alert(errors.join("\n")); return false; }
       if (!rows.length) return false;
       if (!confirm(`${rows.length}일치 식단을 저장할까요?`)) return false;

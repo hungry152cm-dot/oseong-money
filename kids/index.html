@@ -8,12 +8,12 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="우리아이">
-  <title>우리 아이 — 어린이집 일정 & 식단</title>
+  <title>우리 아이</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-  <link rel="stylesheet" href="style.css?v=20261223135218">
+  <link rel="stylesheet" href="style.css?v=20261223135457">
 </head>
 <body>
   <header class="top">
@@ -44,18 +44,8 @@
   </section>
 
   <main id="app" hidden>
-    <section id="tab-today" class="tab"></section>
-    <section id="tab-calendar" class="tab" hidden></section>
-    <section id="tab-meals" class="tab" hidden></section>
-    <section id="tab-foods" class="tab" hidden></section>
+    <section id="home"></section>
   </main>
-
-  <nav class="tabs" id="tabs" hidden>
-    <button type="button" data-tab="today" class="on"><span>🏠</span>오늘</button>
-    <button type="button" data-tab="calendar"><span>📅</span>달력</button>
-    <button type="button" data-tab="meals"><span>🥣</span>식단</button>
-    <button type="button" data-tab="foods"><span>🥕</span>재료</button>
-  </nav>
 
   <dialog id="sheet">
     <form method="dialog" id="sheet-form">
@@ -70,9 +60,10 @@
     </form>
   </dialog>
 
+  <div id="ptr" class="ptr" aria-hidden="true">↻</div>
   <div id="toast" class="toast" role="status"></div>
 
-  <script src="config.js?v=20261223135218"></script>
-  <script type="module" src="app.js?v=20261223135218"></script>
+  <script src="config.js?v=20261223135457"></script>
+  <script type="module" src="app.js?v=20261223135457"></script>
 </body>
 </html>
