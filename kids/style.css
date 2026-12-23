@@ -235,7 +235,7 @@ main { flex: 1; min-height: 0; }
 .strip-wrap.scrolling.more-left .strip-arrow.left, .strip-wrap.scrolling.more-right .strip-arrow.right { opacity: 1; } /* 미는 동안에만 */
 .strip > .wk-block { scroll-snap-align: start; }
 /* 윗줄: 왼쪽 세 칸어치에 시간·날짜 (블록 없음). 나머지 두 칸은 비움 */
-.now { grid-row: 1; grid-column: 1 / 4; display: flex; flex-direction: column; justify-content: flex-start; padding-left: var(--space-2); min-width: 0; }
+.now { grid-row: 1; grid-column: 1 / 4; display: flex; flex-direction: column; justify-content: flex-start; padding: 0 0 var(--space-5) var(--space-2); min-width: 0; }
 .now-time { line-height: var(--lh-display); font-size: var(--fs-display); font-weight: var(--fw-bold); letter-spacing: var(--ls-tight); white-space: nowrap; }
 .now-date { margin-bottom: var(--space-6); font-size: var(--fs-display-sub); font-weight: var(--fw-semibold); color: var(--text-2); letter-spacing: var(--ls-tight); white-space: nowrap; }
 
