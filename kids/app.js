@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261223142901";
-import { Store, REMOTE, ls } from "./store.js?v=20261223142901";
+import { HOLIDAYS } from "./holidays.js?v=20261223143033";
+import { Store, REMOTE, ls } from "./store.js?v=20261223143033";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -50,7 +50,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261223142901';
+const APP_VERSION = '20261223143033';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -378,7 +378,14 @@ function squircle(el) {
   el.dataset.sq = key;
   const outer = sqPath(w, h, r);
   el.style.clipPath = el.style.webkitClipPath = `path("${outer}")`;
-  if (today) el.style.setProperty("--sq-ring", `path(evenodd, "${outer} ${sqPath(w, h, r, 2)}")`);
+  // 오늘 카드 파란 테두리: 사파리에서 확실하게 보이도록 SVG 선으로 직접 그림
+  if (today) {
+    let svg = el.querySelector(":scope > .sq-ring");
+    if (!svg) { svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("class", "sq-ring"); svg.setAttribute("aria-hidden", "true");
+      svg.appendChild(document.createElementNS("http://www.w3.org/2000/svg", "path")); el.appendChild(svg); }
+    svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    svg.firstChild.setAttribute("d", sqPath(w, h, r, 1)); // 선 굵기 2의 가운데가 바깥에서 1 안쪽
+  }
 }
 // 스퀴클 모서리를 못 그리는 브라우저(아이패드 사파리)는 요소마다 모양을 계산해서 오려 냄 (style.css html.sq).
 // 크기가 바뀔 때마다(글꼴 로딩, 자동 맞춤, 화면 회전) 다시 계산
