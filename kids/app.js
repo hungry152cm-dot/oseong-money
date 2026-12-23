@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261223142647";
-import { Store, REMOTE, ls } from "./store.js?v=20261223142647";
+import { HOLIDAYS } from "./holidays.js?v=20261223142718";
+import { Store, REMOTE, ls } from "./store.js?v=20261223142718";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -50,7 +50,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261223142647';
+const APP_VERSION = '20261223142718';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
