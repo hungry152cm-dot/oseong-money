@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261223145826";
-import { Store, REMOTE, ls } from "./store.js?v=20261223145826";
+import { HOLIDAYS } from "./holidays.js?v=20261223145919";
+import { Store, REMOTE, ls } from "./store.js?v=20261223145919";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -52,7 +52,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261223145826';
+const APP_VERSION = '20261223145919';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -385,7 +385,7 @@ function fitCards() {
 }
 window.addEventListener("resize", () => { stripPad(); fitCards(); });
 // 스퀴클 모서리를 못 그리는 브라우저(아이패드 사파리)는 그림으로 오려 냄 (style.css html.sq)
-const SQ_SEL = ".wk-block, .wk-ev, .wk-chip";
+const SQ_SEL = ".wk-block:not(.week > .is-today), .wk-ev, .wk-chip"; // 오늘 큰 카드는 스퀴클 안 함 (일반 둥근 모서리)
 // 스퀴클(CSS corner-shape: squircle 과 같은 |x|^4+|y|^4=1 모서리) 외곽선. inset 만큼 안으로 들인 모양
 function sqPath(w, h, r, inset = 0) {
   const x0 = inset, y0 = inset, x1 = w - inset, y1 = h - inset;
