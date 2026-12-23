@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261223142813";
-import { Store, REMOTE, ls } from "./store.js?v=20261223142813";
+import { HOLIDAYS } from "./holidays.js?v=20261223142901";
+import { Store, REMOTE, ls } from "./store.js?v=20261223142901";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -50,7 +50,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261223142813';
+const APP_VERSION = '20261223142901';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -270,7 +270,7 @@ function renderHome() {
 
 // ---------- 아래로 당겼다 놓으면 새로고침 ----------
 // 블록 안 내용을 위로 다 올린 상태에서 화면을 아래로 당기면 동그라미가 내려오고, 충분히 당긴 뒤 놓으면 새로고침
-const PULL_MAX = 110, PULL_GO = 70;
+const PULL_MAX = 110, PULL_GO = 70, PULL_MOVE = 0.8; // 당긴 만큼 화면·아이콘이 내려가는 비율
 let pull = null;
 async function refreshAll() {
   if (await checkUpdate()) return;
@@ -287,9 +287,9 @@ document.addEventListener("touchmove", (e) => {
   pull.d = Math.min(PULL_MAX, dy * 0.5);
   const ptr = $("#ptr"), home = $("#home");
   home.classList.add("pulling");
-  home.style.transform = `translateY(${pull.d * 0.4}px)`;
+  home.style.transform = `translateY(${pull.d * PULL_MOVE}px)`; // 화면과 아이콘이 같이 내려가서 안 겹침
   ptr.style.opacity = String(Math.min(1, pull.d / PULL_GO));
-  ptr.style.transform = `translateY(${pull.d - 48}px)`;
+  ptr.style.transform = `translateY(${pull.d * PULL_MOVE - 48}px)`;
   ptr.firstElementChild.style.transform = `rotate(${pull.d * 4}deg)`;
   ptr.classList.toggle("ready", pull.d >= PULL_GO);
   if (e.cancelable) e.preventDefault();
@@ -300,11 +300,13 @@ document.addEventListener("touchend", async () => {
   pull = null;
   const ptr = $("#ptr"), home = $("#home");
   home.classList.remove("pulling");
-  home.style.transform = "";
-  if (!go) { ptr.style.opacity = "0"; ptr.style.transform = ""; return; }
-  ptr.style.transform = `translateY(${PULL_GO - 48}px)`;
+  if (!go) { home.style.transform = ""; ptr.style.opacity = "0"; ptr.style.transform = ""; return; }
+  // 새로고침하는 동안: 화면은 조금 내려간 채로, 그 위 빈자리에서 아이콘이 돎
+  home.style.transform = `translateY(${PULL_GO * PULL_MOVE}px)`;
+  ptr.style.transform = `translateY(${PULL_GO * PULL_MOVE - 48}px)`;
   ptr.classList.add("spin");
   await refreshAll();
+  home.style.transform = "";
   ptr.classList.remove("spin", "ready");
   ptr.style.opacity = "0"; ptr.style.transform = "";
   ptr.firstElementChild.style.transform = "";
