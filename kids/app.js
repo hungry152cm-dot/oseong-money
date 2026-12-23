@@ -1,15 +1,15 @@
-import { HOLIDAYS } from "./holidays.js?v=20261223140911";
-import { Store, REMOTE, ls } from "./store.js?v=20261223140911";
+import { HOLIDAYS } from "./holidays.js?v=20261223141016";
+import { Store, REMOTE, ls } from "./store.js?v=20261223141016";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
 const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
 const EVENT_TYPES = {
-  행사: { icon: "🎈", cls: "t-event" },
-  준비물: { icon: "🎒", cls: "t-bring" },
-  휴원: { icon: "🚫", cls: "t-off" },
-  병원: { icon: "💉", cls: "t-health" },
-  기타: { icon: "📝", cls: "t-etc" },
+  행사: { cls: "t-event" },
+  준비물: { cls: "t-bring" },
+  휴원: { cls: "t-off" },
+  병원: { cls: "t-health" },
+  기타: { cls: "t-etc" },
 };
 
 // h("div", {class: "x", onclick}, "text", child) — 텍스트는 항상 textContent 로 들어감
@@ -37,7 +37,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261223140911';
+const APP_VERSION = '20261223141016';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -161,7 +161,7 @@ $("#menu-btn").addEventListener("click", () => {
       ["새로고침", async () => { toast("불러오는 중이에요"); if (await checkUpdate()) return; await reload({ silent: false }); toast("최신 내용으로 바꿨어요"); }],
       ["비밀번호 변경", changePin],
       ["잠그기", lock],
-      ["💰 가계부", () => { location.href = "../"; }],
+      ["가계부", () => { location.href = "../"; }],
     ],
   });
 });
@@ -242,8 +242,8 @@ function renderHome() {
       : info.daycareNote || (off ? (evs.some((e) => e.type === "휴원" && e.title.includes("방학")) ? "방학" : "휴원") : restDay ? "쉬는 날" : null);
     const row = (label, value, note) => h("div", { class: "wk-row" },
       h("span", { class: "wk-label" }, label),
-      h("span", { class: `wk-value ${value ? "" : "empty"}` }, value || "—", note && h("small", {}, " " + note)));
-    return h("div", { class: `wk-block ${d === today ? "is-today" : ""} ${off ? "off" : ""}`, "data-date": d },
+      h("span", { class: `wk-value ${value ? "" : "empty"}` }, value || "-", note && h("small", {}, " " + note)));
+    return h("div", { class: `wk-block ${d === today ? "is-today" : ""}`, "data-date": d },
       h("div", { class: `wk-head ${dowCls}` },
         h("span", { class: "wk-dow" }, WEEK[dt.getDay()]),
         h("span", { class: "wk-date" }, `${dt.getMonth() + 1}/${dt.getDate()}`),
@@ -251,12 +251,11 @@ function renderHome() {
           : weekDiff(d) < 0 ? h("span", { class: "wk-chip last" }, "지난 주")
           : weekDiff(d) > 0 ? h("span", { class: "wk-chip next" }, "다음 주") : null),
       // ① 공휴일(자동) + 일정
-      holiday && h("div", { class: "wk-ev t-holiday" }, h("span", { class: "wk-ev-icon" }, "🎌"), h("span", {}, holiday)),
+      holiday && h("div", { class: "wk-ev t-holiday" }, h("span", {}, holiday)),
       evs.map((e) => h("div", { class: `wk-ev ${(EVENT_TYPES[e.type] || EVENT_TYPES["기타"]).cls}` },
-        h("span", { class: "wk-ev-icon" }, (EVENT_TYPES[e.type] || EVENT_TYPES["기타"]).icon),
         h("span", {}, e.title, e.time && h("small", {}, " " + hm(e.time))))),
       h("div", { class: "wk-rows" },
-        row("시판 이유식", food, info.babyfoodNote),
+        row("이유식", food, info.babyfoodNote),
         row("어린이집", care, (info.daycareFrom || info.daycareTo) ? info.daycareNote : null)));
   });
   // 아랫줄: 좌우로 넘기는 카드 줄 (4.5장씩 보임, CSS .strip)

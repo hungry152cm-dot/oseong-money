@@ -165,6 +165,7 @@
   --ls-base: 0;
   --ls-tight: 0;
   --lh-text: 1.6;
+  --lh-display: 1.1; /* 큰 시계만: 1.6이면 글자 위아래 빈 공간이 너무 커서 */
   /* 홈패드 최소 글씨 20px: 작은 글씨 토큰을 20 이상으로 끌어올림 (크기 순서는 유지) */
   --fs-micro: 20px;
   --fs-caption: 20px;
@@ -237,7 +238,7 @@ main { flex: 1; min-height: 0; }
 .strip > .wk-block { scroll-snap-align: start; }
 /* 윗줄: 왼쪽 세 칸어치에 시간·날짜 (블록 없음). 나머지 두 칸은 비움 */
 .now { grid-row: 1; grid-column: 1 / 4; display: flex; flex-direction: column; justify-content: flex-start; padding-left: var(--space-2); min-width: 0; }
-.now-time { font-size: var(--fs-display); font-weight: var(--fw-bold); letter-spacing: var(--ls-tight); white-space: nowrap; }
+.now-time { line-height: var(--lh-display); font-size: var(--fs-display); font-weight: var(--fw-bold); letter-spacing: var(--ls-tight); white-space: nowrap; }
 .now-date { margin-bottom: var(--space-6); font-size: var(--fs-display-sub); font-weight: var(--fw-semibold); color: var(--text-2); letter-spacing: var(--ls-tight); white-space: nowrap; }
 
 /* 아랫줄: 날짜별 흰 블록 */
@@ -245,7 +246,6 @@ main { flex: 1; min-height: 0; }
   display: flex; flex-direction: column; gap: var(--space-2); }
 .wk-block::-webkit-scrollbar { display: none; }
 .wk-block.is-today { outline: var(--border-bold) solid var(--primary); outline-offset: calc(-1 * var(--border-bold)); }
-.wk-block.off { background: var(--danger-weak); }
 .wk-head { display: flex; align-items: baseline; gap: var(--space-2); }
 .wk-dow, .wk-date { font-size: var(--fs-headline); font-weight: var(--fw-bold); color: var(--text); } /* 요일·날짜는 같은 글씨 */
 .wk-head.sun .wk-dow, .wk-head.sun .wk-date { color: var(--danger); }
@@ -262,14 +262,12 @@ main { flex: 1; min-height: 0; }
 .wk-ev.t-off { background: var(--danger-weak-2); color: var(--danger); }
 .wk-ev.t-health { background: var(--saving-weak); }
 .wk-ev small { font-size: var(--fs-caption); font-weight: var(--fw-regular); color: var(--text-3); }
-.wk-ev-icon { flex: none; }
 .wk-ev.t-holiday { background: var(--danger-weak); color: var(--danger); }
-.wk-block.off .wk-ev.t-holiday { background: var(--surface); } /* 휴원(분홍) 카드 위에서도 공휴일이 보이게 */
-.wk-rows { margin-top: auto; display: flex; flex-direction: column; gap: var(--space-2); padding-top: var(--space-3); border-top: var(--border-hair) solid var(--line); }
+.wk-rows { margin-top: auto; display: flex; flex-direction: column; gap: var(--space-2); }
 .wk-row { display: flex; flex-direction: column; }
 .wk-label { font-size: var(--fs-caption); color: var(--text-3); font-weight: var(--fw-medium); }
 .wk-value { font-size: var(--fs-body-l); font-weight: var(--fw-semibold); word-break: keep-all; }
-.wk-value.empty { color: var(--text-4); }
+.wk-value.empty { color: var(--text-4); font-weight: var(--fw-regular); }
 .wk-value small { font-size: var(--fs-caption); font-weight: var(--fw-regular); color: var(--text-3); }
 
 /* ---------- 편집 시트 ---------- */
