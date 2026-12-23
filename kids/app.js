@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261223141016";
-import { Store, REMOTE, ls } from "./store.js?v=20261223141016";
+import { HOLIDAYS } from "./holidays.js?v=20261223141131";
+import { Store, REMOTE, ls } from "./store.js?v=20261223141131";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -37,7 +37,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261223141016';
+const APP_VERSION = '20261223141131';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -243,7 +243,7 @@ function renderHome() {
     const row = (label, value, note) => h("div", { class: "wk-row" },
       h("span", { class: "wk-label" }, label),
       h("span", { class: `wk-value ${value ? "" : "empty"}` }, value || "-", note && h("small", {}, " " + note)));
-    return h("div", { class: `wk-block ${d === today ? "is-today" : ""}`, "data-date": d },
+    return h("div", { class: `wk-block ${d === today ? "is-today" : d < today ? "past" : ""}`, "data-date": d },
       h("div", { class: `wk-head ${dowCls}` },
         h("span", { class: "wk-dow" }, WEEK[dt.getDay()]),
         h("span", { class: "wk-date" }, `${dt.getMonth() + 1}/${dt.getDate()}`),
