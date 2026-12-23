@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261223145244";
-import { Store, REMOTE, ls } from "./store.js?v=20261223145244";
+import { HOLIDAYS } from "./holidays.js?v=20261223145354";
+import { Store, REMOTE, ls } from "./store.js?v=20261223145354";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -52,7 +52,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261223145244';
+const APP_VERSION = '20261223145354';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -406,9 +406,9 @@ function squircle(el) {
   if (!el.dataset.sqBg) el.dataset.sqBg = toRgb(getComputedStyle(el).backgroundColor);
   const r = parseFloat(getComputedStyle(el).getPropertyValue("--sq")) || 0;
   const today = el.classList.contains("is-today");
-  const key = `${w}x${h}x${r}${today ? "t" : ""}`; if (el.dataset.sq === key) return;
+  const key = `${w}x${h}x${r}${today ? "t" : ""}${document.documentElement.className}`; if (el.dataset.sq === key) return;
   el.dataset.sq = key;
-  const ring = today ? `<path d="${sqPath(w, h, r, 1)}" fill="none" stroke="#3182f6" stroke-width="2"/>` : "";
+  const ring = today ? `<path d="${sqPath(w, h, r, 1)}" fill="none" stroke="${toRgb(getComputedStyle(el).getPropertyValue("--primary"))}" stroke-width="2"/>` : "";
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><path d="${sqPath(w, h, r)}" fill="${el.dataset.sqBg}"/>${ring}</svg>`;
   el.style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
   el.style.backgroundColor = "transparent"; // 원래 바탕색은 그림 안에
@@ -426,7 +426,22 @@ function squircle(el) {
   window.addEventListener("resize", later);
   document.fonts?.ready.then(later);
   later();
+  // 다크모드 바꾸면 바탕색을 다시 읽어서 다시 그림
+  window.resquircle = () => { for (const el of document.querySelectorAll(SQ_SEL)) { el.style.backgroundColor = ""; el.style.backgroundImage = ""; delete el.dataset.sqBg; delete el.dataset.sq; } scan(); };
 }
+
+// ---------- 다크모드 버튼 (오른쪽 위 달/해) ----------
+function applyTheme(dark) {
+  document.documentElement.classList.toggle("dark", dark);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#111114" : "#f2f4f6");
+  window.resquircle?.();
+}
+applyTheme(document.documentElement.classList.contains("dark"));
+$("#theme-btn").addEventListener("click", () => {
+  const dark = !document.documentElement.classList.contains("dark");
+  try { localStorage.setItem("ok.theme", dark ? "dark" : "light"); } catch {}
+  applyTheme(dark);
+});
 
 // ---------- 편집 시트 ----------
 const sheet = $("#sheet");

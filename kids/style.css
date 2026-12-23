@@ -85,6 +85,7 @@
   /* ---------- 그림자 ---------- */
   --shadow-s: 0 1px 3px rgba(0, 0, 0, 0.08); /* 선택된 탭 */
   --shadow-m: 0 2px 12px rgba(0, 0, 0, 0.05); /* 흰 카드 둘레 옅은 그림자 */
+  --card-drop: 0 2px 12px rgba(0, 0, 0, .05); /* 스퀴클 카드 그림자 (shadow-m 과 같은 값) */
 
   /* ---------- 여백 (4px 단위) ----------
      원칙: 가까운 관계일수록 작은 여백. 한 덩어리 안 < 같은 묶음 < 다른 묶음 < 다른 영역 */
@@ -204,7 +205,7 @@ button { border: 0; background: none; cursor: pointer; padding: 0; }
 /* ---------- 한 화면: 맨 위 ☰ 줄 + 2행 × 5열 ---------- */
 body { margin: 0; height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-direction: column;
   padding: calc(var(--space-5) + env(safe-area-inset-top)) calc(var(--space-5) + env(safe-area-inset-right)) calc(var(--space-5) + env(safe-area-inset-bottom)) calc(var(--space-5) + env(safe-area-inset-left)); }
-.top { position: absolute; z-index: var(--z-bar); top: calc(var(--space-2) + env(safe-area-inset-top)); right: calc(var(--space-5) + env(safe-area-inset-right)); } /* 맨 위 오른쪽: 햄버거 버튼만 (떠 있음, 날짜·시간을 위로 올리려고) */
+.top { display: flex; gap: var(--space-1); position: absolute; z-index: var(--z-bar); top: calc(var(--space-2) + env(safe-area-inset-top)); right: calc(var(--space-5) + env(safe-area-inset-right)); } /* 맨 위 오른쪽: 햄버거 버튼만 (떠 있음, 날짜·시간을 위로 올리려고) */
 .icon-btn { width: var(--control-h-s); height: var(--control-h-s); border-radius: var(--radius-full); color: var(--text-2); display: grid; place-items: center; corner-shape: var(--corner); transition: background var(--dur-fast); }
 .icon-btn svg { width: var(--icon-size); height: var(--icon-size); }
 .icon-btn:hover, .icon-btn:active { background: var(--line); }
@@ -339,6 +340,21 @@ input:focus, select:focus, textarea:focus { outline: var(--border-bold) solid va
 .wk-block.past .wk-value, .wk-block.past .wk-label { color: var(--text-3); }
 .wk-block.past .wk-ev { background: color-mix(in srgb, var(--line), var(--text-4)); } /* 지난 날 일정 칸: 회색 카드보다 한 단계 진하게 (지난 주 칩과 같은 색) */
 
+/* ---------- 다크모드 (오른쪽 위 달/해 버튼, html.dark) ----------
+   색 토큰만 바꿔 끼움. 카드 = surface, 지난 카드 = line, 일정 칸 = bg 그대로 따라감 */
+html.dark {
+  color-scheme: dark;
+  --bg: #111114; --surface: #1e1e24; --surface-2: #18181d; --line: #2b2b33;
+  --text: #f1f1f4; --text-2: #b4b4be; --text-3: #7f7f8a; --text-4: #575761;
+  --primary: #3d8bfd; --primary-strong: #5b9dff; --primary-weak: #172743; --primary-weak-2: #203559;
+  --danger-weak: #3a1d21; --danger-weak-2: #4c252b; --saving-weak: #10302a; --saving-weak-2: #164036;
+  --lv0: #3a3a43; --dim: rgba(0, 0, 0, 0.6); --toast-bg: rgba(58, 58, 68, 0.95);
+  --shadow-s: 0 1px 3px rgba(0, 0, 0, 0.4); --shadow-m: 0 2px 12px rgba(0, 0, 0, 0.3); --card-drop: 0 2px 12px rgba(0, 0, 0, .3);
+}
+html.dark .wk-ev { background: var(--line); } /* 어두운 카드 위 일정 칸은 카드보다 한 단계 밝게 */
+#theme-btn .i-sun, html.dark #theme-btn .i-moon { display: none; }
+html.dark #theme-btn .i-sun { display: block; }
+
 /* ---------- 스퀴클 모서리 (아이패드 사파리용) ----------
    사파리는 corner-shape: squircle 을 아직 못 함 → app.js squircle()가 요소 크기에 맞춘 스퀴클 모양 그림을 바탕으로 깔아 줌.
    html.sq 는 모든 브라우저에서 붙음(브라우저마다 다르게 보이지 않게). 각 요소의 --sq 는 원래 쓰던 radius 토큰. */
@@ -346,7 +362,7 @@ input:focus, select:focus, textarea:focus { outline: var(--border-bold) solid va
 .wk-block { --sq: var(--radius-m); }
 .wk-chip { --sq: var(--radius-xs); }
 html.sq :is(.wk-block, .wk-ev, .wk-chip) { border-radius: 0; background-size: 100% 100%; background-repeat: no-repeat; }
-html.sq .wk-block { box-shadow: none; filter: drop-shadow(0 2px 12px rgba(0, 0, 0, .05)); } /* 그림자도 스퀴클 모양 따라 (--shadow-m 과 같은 값) */
+html.sq .wk-block { box-shadow: none; filter: drop-shadow(var(--card-drop)); } /* 그림자도 스퀴클 모양 따라 (--shadow-m 과 같은 값) */
 html.sq .wk-block.is-today { outline: none !important; } /* 오늘 테두리는 바탕 그림에 같이 그림 */
 
 /* ---------- 오늘 큰 카드 (왼쪽, 위아래 두 줄 높이) ---------- */
