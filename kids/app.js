@@ -1,4 +1,5 @@
-import { Store, REMOTE, ls } from "./store.js?v=20261223140238";
+import { HOLIDAYS } from "./holidays.js?v=20261223140549";
+import { Store, REMOTE, ls } from "./store.js?v=20261223140549";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -10,11 +11,6 @@ const EVENT_TYPES = {
   병원: { icon: "💉", cls: "t-health" },
   기타: { icon: "📝", cls: "t-etc" },
 };
-const MEAL_SLOTS = [
-  ["morning", "오전 간식"],
-  ["lunch", "점심"],
-  ["afternoon", "오후 간식"],
-];
 
 // h("div", {class: "x", onclick}, "text", child) — 텍스트는 항상 textContent 로 들어감
 function h(tag, attrs = {}, ...children) {
@@ -38,15 +34,14 @@ const parseYmd = (s) => { const [y, m, d] = s.split("-").map(Number); return new
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 ${d.getDate()}일 (${WEEK[d.getDay()]})`; };
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-const splitList = (s) => (s || "").split(/[,，、]/).map((x) => x.trim()).filter(Boolean);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261223140238';
+const APP_VERSION = '20261223140549';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
   events: [],
-  meals: {}, // date -> meal
+  days: {}, // date -> 하루 정보 (이유식, 어린이집 시간)
 };
 
 const todayStr = () => ymd(new Date());
@@ -57,9 +52,9 @@ const eventsOn = (date) =>
 // entries → 화면에서 쓰는 events / meals / foods
 function derive() {
   state.events = state.entries.filter((e) => e.col === "events");
-  state.meals = Object.fromEntries(state.entries.filter((e) => e.col === "meals").map((m) => [m.date, m]));
+  // 하루 정보 (id day-YYYY-MM-DD): { date, babyfood: true(시판) | false(집), babyfoodNote, daycareFrom, daycareTo, daycareNote }
+  state.days = Object.fromEntries(state.entries.filter((e) => e.col === "days").map((d) => [d.date, d]));
 }
-const storeId = (col, id) => (col === "meals" ? `meal-${id}` : id);
 
 // ---------- 알림 ----------
 let toastTimer;
@@ -218,33 +213,46 @@ function banner(msg, kind = "info") {
 // ---------- 렌더링 ----------
 // 홈: 2행 × 5열 흰 블록. 열 = 오늘부터 5일, 윗줄 = 일정, 아랫줄 = 식단 (화면은 이것 하나)
 const WEEK_DAYS = 5; // 열 개수 (오늘부터 며칠)
+// 어린이집 시간 글씨: "9:30" 처럼 (앞의 0 뺌)
+const hm = (t) => (t || "").replace(/^0(\d)/, "$1");
 function renderHome() {
   const today = todayStr();
   const days = Array.from({ length: WEEK_DAYS }, (_, i) => ymd(addDays(new Date(), i)));
-  // 윗줄: 왼쪽 세 칸어치에 날짜·요일·현재 시간 (블록 없이 큰 글씨). 나머지 두 칸은 비워 둠
+  // 윗줄: 왼쪽 세 칸어치에 날짜·요일, 그 아래 현재 시간 (블록 없이 큰 글씨). 나머지 두 칸은 비워 둠
   const topArea = h("div", { class: "now" },
-    h("div", { class: "now-time", id: "now-time" }, timeText()),
-    h("div", { class: "now-date", id: "now-date" }, dateText()));
-  // 아랫줄: 날짜별 블록. 안에 요일·날짜, 일정, 식단
+    h("div", { class: "now-date", id: "now-date" }, dateText()),
+    h("div", { class: "now-time", id: "now-time" }, timeText()));
+  // 아랫줄: 날짜별 블록. 카드에는 세 가지만: ① 공휴일·일정 ② 시판 이유식 여부 ③ 어린이집 시간
   const dayBlocks = days.map((d) => {
     const dt = parseYmd(d);
     const evs = eventsOn(d);
+    const holiday = HOLIDAYS[d];
+    const info = state.days[d] || {};
     const off = evs.some((e) => e.type === "휴원");
-    const m = state.meals[d];
-    const hasMeal = m && MEAL_SLOTS.some(([k]) => m[k]);
-    const newFoods = splitList(m?.newFoods);
-    const dowCls = dt.getDay() === 0 ? "sun" : dt.getDay() === 6 ? "sat" : "";
+    const restDay = Boolean(holiday) || dt.getDay() === 0 || dt.getDay() === 6;
+    const dowCls = holiday || dt.getDay() === 0 ? "sun" : dt.getDay() === 6 ? "sat" : "";
+    // ② 시판 이유식: true = 시판, false = 집 이유식, 없으면 —
+    const food = info.babyfood === true ? "시판" : info.babyfood === false ? "집 이유식" : null;
+    // ③ 어린이집: 시간이 있으면 시간, 없으면 휴원·쉬는 날·—
+    const care = info.daycareFrom || info.daycareTo
+      ? `${hm(info.daycareFrom) || "?"} – ${hm(info.daycareTo) || "?"}`
+      : info.daycareNote || (off ? "휴원" : restDay ? "쉬는 날" : null);
+    const row = (label, value, note) => h("div", { class: "wk-row" },
+      h("span", { class: "wk-label" }, label),
+      h("span", { class: `wk-value ${value ? "" : "empty"}` }, value || "—", note && h("small", {}, " " + note)));
     return h("div", { class: `wk-block ${d === today ? "is-today" : ""} ${off ? "off" : ""}` },
       h("div", { class: `wk-head ${dowCls}` },
         h("span", { class: "wk-dow" }, WEEK[dt.getDay()]),
         h("span", { class: "wk-date" }, `${dt.getMonth() + 1}/${dt.getDate()}`),
         d === today && h("span", { class: "wk-today" }, "오늘")),
+      // ① 공휴일(자동) + 일정
+      holiday && h("div", { class: "wk-ev t-holiday" }, h("span", { class: "wk-ev-icon" }, "🎌"), h("span", {}, holiday)),
       evs.map((e) => h("div", { class: `wk-ev ${(EVENT_TYPES[e.type] || EVENT_TYPES["기타"]).cls}` },
         h("span", { class: "wk-ev-icon" }, (EVENT_TYPES[e.type] || EVENT_TYPES["기타"]).icon),
-        h("span", {}, e.title, e.time && h("small", {}, " " + e.time)))),
-      hasMeal && MEAL_SLOTS.filter(([k]) => m[k]).map(([k, label]) =>
-        h("div", { class: "wk-meal" }, h("span", { class: "wk-label" }, label), h("span", {}, m[k]))),
-      newFoods.length > 0 && h("div", { class: "chips" }, newFoods.map((n) => h("span", { class: "chip" }, "🆕 " + n))));
+        h("span", {}, e.title, e.time && h("small", {}, " " + hm(e.time))))),
+      h("div", { class: "wk-rows" },
+        row("시판 이유식", food, info.babyfoodNote),
+        row("어린이집", care, (info.daycareFrom || info.daycareTo) ? info.daycareNote : null)));
   });
   return h("div", { class: "week" }, topArea, dayBlocks);
 }
