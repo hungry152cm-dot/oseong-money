@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261223142514";
-import { Store, REMOTE, ls } from "./store.js?v=20261223142514";
+import { HOLIDAYS } from "./holidays.js?v=20261223142548";
+import { Store, REMOTE, ls } from "./store.js?v=20261223142548";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -50,7 +50,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261223142514';
+const APP_VERSION = '20261223142548';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -396,24 +396,28 @@ function sqPath(w, h, r, inset = 0) {
   corner(x1 - r, y0 + r, -Math.PI / 2); corner(x1 - r, y1 - r, 0); corner(x0 + r, y1 - r, Math.PI / 2); corner(x0 + r, y0 + r, Math.PI);
   return "M" + pts.map(([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`).join(" L") + " Z";
 }
-function squircles() {
-  for (const el of document.querySelectorAll(SQ_SEL)) {
-    const w = el.offsetWidth, h = el.offsetHeight; if (!w || !h) continue;
-    const r = parseFloat(getComputedStyle(el).getPropertyValue("--sq")) || 0;
-    const today = el.classList.contains("is-today");
-    const key = `${w}x${h}x${r}${today ? "t" : ""}`; if (el.dataset.sq === key) continue;
-    el.dataset.sq = key;
-    el.style.clipPath = `path("${sqPath(w, h, r)}")`;
-    if (today) { const bw = 2; el.style.setProperty("--sq-ring", `path(evenodd, "${sqPath(w, h, r)} ${sqPath(w, h, r, bw)}")`); }
-  }
+function squircle(el) {
+  const w = el.offsetWidth, h = el.offsetHeight; if (!w || !h) return;
+  const r = parseFloat(getComputedStyle(el).getPropertyValue("--sq")) || 0;
+  const today = el.classList.contains("is-today");
+  const key = `${w}x${h}x${r}${today ? "t" : ""}`; if (el.dataset.sq === key) return;
+  el.dataset.sq = key;
+  const outer = sqPath(w, h, r);
+  el.style.clipPath = el.style.webkitClipPath = `path("${outer}")`;
+  if (today) el.style.setProperty("--sq-ring", `path(evenodd, "${outer} ${sqPath(w, h, r, 2)}")`);
 }
-// 스퀴클 모서리를 못 그리는 브라우저(아이패드 사파리)는 요소마다 모양을 계산해서 오려 냄 (style.css html.sq)
+// 스퀴클 모서리를 못 그리는 브라우저(아이패드 사파리)는 요소마다 모양을 계산해서 오려 냄 (style.css html.sq).
+// 크기가 바뀔 때마다(글꼴 로딩, 자동 맞춤, 화면 회전) 다시 계산
 if (!CSS.supports("corner-shape", "squircle")) {
   document.documentElement.classList.add("sq");
+  const ro = new ResizeObserver((list) => { for (const it of list) squircle(it.target); });
+  const seen = new WeakSet();
+  const scan = () => { for (const el of document.querySelectorAll(SQ_SEL)) { if (!seen.has(el)) { seen.add(el); ro.observe(el); } squircle(el); } };
   let queued = false;
-  const later = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; squircles(); }); } };
+  const later = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; scan(); }); } };
   new MutationObserver(later).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "open", "hidden"] });
   window.addEventListener("resize", later);
+  document.fonts?.ready.then(later);
   later();
 }
 
