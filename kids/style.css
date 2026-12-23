@@ -299,6 +299,13 @@ input:focus, select:focus, textarea:focus { outline: var(--border-bold) solid va
 .menu-row { display: block; width: 100%; text-align: left; font-size: var(--fs-body-l); font-weight: var(--fw-medium); padding: var(--space-4) var(--space-1); border-bottom: var(--border-hair) solid var(--line); }
 .menu-row:last-of-type { border-bottom: 0; }
 .menu-row:hover { color: var(--primary); }
+/* 메뉴 > 일정 목록 */
+#sheet-body { overflow-y: auto; max-height: calc(var(--sheet-max-h) - 160px); }
+.ev-list-row { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) 0; }
+.ev-list-row > img { flex: none; width: var(--size-ev-icon); height: var(--size-ev-icon); }
+.ev-list-text { display: flex; flex-direction: column; min-width: 0; }
+.ev-list-text b { font-size: var(--fs-body-l); font-weight: var(--fw-semibold); }
+.ev-list-text span { font-size: var(--fs-body); color: var(--text-2); }
 
 /* ---------- 잠금 화면 (가계부와 같은 모양) ---------- */
 .lock { position: fixed; inset: 0; z-index: var(--z-sheet); background: var(--primary-weak); display: flex; flex-direction: column; justify-content: space-between; padding-bottom: calc(var(--space-6) + env(safe-area-inset-bottom)); }

@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261223145919";
-import { Store, REMOTE, ls } from "./store.js?v=20261223145919";
+import { HOLIDAYS } from "./holidays.js?v=20261223150027";
+import { Store, REMOTE, ls } from "./store.js?v=20261223150027";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -52,7 +52,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261223145919';
+const APP_VERSION = '20261223150027';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -177,11 +177,30 @@ $("#menu-btn").addEventListener("click", () => {
     fields: [],
     actions: [
       ["새로고침", async () => { toast("불러오는 중이에요"); if (await checkUpdate()) return; await reload({ silent: false }); toast("최신 내용으로 바꿨어요"); }],
+      ["일정 목록", showEvents],
       ["잠그기", lock],
       ["가계부", () => { location.href = "../"; }],
     ],
   });
 });
+
+
+// ---------- 일정 목록 (메뉴) ----------
+// 따로 등록한 일정만 (공휴일 제외). 매주 반복 → 날짜 일정(오늘 이후, 날짜순). 지난 일정은 안 보여 줌
+function showEvents() {
+  const today = todayStr();
+  const md = (s) => { const d = new Date(s + "T00:00"); return `${d.getMonth() + 1}/${d.getDate()} (${WEEK[d.getDay()]})`; };
+  const weekly = state.events.filter((e) => e.repeat === "weekly" && (!e.until || e.until >= today));
+  const once = state.events.filter((e) => !e.repeat && (e.endDate || e.date) >= today)
+    .sort((a, b) => a.date.localeCompare(b.date) || (a.time || "").localeCompare(b.time || ""));
+  const row = (e, when, note) => h("div", { class: "ev-list-row" }, emoji(eventIcon(e)),
+    h("div", { class: "ev-list-text" }, h("b", {}, e.title), h("span", {}, when, e.time ? " " + hm(e.time) : "", note ? " · " + note : "")));
+  const list = [
+    ...weekly.map((e) => row(e, `매주 ${WEEK[e.dow]}요일`, e.except?.length ? `${e.except.map(md).join(", ")} 빼고` : "")),
+    ...once.map((e) => row(e, e.endDate ? `${md(e.date)} ~ ${md(e.endDate)}` : md(e.date))),
+  ];
+  openSheet({ title: "일정 목록", content: list.length ? list : [h("p", { class: "muted" }, "등록된 일정이 없어요")] });
+}
 
 
 // ---------- 시작 ----------
@@ -447,12 +466,12 @@ $("#theme-btn").addEventListener("click", () => {
 const sheet = $("#sheet");
 let sheetHandlers = {};
 
-function openSheet({ title, fields = [], onSave, onDelete, actions }) {
+function openSheet({ title, fields = [], onSave, onDelete, actions, content = [] }) {
   $("#sheet-title").textContent = title;
   const body = $("#sheet-body");
   const menu = (actions || []).map(([label, fn]) =>
     h("button", { type: "button", class: "menu-row", onclick: () => { sheet.close(); fn(); } }, label));
-  body.replaceChildren(...menu, ...fields.map((f) => {
+  body.replaceChildren(...menu, ...content, ...fields.map((f) => {
     let input;
     if (f.type === "select") {
       input = h("select", { name: f.name }, f.options.map((o) => h("option", { value: o, selected: o === f.value }, o)));
