@@ -341,7 +341,7 @@ input:focus, select:focus, textarea:focus { outline: var(--border-bold) solid va
 
 /* ---------- 스퀴클 모서리 (아이패드 사파리용) ----------
    사파리는 corner-shape: squircle 을 아직 못 함 → app.js squircle()가 요소 크기에 맞춘 스퀴클 모양 그림을 바탕으로 깔아 줌.
-   html.sq 는 스퀴클을 지원하지 않는 브라우저에서만 붙음. 각 요소의 --sq 는 원래 쓰던 radius 토큰. */
+   html.sq 는 모든 브라우저에서 붙음(브라우저마다 다르게 보이지 않게). 각 요소의 --sq 는 원래 쓰던 radius 토큰. */
 .wk-block, .wk-ev, .wk-chip { --sq: var(--radius-s); }
 .wk-block { --sq: var(--radius-m); }
 .wk-chip { --sq: var(--radius-xs); }

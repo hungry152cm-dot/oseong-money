@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261223144555";
-import { Store, REMOTE, ls } from "./store.js?v=20261223144555";
+import { HOLIDAYS } from "./holidays.js?v=20261223145244";
+import { Store, REMOTE, ls } from "./store.js?v=20261223145244";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -52,7 +52,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261223144555';
+const APP_VERSION = '20261223145244';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -413,9 +413,9 @@ function squircle(el) {
   el.style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
   el.style.backgroundColor = "transparent"; // 원래 바탕색은 그림 안에
 }
-// 스퀴클 모서리를 못 그리는 브라우저(아이패드 사파리)는 요소마다 모양을 계산해서 오려 냄 (style.css html.sq).
+// 카드·일정·칩의 스퀴클은 어느 브라우저든 같은 방식(스퀴클 모양 바탕 그림)으로 그림 → 크롬 미리보기 = 아이패드 (style.css html.sq).
 // 크기가 바뀔 때마다(글꼴 로딩, 자동 맞춤, 화면 회전) 다시 계산
-if (!CSS.supports("corner-shape", "squircle")) {
+{
   document.documentElement.classList.add("sq");
   const ro = new ResizeObserver((list) => { for (const it of list) squircle(it.target); });
   const seen = new WeakSet();
