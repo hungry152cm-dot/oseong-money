@@ -254,15 +254,15 @@ main { flex: 1; min-height: 0; }
 .wk-chip.last { color: var(--on-color); background: var(--text-3); } /* 회색 카드보다 진하게 */
 .wk-chip.next { color: var(--primary); background: var(--primary-weak); }
 .wk-note { margin: auto; color: var(--text-3); font-size: var(--fs-body); }
-.wk-ev { display: flex; gap: var(--space-2); align-items: flex-start; font-size: var(--fs-body); font-weight: var(--fw-semibold); word-break: keep-all; overflow-wrap: anywhere;
+.wk-ev { display: flex; color: var(--text); gap: var(--space-2); align-items: flex-start; font-size: var(--fs-body); font-weight: var(--fw-semibold); word-break: keep-all; overflow-wrap: anywhere;
   padding: var(--space-2) var(--space-3); border-radius: var(--radius-s); corner-shape: var(--corner); background: var(--bg); }
 .wk-ev.t-event { background: var(--primary-weak); }
 .wk-ev.t-bring { background: var(--bring-weak); }
-.wk-ev.t-off { background: var(--danger-weak-2); color: var(--danger); }
+.wk-ev.t-off { background: var(--danger-weak-2); }
 .wk-ev.t-health { background: var(--saving-weak); }
 .wk-ev-icon { flex: none; width: var(--icon-size); height: var(--icon-size); margin-top: calc((var(--fs-body) * var(--lh-text) - var(--icon-size)) / 2); }
-.wk-ev small { font-size: var(--fs-caption); font-weight: var(--fw-regular); color: var(--text-3); }
-.wk-ev.t-holiday { background: var(--danger-weak); color: var(--danger); }
+.wk-ev small { font-size: var(--fs-caption); font-weight: var(--fw-regular); }
+.wk-ev.t-holiday { background: var(--danger-weak); }
 .wk-rows { margin-top: auto; display: flex; flex-direction: column; gap: var(--space-2); }
 .wk-row { display: flex; flex-direction: column; }
 .wk-label { font-size: var(--fs-caption); color: var(--text-3); font-weight: var(--fw-medium); }
