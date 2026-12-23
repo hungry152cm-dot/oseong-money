@@ -353,10 +353,9 @@ html.dark {
   --lv0: #3a3a43; --dim: rgba(0, 0, 0, 0.6); --toast-bg: rgba(58, 58, 68, 0.95);
   --shadow-s: 0 1px 3px rgba(0, 0, 0, 0.4); --shadow-m: 0 2px 12px rgba(0, 0, 0, 0.3); --card-drop: 0 2px 12px rgba(0, 0, 0, .3);
 }
-html.dark .wk-ev { background: #141418; } /* 일정 칸은 카드보다 한 단계 진하게 (밝은 모드와 같은 방향) */
+html.dark .wk-ev { background: var(--line); } /* 어두운 카드 위 일정 칸은 카드보다 한 단계 밝게 */
 html.dark .wk-block.past { background: #16161a; } /* 지난 날 카드: 다른 카드보다 어둡게 (바탕과 카드 사이) */
-html.dark .wk-block.past .wk-ev { background: #0f0f12; } /* 지난 날 일정 칸: 지난 카드보다 한 단계 진하게 */
-html.dark .wk-chip.last { background: #222228; } /* 지난 주 칩 */
+html.dark .wk-block.past .wk-ev, html.dark .wk-chip.last { background: #222228; } /* 지난 날 일정 칸·지난 주 칩: 지난 카드보다 한 단계 밝게 */
 /* 지난 날 카드는 흐리게: 글씨 한 단계 더 어둡게, 그림도 흐리게 */
 html.dark .wk-block.past :is(.wk-dow, .wk-date, .wk-ev, .wk-ev small, .wk-value) { color: #5e5e68; }
 html.dark .wk-block.past :is(.wk-label, .wk-chip.last) { color: #4c4c55; }
