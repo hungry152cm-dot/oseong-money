@@ -375,8 +375,8 @@ html.sq .wk-block.is-today { outline: none !important; } /* 오늘 테두리는 
 
 /* ---------- 오늘 큰 카드 (왼쪽, 위아래 두 줄 높이) ---------- */
 .week > .wk-block.is-today { grid-column: 1; grid-row: 1 / 5; height: min(var(--today-h), 100%); align-self: center; /* 화면 세로 가운데 */ --sq: var(--radius-l); border-radius: var(--radius-l); padding: var(--space-8) var(--space-6); gap: var(--space-4); }
-.week > .is-today .wk-dow, .week > .is-today .wk-date { font-size: var(--fs-display-sub); }
-.week > .is-today .wk-head { margin-top: calc((1 - var(--lh-text)) * var(--fs-display-sub) / 2); }
+.week > .is-today .wk-dow, .week > .is-today .wk-date { font-size: calc(var(--fs-display-sub) * .82); white-space: nowrap; } /* "수요일 12/23 오늘"이 한 줄에 들어가게 */
+.week > .is-today .wk-head { margin-top: calc((1 - var(--lh-text)) * var(--fs-display-sub) * .82 / 2); }
 .week > .is-today .wk-chip { font-size: var(--fs-title); padding: var(--space-1) var(--space-4); }
 .week > .is-today .wk-ev { font-size: var(--fs-headline); padding: var(--space-3); gap: var(--space-2); }
 .week > .is-today .wk-ev-icon { width: var(--size-ev-icon-l); height: var(--size-ev-icon-l); }

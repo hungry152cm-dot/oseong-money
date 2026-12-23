@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261223145626";
-import { Store, REMOTE, ls } from "./store.js?v=20261223145626";
+import { HOLIDAYS } from "./holidays.js?v=20261223145758";
+import { Store, REMOTE, ls } from "./store.js?v=20261223145758";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -52,7 +52,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261223145626';
+const APP_VERSION = '20261223145758';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -251,7 +251,7 @@ function renderHome() {
     const careIcon = care === "방학" ? ([11, 0, 1].includes(dt.getMonth()) ? "snowman" : "beach-with-umbrella") : null;
     return h("div", { class: `wk-block ${d === today ? "is-today" : d < today ? "past" : ""}`, "data-date": d },
       h("div", { class: `wk-head ${dowCls}` },
-        h("span", { class: "wk-dow" }, WEEK[dt.getDay()]),
+        h("span", { class: "wk-dow" }, WEEK[dt.getDay()] + (d === today ? "요일" : "")), // 오늘 카드는 "수요일"
         h("span", { class: "wk-date" }, `${dt.getMonth() + 1}/${dt.getDate()}`),
         d === today ? h("span", { class: "wk-chip today" }, "오늘")
           : weekDiff(d) < 0 ? h("span", { class: "wk-chip last" }, "지난 주")
