@@ -1,16 +1,29 @@
-import { HOLIDAYS } from "./holidays.js?v=20261223141131";
-import { Store, REMOTE, ls } from "./store.js?v=20261223141131";
+import { HOLIDAYS } from "./holidays.js?v=20261223141351";
+import { Store, REMOTE, ls } from "./store.js?v=20261223141351";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
 const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
+// 그림: 가계부와 같은 Fluent Emoji Flat(납작한 그림) 파일 emoji/<이름>.svg. 일정에 icon 값을 주면 그걸 씀
 const EVENT_TYPES = {
-  행사: { cls: "t-event" },
-  준비물: { cls: "t-bring" },
-  휴원: { cls: "t-off" },
-  병원: { cls: "t-health" },
-  기타: { cls: "t-etc" },
+  행사: { icon: "party-popper", cls: "t-event" },
+  준비물: { icon: "backpack", cls: "t-bring" },
+  휴원: { icon: "house", cls: "t-off" },
+  병원: { icon: "syringe", cls: "t-health" },
+  기타: { icon: "spiral-notepad", cls: "t-etc" },
 };
+// 공휴일 이름 → 그림 (앞에서부터 처음 맞는 것)
+const HOLIDAY_ICONS = [
+  ["신정", "sunrise-over-mountains"], ["설날", "kite"], ["추석", "full-moon"], ["성탄절", "christmas-tree"],
+  ["어린이날", "balloon"], ["부처님", "lotus"], ["현충일", "white-flower"], ["한글날", "memo"],
+  ["노동절", "hammer-and-wrench"], ["선거", "ballot-box-with-ballot"],
+  ["삼일절", "triangular-flag"], ["광복절", "triangular-flag"], ["개천절", "triangular-flag"], ["제헌절", "triangular-flag"],
+];
+const holidayIcon = (name) => (HOLIDAY_ICONS.find(([k]) => name.includes(k)) || [, "triangular-flag"])[1];
+// 일정 그림: 직접 지정 > 방학(겨울 눈사람, 그 외 바닷가) > 종류별
+const eventIcon = (e) => e.icon || (e.title.includes("방학") ? ([11, 0, 1].includes(parseYmd(e.date).getMonth()) ? "snowman" : "beach-with-umbrella")
+  : (EVENT_TYPES[e.type] || EVENT_TYPES["기타"]).icon);
+const emoji = (name) => h("img", { class: "wk-ev-icon", src: `emoji/${name}.svg`, alt: "" });
 
 // h("div", {class: "x", onclick}, "text", child) — 텍스트는 항상 textContent 로 들어감
 function h(tag, attrs = {}, ...children) {
@@ -37,7 +50,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261223141131';
+const APP_VERSION = '20261223141351';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -251,8 +264,9 @@ function renderHome() {
           : weekDiff(d) < 0 ? h("span", { class: "wk-chip last" }, "지난 주")
           : weekDiff(d) > 0 ? h("span", { class: "wk-chip next" }, "다음 주") : null),
       // ① 공휴일(자동) + 일정
-      holiday && h("div", { class: "wk-ev t-holiday" }, h("span", {}, holiday)),
+      holiday && h("div", { class: "wk-ev t-holiday" }, emoji(holidayIcon(holiday)), h("span", {}, holiday)),
       evs.map((e) => h("div", { class: `wk-ev ${(EVENT_TYPES[e.type] || EVENT_TYPES["기타"]).cls}` },
+        emoji(eventIcon(e)),
         h("span", {}, e.title, e.time && h("small", {}, " " + hm(e.time))))),
       h("div", { class: "wk-rows" },
         row("이유식", food, info.babyfoodNote),
