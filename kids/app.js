@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261223141932";
-import { Store, REMOTE, ls } from "./store.js?v=20261223141932";
+import { HOLIDAYS } from "./holidays.js?v=20261223142137";
+import { Store, REMOTE, ls } from "./store.js?v=20261223142137";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -50,7 +50,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261223141932';
+const APP_VERSION = '20261223142137';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -375,6 +375,38 @@ function fitCards() {
   for (let f = 0.9; over() && f >= 0.4; f -= 0.1) week.style.setProperty("--fit", f.toFixed(1));
 }
 window.addEventListener("resize", () => { stripPad(); fitCards(); });
+// 스퀴클 모서리를 못 그리는 브라우저(아이패드 사파리)는 그림으로 오려 냄 (style.css html.sq)
+const SQ_SEL = ".wk-block, .wk-ev, .wk-chip, .banner, dialog, input, select, textarea, .sheet-actions button, .keypad button, .toast";
+// 스퀴클(CSS corner-shape: squircle 과 같은 |x|^4+|y|^4=1 모서리) 외곽선. inset 만큼 안으로 들인 모양
+function sqPath(w, h, r, inset = 0) {
+  const x0 = inset, y0 = inset, x1 = w - inset, y1 = h - inset;
+  r = Math.max(0, Math.min(r - inset, (x1 - x0) / 2, (y1 - y0) / 2));
+  const N = 12, pts = [];
+  const corner = (cx, cy, a0) => { for (let i = 0; i <= N; i++) { const t = a0 + (Math.PI / 2) * (i / N), c = Math.cos(t), s = Math.sin(t);
+    pts.push([cx + r * Math.sign(c) * Math.sqrt(Math.abs(c)), cy + r * Math.sign(s) * Math.sqrt(Math.abs(s))]); } };
+  corner(x1 - r, y0 + r, -Math.PI / 2); corner(x1 - r, y1 - r, 0); corner(x0 + r, y1 - r, Math.PI / 2); corner(x0 + r, y0 + r, Math.PI);
+  return "M" + pts.map(([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`).join(" L") + " Z";
+}
+function squircles() {
+  for (const el of document.querySelectorAll(SQ_SEL)) {
+    const w = el.offsetWidth, h = el.offsetHeight; if (!w || !h) continue;
+    const r = parseFloat(getComputedStyle(el).getPropertyValue("--sq")) || 0;
+    const today = el.classList.contains("is-today");
+    const key = `${w}x${h}x${r}${today ? "t" : ""}`; if (el.dataset.sq === key) continue;
+    el.dataset.sq = key;
+    el.style.clipPath = `path("${sqPath(w, h, r)}")`;
+    if (today) { const bw = 2; el.style.setProperty("--sq-ring", `path(evenodd, "${sqPath(w, h, r)} ${sqPath(w, h, r, bw)}")`); }
+  }
+}
+// 스퀴클 모서리를 못 그리는 브라우저(아이패드 사파리)는 요소마다 모양을 계산해서 오려 냄 (style.css html.sq)
+if (!CSS.supports("corner-shape", "squircle")) {
+  document.documentElement.classList.add("sq");
+  let queued = false;
+  const later = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; squircles(); }); } };
+  new MutationObserver(later).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "open", "hidden"] });
+  window.addEventListener("resize", later);
+  later();
+}
 
 // ---------- 편집 시트 ----------
 const sheet = $("#sheet");

@@ -240,7 +240,7 @@ main { flex: 1; min-height: 0; }
 .now-date { line-height: var(--lh-display); margin-bottom: var(--space-6); font-size: calc(var(--fs-display-sub) * max(var(--fit, 1), .8)); font-weight: var(--fw-semibold); color: var(--text-2); letter-spacing: var(--ls-tight); white-space: nowrap; }
 
 /* 아랫줄: 날짜별 흰 블록 */
-.wk-block { background: var(--surface); border-radius: var(--radius-m); corner-shape: var(--corner); box-shadow: var(--shadow-m); padding: var(--space-4); min-height: 0; overflow: hidden; cursor: default;
+.wk-block { background: var(--surface); border-radius: var(--radius-m); corner-shape: var(--corner); box-shadow: var(--shadow-m); padding: var(--space-6); min-height: 0; overflow: hidden; cursor: default;
   display: flex; flex-direction: column; gap: var(--space-2); }
 .wk-block.past { background: var(--line); box-shadow: none; } /* 지난 날짜는 회색 카드 */
 .wk-block.is-today { outline: var(--border-bold) solid var(--primary); outline-offset: calc(-1 * var(--border-bold)); }
@@ -253,7 +253,7 @@ main { flex: 1; min-height: 0; }
 .wk-chip.last { color: var(--text-3); background: color-mix(in srgb, var(--line), var(--text-4)); } /* 회색 카드보다 조금 진한 바탕 + 그보다 조금 진한 회색 글씨 */
 .wk-chip.next { color: var(--primary); background: var(--primary-weak); }
 .wk-note { margin: auto; color: var(--text-3); font-size: var(--fs-body); }
-.wk-ev { display: flex; color: var(--text); gap: var(--space-2); align-items: center; font-size: var(--fs-body); font-weight: var(--fw-semibold);
+.wk-ev { display: flex; color: var(--text); gap: var(--space-1); align-items: center; font-size: var(--fs-body); font-weight: var(--fw-semibold);
   padding: var(--space-2) var(--space-3); border-radius: var(--radius-s); corner-shape: var(--corner); background: var(--bg); }
 .wk-ev-icon { flex: none; width: var(--size-ev-icon); height: var(--size-ev-icon); }
 .wk-ev-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* 일정은 무조건 한 줄 */
@@ -329,3 +329,16 @@ input:focus, select:focus, textarea:focus { outline: var(--border-bold) solid va
 .wk-block.past .wk-ev, .wk-block.past .wk-ev small,
 .wk-block.past .wk-value { color: var(--text-3); }
 .wk-block.past .wk-ev { background: color-mix(in srgb, var(--line), var(--text-4)); } /* 지난 날 일정 칸: 회색 카드보다 한 단계 진하게 (지난 주 칩과 같은 색) */
+
+/* ---------- 스퀴클 모서리 (아이패드 사파리용) ----------
+   사파리는 corner-shape: squircle 을 아직 못 함 → app.js squircles()가 요소 크기에 맞춘 스퀴클 모양(clip-path)으로 오려 냄.
+   html.sq 는 스퀴클을 지원하지 않는 브라우저에서만 붙음. 각 요소의 --sq 는 원래 쓰던 radius 토큰.
+   (완전 동그라미 --radius-full 은 그대로 둥글게) */
+.wk-block, .wk-ev, .wk-chip, .banner, dialog, input, select, textarea, .sheet-actions button, .keypad button, .toast { --sq: var(--radius-s); }
+.wk-block, .sheet-actions button, .keypad button { --sq: var(--radius-m); }
+dialog { --sq: var(--radius-l); }
+.wk-chip { --sq: var(--radius-xs); }
+html.sq :is(.wk-block, .wk-ev, .wk-chip, .banner, dialog, input, select, textarea, .sheet-actions button, .keypad button, .toast) { border-radius: 0; }
+/* 오늘 카드 파란 테두리: 스퀴클 모양 고리(--sq-ring)로 */
+html.sq .wk-block.is-today { outline: 0; position: relative; }
+html.sq .wk-block.is-today::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: var(--primary); clip-path: var(--sq-ring); }
