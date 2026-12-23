@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261223140838";
-import { Store, REMOTE, ls } from "./store.js?v=20261223140838";
+import { HOLIDAYS } from "./holidays.js?v=20261223140911";
+import { Store, REMOTE, ls } from "./store.js?v=20261223140911";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -37,7 +37,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261223140838';
+const APP_VERSION = '20261223140911';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -260,15 +260,11 @@ function renderHome() {
         row("어린이집", care, (info.daycareFrom || info.daycareTo) ? info.daycareNote : null)));
   });
   // 아랫줄: 좌우로 넘기는 카드 줄 (4.5장씩 보임, CSS .strip)
-  // 양옆에 더 있으면 그쪽 끝이 흐려지고 화살표 버튼이 보임 (누르면 4장씩 넘어감)
-  const arrow = (dir) => {
-    const b = h("button", { type: "button", class: `strip-arrow ${dir}`, "aria-label": dir === "left" ? "이전 날짜" : "다음 날짜",
-      onclick: () => { const st = $("#strip"); st.scrollBy({ left: (dir === "left" ? -1 : 1) * st.clientWidth * 0.89, behavior: "smooth" }); } });
-    b.innerHTML = `${CHEV_SVG}`;
-    return b;
-  };
+  // 양옆에 더 있으면 그쪽 끝이 흐려짐. 밀고 있는 동안엔 화살표도 보임
+  // 화살표는 버튼이 아니고, 손으로 밀고 있을 때만 잠깐 보이는 표시
+  const arrow = (dir) => { const b = h("span", { class: `strip-arrow ${dir}`, "aria-hidden": "true" }); b.innerHTML = CHEV_SVG; return b; };
   return h("div", { class: "week" }, topArea,
-    h("div", { class: "strip-wrap", id: "strip-wrap" }, h("div", { class: "strip", id: "strip", onscroll: stripEdges }, dayBlocks), arrow("left"), arrow("right")));
+    h("div", { class: "strip-wrap", id: "strip-wrap" }, h("div", { class: "strip", id: "strip", onscroll: stripScrolled }, dayBlocks), arrow("left"), arrow("right")));
 }
 
 
@@ -323,6 +319,14 @@ function stripEdges() {
   if (!st || !w) return;
   w.classList.toggle("more-left", st.scrollLeft > 4);
   w.classList.toggle("more-right", st.scrollLeft + st.clientWidth < st.scrollWidth - 4);
+}
+let scrollHide = null;
+function stripScrolled() {
+  stripEdges();
+  const w = $("#strip-wrap"); if (!w) return;
+  w.classList.add("scrolling");
+  clearTimeout(scrollHide);
+  scrollHide = setTimeout(() => w.classList.remove("scrolling"), 900);
 }
 let stripDay = null; // 카드 줄 위치를 맞춘 날 (날이 바뀌면 다시 오늘로)
 function render() {
