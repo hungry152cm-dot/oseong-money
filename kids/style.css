@@ -323,3 +323,8 @@ input:focus, select:focus, textarea:focus { outline: var(--border-bold) solid va
 /* 카드 안쪽 여백을 위아래·양옆 같게: 줄간격 1.6 때문에 첫 줄 위·마지막 줄 아래에 생기는 빈 공간만큼 빼 줌 */
 .wk-head { margin-top: calc((1 - var(--lh-text)) * var(--fs-headline) / 2); }
 .wk-rows > .wk-row:last-child { margin-bottom: calc((1 - var(--lh-text)) * var(--fs-body-l) / 2); }
+
+/* 지난 날짜(회색 카드): 색 글씨 없음, 검정 글씨는 모두 회색 */
+.wk-block.past .wk-head .wk-dow, .wk-block.past .wk-head .wk-date,
+.wk-block.past .wk-ev, .wk-block.past .wk-ev small,
+.wk-block.past .wk-value { color: var(--text-3); }
