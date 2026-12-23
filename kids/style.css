@@ -250,7 +250,7 @@ main { flex: 1; min-height: 0; }
 .wk-head.sat .wk-dow, .wk-head.sat .wk-date { color: var(--primary); }
 .wk-chip { margin-left: auto; align-self: center; flex: none; white-space: nowrap; font-size: var(--fs-body); font-weight: var(--fw-bold); padding: var(--space-half) var(--space-3); border-radius: var(--radius-xs); corner-shape: var(--corner); }
 .wk-chip.today { color: var(--on-color); background: var(--primary); }
-.wk-chip.last { color: var(--on-color); background: var(--text-3); } /* 회색 카드보다 진하게 */
+.wk-chip.last { color: var(--text-3); background: color-mix(in srgb, var(--line), var(--text-4)); } /* 회색 카드보다 조금 진한 바탕 + 그보다 조금 진한 회색 글씨 */
 .wk-chip.next { color: var(--primary); background: var(--primary-weak); }
 .wk-note { margin: auto; color: var(--text-3); font-size: var(--fs-body); }
 .wk-ev { display: flex; color: var(--text); gap: var(--space-2); align-items: center; font-size: var(--fs-body); font-weight: var(--fw-semibold);
