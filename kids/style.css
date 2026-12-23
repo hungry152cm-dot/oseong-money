@@ -61,7 +61,7 @@ button { font: inherit; letter-spacing: inherit; border: 0; border-radius: 12px;
 .banner.error { background: var(--off-weak); color: var(--off); }
 
 /* ---------- 2행 × 7열 흰 블록 ---------- */
-.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: auto 1fr 1fr; gap: 10px; height: 100%; }
+.week { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: auto 1fr 1fr; gap: 10px; height: 100%; }
 .wk-head { display: flex; align-items: baseline; justify-content: center; gap: 6px; padding: 2px 0; color: var(--ink-2); }
 .wk-dow { font-size: 15px; font-weight: 700; }
 .wk-date { font-size: 13px; color: var(--muted); }

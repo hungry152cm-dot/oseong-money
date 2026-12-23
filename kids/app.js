@@ -1,4 +1,4 @@
-import { Store, REMOTE, ls } from "./store.js?v=20261223135457";
+import { Store, REMOTE, ls } from "./store.js?v=20261223135607";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -41,7 +41,7 @@ const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2
 const splitList = (s) => (s || "").split(/[,，、]/).map((x) => x.trim()).filter(Boolean);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261223135457';
+const APP_VERSION = '20261223135607';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -235,8 +235,8 @@ function banner(msg, kind = "info") {
 }
 
 // ---------- 렌더링 ----------
-// 홈: 2행 × 7열 흰 블록. 열 = 오늘부터 7일, 윗줄 = 일정, 아랫줄 = 식단 (화면은 이것 하나)
-const WEEK_DAYS = 7;
+// 홈: 2행 × 5열 흰 블록. 열 = 오늘부터 5일, 윗줄 = 일정, 아랫줄 = 식단 (화면은 이것 하나)
+const WEEK_DAYS = 5; // 열 개수 (오늘부터 며칠)
 function renderHome() {
   const today = todayStr();
   const days = Array.from({ length: WEEK_DAYS }, (_, i) => ymd(addDays(new Date(), i)));
