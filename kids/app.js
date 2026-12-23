@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261223142615";
-import { Store, REMOTE, ls } from "./store.js?v=20261223142615";
+import { HOLIDAYS } from "./holidays.js?v=20261223142647";
+import { Store, REMOTE, ls } from "./store.js?v=20261223142647";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -50,7 +50,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261223142615';
+const APP_VERSION = '20261223142647';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -358,19 +358,11 @@ function render() {
   stripEdges();
   fitCards();
 }
-// 기본 위치: 가운데 카드 2장(내일부터)이 온전히 보이고 양옆에 카드가 조금씩 보임.
-// 멈추는 위치도 같은 자리(scroll-padding)라 밀어도 늘 2장 + 양옆 조금
-const STRIP_FULL = 2; // 넘기는 줄 가운데 온전히 보이는 카드 수 (CSS .strip 의 2.5 와 같게)
-function stripPad() {
-  const st = $("#strip"); if (!st) return 0;
-  const c = st.firstElementChild.getBoundingClientRect().width, g = parseFloat(getComputedStyle(st).columnGap) || 0;
-  const pad = (st.clientWidth - (STRIP_FULL * c + (STRIP_FULL - 1) * g)) / 2;
-  st.style.scrollPaddingLeft = `${pad}px`;
-  return pad;
-}
+// 카드 줄은 왼쪽 끝에 딱 맞춰 멈춤 (왼쪽 빼꼼 없음, 오른쪽에 반 장 보임)
+function stripPad() { const st = $("#strip"); if (st) st.style.scrollPaddingLeft = "0px"; return 0; }
 function goToday() {
   const st = $("#strip"); if (!st) return;
-  // 기본 위치: 내일부터 2장이 가운데, 왼쪽에 어제 조금
+  // 기본 위치: 내일 카드가 왼쪽 끝
   const first = [...st.children].find((c) => c.dataset.date > todayStr());
   st.scrollLeft = first.offsetLeft - st.offsetLeft - stripPad();
 }
