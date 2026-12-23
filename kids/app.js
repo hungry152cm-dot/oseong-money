@@ -1,4 +1,4 @@
-import { Store, REMOTE, ls } from "./store.js?v=20261223135734";
+import { Store, REMOTE, ls } from "./store.js?v=20261223135800";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -41,7 +41,7 @@ const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2
 const splitList = (s) => (s || "").split(/[,，、]/).map((x) => x.trim()).filter(Boolean);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261223135734';
+const APP_VERSION = '20261223135800';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -212,12 +212,9 @@ function changePin() {
 }
 
 // ---------- 시작 ----------
-// 날짜·시계: 켜둔 채로 날이 바뀌면 오늘 기준으로 다시 그림
+// 켜둔 채로 날이 바뀌면 오늘 기준으로 다시 그림
 let shownDay = todayStr();
 function tick() {
-  const now = new Date();
-  $("#today-label").textContent = fmtDate(todayStr());
-  $("#clock").textContent = `${now.getHours() < 12 ? "오전" : "오후"} ${now.getHours() % 12 || 12}:${pad(now.getMinutes())}`;
   if (todayStr() !== shownDay) {
     shownDay = todayStr();
     render();
