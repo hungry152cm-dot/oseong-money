@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261223142330";
-import { Store, REMOTE, ls } from "./store.js?v=20261223142330";
+import { HOLIDAYS } from "./holidays.js?v=20261223142444";
+import { Store, REMOTE, ls } from "./store.js?v=20261223142444";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -50,7 +50,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261223142330';
+const APP_VERSION = '20261223142444';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -59,8 +59,11 @@ const state = {
 };
 
 const todayStr = () => ymd(new Date());
+// 매주 반복 일정: { repeat: "weekly", dow: 0~6(일~토), date: 시작일, until?: 끝날, except?: [빠지는 날짜] }
+const repeatsOn = (e, date) => e.repeat === "weekly" && date >= e.date && (!e.until || date <= e.until)
+  && parseYmd(date).getDay() === e.dow && !(e.except || []).includes(date);
 const eventsOn = (date) =>
-  state.events.filter((e) => e.date === date || (e.endDate && e.date <= date && date <= e.endDate))
+  state.events.filter((e) => e.repeat ? repeatsOn(e, date) : e.date === date || (e.endDate && e.date <= date && date <= e.endDate))
     .sort((a, b) => (a.time || "").localeCompare(b.time || ""));
 
 // entries → 화면에서 쓰는 events / meals / foods
