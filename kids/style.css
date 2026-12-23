@@ -255,7 +255,7 @@ main { flex: 1; min-height: 0; }
 .wk-chip.next { color: var(--primary); background: var(--primary-weak); }
 .wk-note { margin: auto; color: var(--text-3); font-size: var(--fs-body); }
 .wk-ev { display: flex; color: var(--text); gap: var(--space-1); align-items: center; font-size: var(--fs-body); font-weight: var(--fw-semibold);
-  padding: var(--space-2) var(--space-3); border-radius: var(--radius-s); corner-shape: var(--corner); background: var(--bg); }
+  padding: var(--space-2); border-radius: var(--radius-s); corner-shape: var(--corner); background: var(--bg); }
 .wk-ev-icon { flex: none; width: var(--size-ev-icon); height: var(--size-ev-icon); }
 .wk-ev-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* 일정은 무조건 한 줄 */
 .wk-ev small { font-size: var(--fs-caption); font-weight: var(--fw-regular); }
@@ -349,7 +349,7 @@ html.sq .wk-block.is-today::after { content: ""; position: absolute; inset: 0; p
 .week > .is-today .wk-dow, .week > .is-today .wk-date { font-size: var(--fs-display-sub); }
 .week > .is-today .wk-head { margin-top: calc((1 - var(--lh-text)) * var(--fs-display-sub) / 2); }
 .week > .is-today .wk-chip { font-size: var(--fs-title); padding: var(--space-1) var(--space-4); }
-.week > .is-today .wk-ev { font-size: var(--fs-headline); padding: var(--space-3) var(--space-4); gap: var(--space-2); }
+.week > .is-today .wk-ev { font-size: var(--fs-headline); padding: var(--space-3); gap: var(--space-2); }
 .week > .is-today .wk-ev-icon { width: var(--size-ev-icon-l); height: var(--size-ev-icon-l); }
 .week > .is-today .wk-ev small { font-size: var(--fs-title); }
 .week > .is-today .wk-rows { gap: var(--space-4); }
