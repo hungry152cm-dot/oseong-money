@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261223142749";
-import { Store, REMOTE, ls } from "./store.js?v=20261223142749";
+import { HOLIDAYS } from "./holidays.js?v=20261223142813";
+import { Store, REMOTE, ls } from "./store.js?v=20261223142813";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -50,7 +50,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261223142749';
+const APP_VERSION = '20261223142813';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -175,32 +175,12 @@ $("#menu-btn").addEventListener("click", () => {
     fields: [],
     actions: [
       ["새로고침", async () => { toast("불러오는 중이에요"); if (await checkUpdate()) return; await reload({ silent: false }); toast("최신 내용으로 바꿨어요"); }],
-      ["비밀번호 변경", changePin],
       ["잠그기", lock],
       ["가계부", () => { location.href = "../"; }],
     ],
   });
 });
 
-function changePin() {
-  openSheet({
-    title: "비밀번호 변경",
-    fields: [
-      { name: "next", label: "새 비밀번호 (숫자 4자리)", type: "password", inputmode: "numeric", pattern: "[0-9]{4}", maxlength: 4, required: true },
-      { name: "again", label: "한 번 더", type: "password", inputmode: "numeric", pattern: "[0-9]{4}", maxlength: 4, required: true },
-    ],
-    onSave: ({ next, again }) => {
-      if (!/^[0-9]{4}$/.test(next)) { alert("숫자 4자리로 넣어 주세요"); return false; }
-      if (next !== again) { alert("두 번 넣은 비밀번호가 달라요"); return false; }
-      (async () => {
-        const r = await Store.changePin(state.pin, next);
-        if (!r.ok) return toast("바꾸지 못했어요. 다시 해 주세요");
-        state.pin = next; ls.set("ok.pin", next);
-        toast("비밀번호를 바꿨어요. 가족에게도 알려 주세요");
-      })();
-    },
-  });
-}
 
 // ---------- 시작 ----------
 const timeText = () => { const n = new Date(); return `${n.getHours() < 12 ? "오전" : "오후"} ${n.getHours() % 12 || 12}:${pad(n.getMinutes())}`; };
