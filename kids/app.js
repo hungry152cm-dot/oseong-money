@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261224125342";
-import { Store, REMOTE, ls } from "./store.js?v=20261224125342";
+import { HOLIDAYS } from "./holidays.js?v=20261224125432";
+import { Store, REMOTE, ls } from "./store.js?v=20261224125432";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -54,7 +54,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261224125342';
+const APP_VERSION = '20261224125432';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -277,7 +277,7 @@ function renderHome() {
       h("span", { class: `wk-value ${value ? "" : "empty"}` }, icon && h("img", { class: "wk-value-icon", src: `emoji/${icon}.svg`, alt: "" }), value || "-", note && h("small", {}, " " + note)));
     // 방학이면 어린이집 칸 앞에 그림 (겨울 눈사람, 그 외 바닷가)
     const careIcon = null; // 방학 그림은 안 씀 (사용자 요청)
-    return h("div", { class: `wk-block ${d === today ? "is-today" : d < today ? "past" : ""}`, "data-date": d },
+    return h("div", { class: `wk-block ${d === today ? "is-today" : d < today ? "past" : ""} ${dowCls ? "rest-" + dowCls : ""}`, "data-date": d }, // rest-sun(일요일·공휴일)/rest-sat: 살짝 다른 바탕
       h("div", { class: `wk-head ${dowCls}` },
         h("span", { class: "wk-dow" }, WEEK[dt.getDay()] + (d === today ? "요일" : "")), // 오늘 카드는 "수요일"
         h("span", { class: "wk-date" }, `${dt.getMonth() + 1}/${dt.getDate()}`),
