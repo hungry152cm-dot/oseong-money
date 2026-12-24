@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261224125108";
-import { Store, REMOTE, ls } from "./store.js?v=20261224125108";
+import { HOLIDAYS } from "./holidays.js?v=20261224125158";
+import { Store, REMOTE, ls } from "./store.js?v=20261224125158";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -54,7 +54,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261224125108';
+const APP_VERSION = '20261224125158';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -104,7 +104,8 @@ function showLock(msg = "", err = false) {
 function drawDots() {
   document.querySelectorAll("#pin-dots i").forEach((d, i) => d.classList.toggle("on", i < pinInput.length));
 }
-$("#keypad").addEventListener("click", async (e) => {
+// 손가락 닿는 순간 바로 반응 (click 은 손을 뗄 때라 늦게 느껴짐)
+$("#keypad").addEventListener("pointerdown", async (e) => {
   const b = e.target.closest("button[data-k]");
   if (!b || state.checking) return;
   const k = b.dataset.k;
@@ -112,10 +113,11 @@ $("#keypad").addEventListener("click", async (e) => {
   else if (pinInput.length < 4) pinInput += k;
   drawDots();
   if (pinInput.length < 4) return;
+  // 확인과 불러오기를 한 번에 (서버 왕복 1번)
   state.checking = true;
-  const r = await Store.check(pinInput);
+  const r = await Store.list(pinInput);
   state.checking = false;
-  if (r.ok) return unlock(pinInput);
+  if (r.ok) { state.entries = (r.entries || []).filter(Boolean); derive(); return unlock(pinInput); }
   const msg = r.error === "locked" ? "5번 틀려서 5분 동안 잠겼어요"
     : r.error === "pin" ? "비밀번호가 달라요"
     : "연결하지 못했어요. 인터넷을 확인해 주세요";

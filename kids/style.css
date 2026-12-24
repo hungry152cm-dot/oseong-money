@@ -316,15 +316,26 @@ input:focus, select:focus, textarea:focus { outline: var(--border-bold) solid va
 .lock-sub { color: var(--text-3); min-height: 1.4em; }
 .lock-sub.err { color: var(--danger); }
 .pin-dots { display: flex; justify-content: center; gap: var(--space-4); margin-top: var(--space-8); }
-.pin-dots i { width: var(--size-dot-m); height: var(--size-dot-m); border-radius: var(--radius-full); background: var(--line); transition: background var(--dur-fast), transform var(--dur-fast); }
+.pin-dots i { width: var(--size-dot-m); height: var(--size-dot-m); border-radius: var(--radius-full); background: var(--line); }
 .pin-dots i.on { background: var(--text); transform: scale(var(--scale-pop)); }
 .pin-dots.shake { animation: shake var(--dur-shake); }
 @keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
 .keypad { display: grid; grid-template-columns: repeat(3, 1fr); padding: 0 var(--space-6); }
 .keypad button { height: var(--control-h-xl); font-size: var(--fs-headline); font-weight: var(--fw-semibold); border-radius: var(--radius-m); corner-shape: var(--corner); }
 /* 누를 때만 살짝 (아이패드는 hover 가 눌린 채 남아서 색이 튀어 보였음 → 마우스 있는 기기에서만 hover) */
-.keypad button { -webkit-tap-highlight-color: transparent; transition: background var(--dur-fast); }
+.keypad button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .keypad button:active { background: var(--primary-weak-2); }
+/* 가로 화면: 두 칸 (왼쪽 안내·점, 오른쪽 큰 키패드) */
+.lock { display: grid; grid-template-columns: 1fr 1fr; align-items: center; column-gap: var(--space-8);
+  padding: calc(var(--space-6) + env(safe-area-inset-top)) calc(var(--space-8) + env(safe-area-inset-right)) calc(var(--space-6) + env(safe-area-inset-bottom)) calc(var(--space-8) + env(safe-area-inset-left)); }
+.lock > * { max-width: none; margin: 0; }
+.lock-top { padding: 0; }
+.lock h2 { font-size: var(--fs-display-sub); margin-bottom: var(--space-3); }
+.lock-sub { font-size: var(--fs-title); }
+.pin-dots { gap: var(--space-6); margin-top: var(--space-8); }
+.pin-dots i { width: 28px; height: 28px; }
+.keypad { padding: 0; gap: var(--space-2); }
+.keypad button { height: min(128px, calc((100dvh - 2 * var(--space-6) - 3 * var(--space-2)) / 4)); font-size: var(--fs-display-sub); }
 @media (hover: hover) { .keypad button:hover { background: var(--primary-weak-2); } }
 
 /* ---------- 알림 ---------- */
