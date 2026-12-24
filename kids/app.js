@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261224125158";
-import { Store, REMOTE, ls } from "./store.js?v=20261224125158";
+import { HOLIDAYS } from "./holidays.js?v=20261224125253";
+import { Store, REMOTE, ls } from "./store.js?v=20261224125253";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -54,7 +54,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261224125158';
+const APP_VERSION = '20261224125253';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -211,7 +211,9 @@ function showEvents() {
 
 
 // ---------- 시작 ----------
-const timeText = () => { const n = new Date(); return `${n.getHours() < 12 ? "오전" : "오후"} ${n.getHours() % 12 || 12}:${pad(n.getMinutes())}`; };
+// 오전·오후 대신 하루 때: 새벽 0~5시, 아침 6~9시, 낮 10~16시, 저녁 17~20시, 밤 21~23시
+const dayPart = (h) => h < 6 ? "새벽" : h < 10 ? "아침" : h < 17 ? "낮" : h < 21 ? "저녁" : "밤";
+const timeText = () => { const n = new Date(); return `${dayPart(n.getHours())} ${n.getHours() % 12 || 12}:${pad(n.getMinutes())}`; };
 const dateText = () => { const n = new Date(); return `${n.getMonth() + 1}월 ${n.getDate()}일 ${WEEK[n.getDay()]}요일`; };
 // 시계는 5초마다 글씨만 바꿈. 켜둔 채로 날이 바뀌면 오늘 기준으로 다시 그림
 let shownDay = todayStr();
