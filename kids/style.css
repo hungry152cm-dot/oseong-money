@@ -252,10 +252,10 @@ main { flex: 1; min-height: 0; }
 .wk-block { background: var(--surface); border-radius: var(--radius-m); corner-shape: var(--corner); box-shadow: var(--shadow-m); padding: var(--space-6) var(--space-5); min-height: 0; overflow: hidden; cursor: default;
   display: flex; flex-direction: column; gap: var(--space-2); }
 /* 주말·공휴일 카드는 바탕을 아주 살짝 물들임 (일요일·공휴일 빨강빛, 토요일 파랑빛) */
-.wk-block.rest-sun { background: color-mix(in srgb, var(--surface) 96%, var(--danger)); }
+.wk-block.rest-sun { background: color-mix(in srgb, var(--surface) 96%, var(--tint)); }
 .wk-block.rest-sat { background: color-mix(in srgb, var(--surface) 96%, var(--primary)); }
 /* 물든 카드 안: 일정 칸과 글씨도 같은 색 계열로 (--tint = 그 카드의 색) */
-.wk-block.rest-sun { --tint: var(--danger); }
+.wk-block.rest-sun { --tint: color-mix(in srgb, var(--danger) 50%, var(--surface)); } /* 빨강은 눈에 세서 파랑보다 절반만 */
 .wk-block.rest-sat { --tint: var(--primary); }
 .wk-block:is(.rest-sun, .rest-sat):not(.past) .wk-ev { background: color-mix(in srgb, var(--bg) 95%, var(--tint)); color: color-mix(in srgb, var(--text) 92%, var(--tint)); }
 .wk-block:is(.rest-sun, .rest-sat):not(.past) .wk-label { color: color-mix(in srgb, var(--text-2) 90%, var(--tint)); }
@@ -390,7 +390,7 @@ html.dark {
 }
 html.dark .wk-ev { background: var(--line); } /* 어두운 카드 위 일정 칸은 카드보다 한 단계 밝게 */
 /* 다크모드 주말·공휴일 카드: 어두운 바탕에선 색이 잘 안 보여서 조금 더 물들임 */
-html.dark .wk-block.rest-sun:not(.past) { background: color-mix(in srgb, var(--surface) 88%, var(--danger)); }
+html.dark .wk-block.rest-sun:not(.past) { background: color-mix(in srgb, var(--surface) 88%, var(--tint)); }
 html.dark .wk-block.rest-sat:not(.past) { background: color-mix(in srgb, var(--surface) 88%, var(--primary)); }
 html.dark .wk-block:is(.rest-sun, .rest-sat):not(.past) .wk-ev { background: color-mix(in srgb, var(--line) 90%, var(--tint)); }
 html.dark .wk-block.past { background: #16161a; } /* 지난 날 카드: 다른 카드보다 어둡게 (바탕과 카드 사이) */
