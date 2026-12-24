@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261223150320";
-import { Store, REMOTE, ls } from "./store.js?v=20261223150320";
+import { HOLIDAYS } from "./holidays.js?v=20261224124254";
+import { Store, REMOTE, ls } from "./store.js?v=20261224124254";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -54,7 +54,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261223150320';
+const APP_VERSION = '20261224124254';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -242,8 +242,8 @@ const weekDiff = (d) => Math.round((startOfWeek(parseYmd(d)) - startOfWeek(new D
 const hm = (t) => (t || "").replace(/^0(\d)/, "$1");
 function renderHome() {
   const today = todayStr();
-  // 오늘은 왼쪽 큰 카드로 따로, 넘기는 줄에는 지난 7일 + 내일부터 7일
-  const days = Array.from({ length: RANGE_DAYS * 2 + 1 }, (_, i) => ymd(addDays(new Date(), i - RANGE_DAYS))).filter((d) => d !== today);
+  // 넘기는 줄: 지난 7일 + 오늘 + 다음 7일 (모두 같은 크기)
+  const days = Array.from({ length: RANGE_DAYS * 2 + 1 }, (_, i) => ymd(addDays(new Date(), i - RANGE_DAYS)));
   // 오른쪽 위: 날짜·요일, 그 아래 현재 시간 (블록 없이 큰 글씨)
   const topArea = h("div", { class: "now" },
     h("div", { class: "now-date", id: "now-date" }, dateText()),
@@ -272,7 +272,7 @@ function renderHome() {
       h("span", { class: "wk-label" }, label),
       h("span", { class: `wk-value ${value ? "" : "empty"}` }, icon && h("img", { class: "wk-value-icon", src: `emoji/${icon}.svg`, alt: "" }), value || "-", note && h("small", {}, " " + note)));
     // 방학이면 어린이집 칸 앞에 그림 (겨울 눈사람, 그 외 바닷가)
-    const careIcon = care === "방학" ? ([11, 0, 1].includes(dt.getMonth()) ? "snowman" : "beach-with-umbrella") : null;
+    const careIcon = null; // 방학 그림은 안 씀 (사용자 요청)
     return h("div", { class: `wk-block ${d === today ? "is-today" : d < today ? "past" : ""}`, "data-date": d },
       h("div", { class: `wk-head ${dowCls}` },
         h("span", { class: "wk-dow" }, WEEK[dt.getDay()] + (d === today ? "요일" : "")), // 오늘 카드는 "수요일"
@@ -303,7 +303,7 @@ function renderHome() {
   // 화살표는 버튼이 아니고, 손으로 밀고 있을 때만 잠깐 보이는 표시
   const arrow = (dir) => { const b = h("span", { class: `strip-arrow ${dir}`, "aria-hidden": "true" }); b.innerHTML = CHEV_SVG; return b; };
   // 왼쪽: 오늘 큰 카드 (위아래 두 줄 높이)
-  return h("div", { class: "week" }, card(today), topArea,
+  return h("div", { class: "week" }, topArea,
     h("div", { class: "strip-wrap", id: "strip-wrap" }, h("div", { class: "strip", id: "strip", onscroll: stripScrolled, onpointerdown: (e) => { e.currentTarget.parentElement.dataset.touched = "1"; }, ontouchstart: (e) => { e.currentTarget.parentElement.dataset.touched = "1"; } }, dayBlocks), arrow("left"), arrow("right")));
 }
 
@@ -381,12 +381,12 @@ function render() {
   fitCards();
 }
 // 카드 줄은 왼쪽 끝에 딱 맞춰 멈춤 (왼쪽 빼꼼 없음, 오른쪽에 반 장 보임)
-function stripPad() { const st = $("#strip"); if (st) st.style.scrollPaddingLeft = "0px"; return 0; }
+function stripPad() { const st = $("#strip"); return st ? parseFloat(getComputedStyle(st).paddingLeft) || 0 : 0; }
 function goToday() {
   const st = $("#strip"); if (!st) return;
-  // 기본 위치: 내일 카드가 왼쪽 끝
-  const first = [...st.children].find((c) => c.dataset.date > todayStr());
-  st.scrollLeft = first.offsetLeft - st.offsetLeft - stripPad();
+  // 기본 위치: 오늘 카드가 왼쪽 끝
+  const first = [...st.children].find((c) => c.dataset.date >= todayStr());
+  st.scrollLeft = first.offsetLeft - stripPad();
 }
 // 카드 안 내용이 다 보이게 맞춤 (스크롤 없음)
 function fitCards() {
@@ -394,7 +394,7 @@ function fitCards() {
   const over = () => [...week.querySelectorAll(".wk-block")].some((c) => c.scrollHeight > c.clientHeight + 1);
   week.classList.remove("tight"); week.style.removeProperty("--fit");
   // 오늘 카드: 일정이 다 안 들어가면 뒤에서부터 숨기고 마지막 보이는 일정에 +N
-  const t = week.querySelector(":scope > .is-today");
+  const t = week.querySelector(".is-today");
   if (t) {
     const evs = [...t.querySelectorAll(".wk-ev")];
     evs.forEach((e) => { e.hidden = false; e.querySelector(".wk-more")?.remove(); });
@@ -409,7 +409,7 @@ function fitCards() {
 }
 window.addEventListener("resize", () => { stripPad(); fitCards(); });
 // 스퀴클 모서리를 못 그리는 브라우저(아이패드 사파리)는 그림으로 오려 냄 (style.css html.sq)
-const SQ_SEL = ".wk-block:not(.week > .is-today), .wk-ev, .wk-chip"; // 오늘 큰 카드는 스퀴클 안 함 (일반 둥근 모서리)
+const SQ_SEL = ".wk-block:not(.is-today), .wk-ev, .wk-chip"; // 오늘 카드는 스퀴클 안 함 (일반 둥근 모서리 + 안쪽 파란 테두리)
 // 스퀴클(CSS corner-shape: squircle 과 같은 |x|^4+|y|^4=1 모서리) 외곽선. inset 만큼 안으로 들인 모양
 function sqPath(w, h, r, inset = 0) {
   const x0 = inset, y0 = inset, x1 = w - inset, y1 = h - inset;
