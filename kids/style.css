@@ -198,7 +198,7 @@
 [hidden] { display: none !important; }
 h1, h2, h3, p { margin: 0; }
 html, body { overscroll-behavior: none; }
-html { font-family: var(--font); letter-spacing: var(--ls-base); line-height: var(--lh-text); color: var(--text); background: var(--bg); -webkit-text-size-adjust: 100%; }
+html { -webkit-tap-highlight-color: transparent; font-family: var(--font); letter-spacing: var(--ls-base); line-height: var(--lh-text); color: var(--text); background: var(--bg); -webkit-text-size-adjust: 100%; }
 button, input, select, textarea { font: inherit; letter-spacing: inherit; color: inherit; }
 button { border: 0; background: none; cursor: pointer; padding: 0; }
 
@@ -322,7 +322,10 @@ input:focus, select:focus, textarea:focus { outline: var(--border-bold) solid va
 @keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
 .keypad { display: grid; grid-template-columns: repeat(3, 1fr); padding: 0 var(--space-6); }
 .keypad button { height: var(--control-h-xl); font-size: var(--fs-headline); font-weight: var(--fw-semibold); border-radius: var(--radius-m); corner-shape: var(--corner); }
-.keypad button:hover, .keypad button:active { background: var(--primary-weak-2); }
+/* 누를 때만 살짝 (아이패드는 hover 가 눌린 채 남아서 색이 튀어 보였음 → 마우스 있는 기기에서만 hover) */
+.keypad button { -webkit-tap-highlight-color: transparent; transition: background var(--dur-fast); }
+.keypad button:active { background: var(--primary-weak-2); }
+@media (hover: hover) { .keypad button:hover { background: var(--primary-weak-2); } }
 
 /* ---------- 알림 ---------- */
 .toast { position: fixed; left: 50%; bottom: calc(var(--space-8) + env(safe-area-inset-bottom)); transform: translate(-50%, var(--space-2)); background: var(--toast-bg); color: var(--on-color); font-size: var(--fs-body);
