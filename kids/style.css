@@ -262,6 +262,7 @@ main { flex: 1; min-height: 0; }
 .wk-block:is(.rest-sun, .rest-sat):not(.past) .wk-value { color: color-mix(in srgb, var(--text) 95%, var(--tint)); }
 .wk-block:is(.rest-sun, .rest-sat):not(.past) .wk-value.empty { color: color-mix(in srgb, var(--text-4) 90%, var(--tint)); }
 .wk-block.past { background: var(--line); box-shadow: none; } /* 지난 날짜는 회색 카드 */
+.wk-block.past:is(.rest-sun, .rest-sat) { background: color-mix(in srgb, var(--line) 82%, var(--text-4)); } /* 지난 주말·공휴일은 조금 더 진한 회색 */
 .wk-block.is-today { outline: var(--border-bold) solid var(--primary); outline-offset: calc(-1 * var(--border-bold)); }
 .wk-head { display: flex; align-items: baseline; gap: var(--space-2); min-width: 0; }
 .is-today .wk-chip { padding: var(--space-half) var(--space-2); } /* 오늘 카드는 "목요일 12/24 오늘"이 한 줄에 들어가게 칩을 조금 좁게 */
@@ -280,13 +281,13 @@ main { flex: 1; min-height: 0; }
 .wk-more { flex: none; margin-left: auto; font-size: var(--fs-caption); font-weight: var(--fw-bold); color: var(--text-2); padding-left: var(--space-1); } /* 일정이 더 있을 때 +N */
 .wk-ev small { font-size: var(--fs-caption); font-weight: var(--fw-regular); }
 .wk-rows { margin-top: auto; display: flex; flex-direction: column; gap: var(--space-2); }
-.wk-row { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-2); } /* "이유식 하루 2끼"처럼 한 줄 */
-.wk-label { font-size: var(--fs-body-l); color: var(--text-2); font-weight: var(--fw-semibold); flex: none; } /* 값과 같은 글씨, 색만 보조 */
+.wk-row { display: block; } /* "이유식 하루 2끼"처럼 글 한 줄로 이어서 (길면 글처럼 다음 줄로) */
+.wk-label { font-size: var(--fs-body-l); color: var(--text-2); font-weight: var(--fw-semibold); margin-right: var(--space-2); } /* 값과 같은 글씨, 색만 보조 */
 .wk-value { font-size: var(--fs-body-l); font-weight: var(--fw-semibold); word-break: keep-all; }
-.wk-value { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-1); min-width: 0; }
+.wk-value { display: inline; }
 .wk-value-icon { flex: none; width: 1.3em; height: 1.3em; }
 .wk-value.empty { color: var(--text-4); font-weight: var(--fw-regular); }
-.wk-value small { font: inherit; color: inherit; white-space: nowrap; } /* "3시간"도 같은 글씨, 이어서 (자리 없으면 다음 줄) */
+.wk-value small { font: inherit; color: inherit; } /* "3시간"도 같은 글씨, 이어서 (자리 없으면 다음 줄) */
 
 /* ---------- 편집 시트 ---------- */
 dialog { border: 0; border-radius: var(--radius-l); corner-shape: var(--corner); padding: 0; width: min(var(--layout-max-w), calc(100% - var(--space-6))); max-height: var(--sheet-max-h); color: var(--text); background: var(--surface); }
@@ -393,6 +394,7 @@ html.dark .wk-block.rest-sun:not(.past) { background: color-mix(in srgb, var(--s
 html.dark .wk-block.rest-sat:not(.past) { background: color-mix(in srgb, var(--surface) 88%, var(--primary)); }
 html.dark .wk-block:is(.rest-sun, .rest-sat):not(.past) .wk-ev { background: color-mix(in srgb, var(--line) 90%, var(--tint)); }
 html.dark .wk-block.past { background: #16161a; } /* 지난 날 카드: 다른 카드보다 어둡게 (바탕과 카드 사이) */
+html.dark .wk-block.past:is(.rest-sun, .rest-sat) { background: #1c1c21; } /* 지난 주말·공휴일: 지난 평일과 구분되게 한 단계 */
 html.dark .wk-block.past .wk-ev, html.dark .wk-chip.last { background: #222228; } /* 지난 날 일정 칸·지난 주 칩: 지난 카드보다 한 단계 밝게 */
 /* 지난 날 카드는 흐리게: 글씨 한 단계 더 어둡게, 그림도 흐리게 */
 html.dark .wk-block.past :is(.wk-dow, .wk-date, .wk-ev, .wk-ev small, .wk-value) { color: #5e5e68; }

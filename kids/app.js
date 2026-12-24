@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261224125748";
-import { Store, REMOTE, ls } from "./store.js?v=20261224125748";
+import { HOLIDAYS } from "./holidays.js?v=20261224125927";
+import { Store, REMOTE, ls } from "./store.js?v=20261224125927";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -54,7 +54,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261224125748';
+const APP_VERSION = '20261224125927';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -282,7 +282,6 @@ function renderHome() {
         h("span", { class: "wk-dow" }, WEEK[dt.getDay()] + (d === today ? "요일" : "")), // 오늘 카드는 "수요일"
         h("span", { class: "wk-date" }, `${dt.getMonth() + 1}/${dt.getDate()}`),
         d === today ? null /* 오늘 칩 없음 (파란 테두리로 구분) */
-          : weekDiff(d) < 0 ? h("span", { class: "wk-chip last" }, "지난 주")
           : weekDiff(d) > 0 ? h("span", { class: "wk-chip next" }, "다음 주") : null),
       // ① 공휴일(자동) + 일정, 한 줄씩. 순서: 엄마 오고 가는 일정 → 공휴일 → 나머지(시간순).
       //    다른 날 카드는 맨 위 하나만 + 오른쪽에 "+N", 오늘 카드는 들어가는 만큼 다 (넘치면 fitCards 가 줄이고 +N)
