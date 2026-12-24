@@ -387,6 +387,10 @@ html.dark {
   --shadow-s: 0 1px 3px rgba(0, 0, 0, 0.4); --shadow-m: 0 2px 12px rgba(0, 0, 0, 0.3); --card-drop: 0 2px 12px rgba(0, 0, 0, .3);
 }
 html.dark .wk-ev { background: var(--line); } /* 어두운 카드 위 일정 칸은 카드보다 한 단계 밝게 */
+/* 다크모드 주말·공휴일 카드: 어두운 바탕에선 색이 잘 안 보여서 조금 더 물들임 */
+html.dark .wk-block.rest-sun:not(.past) { background: color-mix(in srgb, var(--surface) 88%, var(--danger)); }
+html.dark .wk-block.rest-sat:not(.past) { background: color-mix(in srgb, var(--surface) 88%, var(--primary)); }
+html.dark .wk-block:is(.rest-sun, .rest-sat):not(.past) .wk-ev { background: color-mix(in srgb, var(--surface) 78%, var(--tint)); }
 html.dark .wk-block.past { background: #16161a; } /* 지난 날 카드: 다른 카드보다 어둡게 (바탕과 카드 사이) */
 html.dark .wk-block.past .wk-ev, html.dark .wk-chip.last { background: #222228; } /* 지난 날 일정 칸·지난 주 칩: 지난 카드보다 한 단계 밝게 */
 /* 지난 날 카드는 흐리게: 글씨 한 단계 더 어둡게, 그림도 흐리게 */
