@@ -256,10 +256,10 @@ main { flex: 1; min-height: 0; }
 /* 물든 카드 안: 일정 칸과 글씨도 같은 색 계열로 (--tint = 그 카드의 색) */
 .wk-block.rest-sun { --tint: var(--danger); }
 .wk-block.rest-sat { --tint: var(--primary); }
-.wk-block:is(.rest-sun, .rest-sat):not(.past) .wk-ev { background: color-mix(in srgb, var(--surface) 90%, var(--tint)); color: color-mix(in srgb, var(--text) 72%, var(--tint)); }
-.wk-block:is(.rest-sun, .rest-sat):not(.past) .wk-label { color: color-mix(in srgb, var(--text-2) 65%, var(--tint)); }
-.wk-block:is(.rest-sun, .rest-sat):not(.past) .wk-value { color: color-mix(in srgb, var(--text) 82%, var(--tint)); }
-.wk-block:is(.rest-sun, .rest-sat):not(.past) .wk-value.empty { color: color-mix(in srgb, var(--text-4) 70%, var(--tint)); }
+.wk-block:is(.rest-sun, .rest-sat):not(.past) .wk-ev { background: color-mix(in srgb, var(--surface) 90%, var(--tint)); color: color-mix(in srgb, var(--text) 92%, var(--tint)); }
+.wk-block:is(.rest-sun, .rest-sat):not(.past) .wk-label { color: color-mix(in srgb, var(--text-2) 90%, var(--tint)); }
+.wk-block:is(.rest-sun, .rest-sat):not(.past) .wk-value { color: color-mix(in srgb, var(--text) 95%, var(--tint)); }
+.wk-block:is(.rest-sun, .rest-sat):not(.past) .wk-value.empty { color: color-mix(in srgb, var(--text-4) 90%, var(--tint)); }
 .wk-block.past { background: var(--line); box-shadow: none; } /* 지난 날짜는 회색 카드 */
 .wk-block.is-today { outline: var(--border-bold) solid var(--primary); outline-offset: calc(-1 * var(--border-bold)); }
 .wk-head { display: flex; align-items: baseline; gap: var(--space-2); min-width: 0; }
