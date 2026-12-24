@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261224130055";
-import { Store, REMOTE, ls } from "./store.js?v=20261224130055";
+import { HOLIDAYS } from "./holidays.js?v=20261224130301";
+import { Store, REMOTE, ls } from "./store.js?v=20261224130301";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -54,7 +54,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261224130055';
+const APP_VERSION = '20261224130301';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -467,7 +467,11 @@ applyTheme(document.documentElement.classList.contains("dark"));
 $("#theme-btn").addEventListener("click", () => {
   const dark = !document.documentElement.classList.contains("dark");
   try { localStorage.setItem("ok.theme", dark ? "dark" : "light"); } catch {}
-  applyTheme(dark);
+  // 부드럽게 바뀌게: 화면 전체를 겹쳐서 서서히 바꿈 (지원 안 하는 브라우저는 색만 천천히)
+  if (document.startViewTransition) { document.startViewTransition(() => applyTheme(dark)); return; }
+  const root = document.documentElement;
+  root.classList.add("theme-anim"); applyTheme(dark);
+  setTimeout(() => root.classList.remove("theme-anim"), 500);
 });
 
 // ---------- 편집 시트 ----------

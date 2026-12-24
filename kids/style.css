@@ -400,6 +400,9 @@ html.dark .wk-block.past .wk-ev, html.dark .wk-chip.last { background: #222228; 
 html.dark .wk-block.past :is(.wk-dow, .wk-date, .wk-ev, .wk-ev small, .wk-value) { color: #5e5e68; }
 html.dark .wk-block.past :is(.wk-label, .wk-chip.last) { color: #4c4c55; }
 html.dark .wk-block.past :is(.ev-emoji, .wk-value-icon, img) { opacity: .45; }
+/* 테마 바꿀 때 애니메이션: 화면 전체 겹쳐 바꾸기(0.45초), 안 되는 브라우저는 색만 천천히 */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .45s; animation-timing-function: ease; }
+html.theme-anim, html.theme-anim * { transition: background-color .45s ease, color .45s ease, border-color .45s ease, box-shadow .45s ease !important; }
 #theme-btn .i-sun, html.dark #theme-btn .i-moon { display: none; }
 html.dark #theme-btn .i-sun { display: block; }
 
