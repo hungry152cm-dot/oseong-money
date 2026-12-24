@@ -243,7 +243,7 @@ main { flex: 1; min-height: 0; }
 .strip-wrap.scrolling.more-left .strip-arrow.left, .strip-wrap.scrolling.more-right .strip-arrow.right { opacity: 1; } /* 미는 동안에만 */
 .strip > .wk-block { scroll-snap-align: start; }
 /* 윗줄: 왼쪽 세 칸어치에 시간·날짜 (블록 없음). 나머지 두 칸은 비움 */
-.now { grid-row: 1; grid-column: 1; display: flex; flex-direction: column; justify-content: center; padding: 0 var(--space-1); min-width: 0; } /* 남은 영역(오늘 카드 오른쪽, 카드 줄 위)의 세로 가운데 */ /* 아래 여백: ☰ 줄이 빠진 만큼 더해서 카드 높이는 그대로 */
+.now { grid-row: 1; grid-column: 1; display: flex; flex-direction: column; justify-content: center; padding: 0 var(--space-1); min-width: 0; translate: 0 calc(-1 * var(--space-6)); } /* 가운데에서 살짝 위로 */ /* 남은 영역(오늘 카드 오른쪽, 카드 줄 위)의 세로 가운데 */ /* 아래 여백: ☰ 줄이 빠진 만큼 더해서 카드 높이는 그대로 */
 .now-time { line-height: var(--lh-display); font-size: calc(var(--fs-display) * var(--fit, 1)); font-weight: var(--fw-bold); letter-spacing: var(--ls-tight); white-space: nowrap; }
 .now-date { line-height: var(--lh-display); margin-bottom: var(--space-6); font-size: calc(var(--fs-display-sub) * max(var(--fit, 1), .8)); font-weight: var(--fw-semibold); color: var(--text-2); letter-spacing: var(--ls-tight); white-space: nowrap; }
 
