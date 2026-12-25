@@ -432,7 +432,7 @@ dialog button:focus, .icon-btn:focus { outline: none; }
 /* ---------- 세로 배치 (☰ 왼쪽 버튼, html.vert) ----------
    왼쪽: 날짜·시계 (세로 가운데) | 오른쪽: 가로로 긴 카드를 위아래로 넘김 (오늘이 맨 위)
    카드 안: 왼쪽에 요일·날짜·일정, 오른쪽 아래에 이유식·어린이집 */
-:root { --vcard-w: min(560px, 50vw); }
+:root { --vcard-w: 480px; }
 #layout-btn .i-horz, html.vert #layout-btn .i-vert { display: none; }
 html.vert #layout-btn .i-horz { display: block; }
 html.vert .week { grid-template-columns: minmax(0, 1fr) var(--vcard-w); grid-template-rows: minmax(0, 1fr); column-gap: var(--space-8); }
