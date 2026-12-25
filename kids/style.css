@@ -483,3 +483,12 @@ html.vert .vday > .wk-block { padding-top: var(--space-4); padding-bottom: var(-
 /* 세로 배치: 카드 밖 요일·날짜는 카드 안 글씨와 같은 24, 요일 줄을 카드 첫 항목과 같은 높이에 */
 html.vert .vday > .wk-head :is(.wk-dow, .wk-date) { font-size: var(--fs-title); line-height: 1.25; }
 html.vert .vday > .wk-head { margin-top: 0 !important; padding-top: calc(var(--space-4) + (var(--vline) - var(--fs-title) * 1.25) / 2); }
+/* 세로 배치: 카드 안 글씨 24 → 28, 그림도 같이 */
+html.vert { --size-ev-icon: 28px; }
+html.vert .vday > .wk-block :is(.wk-ev, .wk-label, .wk-value) { font-size: var(--fs-headline); }
+/* 세로 배치: 어린이집·이유식 줄은 글처럼 이어 쓰고, 넘치면 그림 옆 글씨 시작선에서 다음 줄 */
+html.vert .wk-rows .wk-row { display: block; position: relative; padding-left: calc(var(--size-ev-icon) + var(--space-1)); }
+html.vert .wk-rows .wk-row-icon { position: absolute; left: 0; top: 0; margin-top: calc((var(--vline) - var(--size-ev-icon)) / 2); }
+html.vert .wk-rows .wk-value { display: inline; }
+html.vert .wk-rows .wk-row :is(.wk-label, .wk-value, small) { line-height: var(--vline); vertical-align: top; }
+html.vert .wk-rows .wk-row { font-size: var(--fs-headline); }
