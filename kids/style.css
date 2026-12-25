@@ -445,6 +445,8 @@ html.vert .strip-arrow { display: none; }
 html.vert .strip { grid-auto-rows: max-content; }
 html.vert .wk-block { display: grid; grid-template-columns: 136px minmax(0, 1fr); align-content: start; column-gap: var(--space-5); row-gap: 0; }
 html.vert .wk-head { grid-column: 1; grid-row: 1 / span 6; flex-direction: column; align-items: flex-start; gap: 0; align-self: start; }
+html.vert .wk-head :is(.wk-dow, .wk-date) { line-height: 1.25; } /* 요일·날짜 두 줄 사이 좁게 */
+html.vert .wk-head { margin-top: calc((1 - 1.25) * var(--fs-headline) / 2); }
 html.vert .wk-ev { grid-column: 2; font-size: var(--fs-title); padding: 0 var(--space-2); margin-bottom: var(--space-2); }
 html.vert .wk-rows { grid-column: 2; margin-top: 0; gap: var(--space-2); }
 html.vert :is(.wk-label, .wk-value) { font-size: var(--fs-title); }
