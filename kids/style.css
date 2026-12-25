@@ -267,7 +267,7 @@ main { flex: 1; min-height: 0; }
 .wk-block.is-today { --ring: var(--text); outline: var(--border-bold) solid var(--ring); outline-offset: calc(-1 * var(--border-bold)); }
 .wk-block.is-today.rest-sun { --ring: var(--danger); }
 .wk-block.is-today.rest-sat { --ring: var(--primary); }
-.wk-head { display: flex; align-items: baseline; gap: var(--space-2); min-width: 0; }
+.wk-head { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-2); row-gap: var(--space-1); min-width: 0; } /* 칩 자리 없으면 다음 줄로 */
 .is-today .wk-chip { padding: var(--space-half) var(--space-2); } /* 오늘 카드는 "목요일 12/24 오늘"이 한 줄에 들어가게 칩을 조금 좁게 */
 .wk-dow, .wk-date { font-size: var(--fs-headline); font-weight: var(--fw-bold); color: var(--text); white-space: nowrap; } /* 요일·날짜는 같은 글씨 */
 .wk-head.sun .wk-dow, .wk-head.sun .wk-date { color: var(--danger); }

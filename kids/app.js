@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261225124513";
-import { Store, REMOTE, ls } from "./store.js?v=20261225124513";
+import { HOLIDAYS } from "./holidays.js?v=20261225124724";
+import { Store, REMOTE, ls } from "./store.js?v=20261225124724";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -54,7 +54,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261225124513';
+const APP_VERSION = '20261225124724';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -294,7 +294,7 @@ function renderHome() {
     const careIcon = null; // 방학 그림은 안 씀 (사용자 요청)
     return h("div", { class: `wk-block ${d === today ? "is-today" : d < today ? "past" : ""} ${dowCls ? "rest-" + dowCls : ""}`, "data-date": d }, // rest-sun(일요일·공휴일)/rest-sat: 살짝 다른 바탕
       h("div", { class: `wk-head ${dowCls}` },
-        h("span", { class: "wk-dow" }, WEEK[dt.getDay()] + (d === today ? "요일" : "")), // 오늘 카드는 "수요일"
+        h("span", { class: "wk-dow" }, WEEK[dt.getDay()] + "요일"), // 모든 카드 "수요일"
         h("span", { class: "wk-date" }, `${dt.getMonth() + 1}/${dt.getDate()}`),
         d === today ? null /* 오늘 칩 없음 (파란 테두리로 구분) */
           : weekDiff(d) > 0 ? h("span", { class: "wk-chip next" }, "다음 주") : null),
@@ -413,6 +413,7 @@ function render() {
   else { goToday(); stripDay = todayStr(); }
   stripEdges();
   fitCards();
+  fitClock();
 }
 // 카드 줄은 왼쪽 끝에 딱 맞춰 멈춤 (왼쪽 빼꼼 없음, 오른쪽에 반 장 보임)
 function stripPad() { const st = $("#strip"); return st ? parseFloat(getComputedStyle(st).paddingLeft) || 0 : 0; }
@@ -440,7 +441,19 @@ function fitCards() {
   }
   if (over()) week.classList.add("tight");
 }
-window.addEventListener("resize", () => { stripPad(); fitCards(); });
+// 시계 글씨: 들어갈 수 있는 만큼 크게 (가장 긴 "저녁 12:59" 기준이라 분이 바뀌어도 크기 그대로)
+function fitClock() {
+  const t = $("#now-time"), box = t && t.parentElement, date = $("#now-date"); if (!t || !box.clientWidth) return;
+  const cs = getComputedStyle(t), bs = getComputedStyle(box);
+  const probe = h("span", { style: `position:absolute;visibility:hidden;white-space:nowrap;font-size:100px;font-weight:${cs.fontWeight};font-family:${cs.fontFamily}` }, "저녁 12:59");
+  document.body.append(probe); const w100 = probe.getBoundingClientRect().width; probe.remove();
+  const wAvail = box.clientWidth - parseFloat(bs.paddingLeft) - parseFloat(bs.paddingRight);
+  const hAvail = box.clientHeight - parseFloat(bs.paddingTop) - parseFloat(bs.paddingBottom) - date.offsetHeight - parseFloat(getComputedStyle(date).marginBottom);
+  const fs = Math.min(100 * wAvail / w100, hAvail / parseFloat(cs.lineHeight) * parseFloat(cs.fontSize));
+  t.style.fontSize = Math.floor(fs * 0.97) + "px";
+}
+document.fonts?.ready.then(() => fitClock());
+window.addEventListener("resize", () => { stripPad(); fitCards(); fitClock(); });
 // 스퀴클 모서리를 못 그리는 브라우저(아이패드 사파리)는 그림으로 오려 냄 (style.css html.sq)
 const SQ_SEL = ".wk-block:not(.is-today), .wk-ev, .wk-chip"; // 오늘 카드는 스퀴클 안 함 (일반 둥근 모서리 + 안쪽 파란 테두리)
 // 스퀴클(CSS corner-shape: squircle 과 같은 |x|^4+|y|^4=1 모서리) 외곽선. inset 만큼 안으로 들인 모양
