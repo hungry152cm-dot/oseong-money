@@ -432,18 +432,21 @@ dialog button:focus, .icon-btn:focus { outline: none; }
 /* ---------- 세로 배치 (☰ 왼쪽 버튼, html.vert) ----------
    왼쪽: 날짜·시계 (세로 가운데) | 오른쪽: 가로로 긴 카드를 위아래로 넘김 (오늘이 맨 위)
    카드 안: 왼쪽에 요일·날짜·일정, 오른쪽 아래에 이유식·어린이집 */
-:root { --vcard-w: min(560px, 50vw); --vcard-h: 208px; }
+:root { --vcard-w: min(560px, 50vw); }
 #layout-btn .i-horz, html.vert #layout-btn .i-vert { display: none; }
 html.vert #layout-btn .i-horz { display: block; }
 html.vert .week { grid-template-columns: minmax(0, 1fr) var(--vcard-w); grid-template-rows: minmax(0, 1fr); column-gap: var(--space-8); }
-html.vert .now { grid-row: 1; grid-column: 1; translate: none; }
+html.vert .now { grid-row: 1; grid-column: 1; translate: none; justify-content: flex-start; padding-top: var(--space-8); } /* 왼쪽 위 (첫 카드 윗줄과 맞춤) */
 html.vert .strip-wrap { grid-row: 1; grid-column: 2; margin: var(--space-8) 0 0; height: auto; min-height: 0; }
-html.vert .strip { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); grid-auto-columns: auto; grid-auto-rows: var(--vcard-h);
+html.vert .strip { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); grid-auto-columns: auto;
   overflow-x: hidden; overflow-y: auto; scroll-snap-type: y mandatory; padding: 0; scroll-padding: 0; }
 html.vert .strip-arrow { display: none; }
-/* 카드도 두 칸: 왼쪽 요일·날짜 | 오른쪽 일정 + 이유식·어린이집 */
-html.vert .wk-block { display: grid; grid-template-columns: 136px minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr); column-gap: var(--space-5); row-gap: 0; }
-html.vert .wk-head { grid-column: 1; grid-row: 1 / -1; flex-direction: column; align-items: flex-start; gap: 0; }
-html.vert .wk-ev { grid-column: 2; margin-bottom: var(--space-2); }
-html.vert .wk-rows { grid-column: 2; grid-row: -2; margin-top: 0; align-self: end; }
+/* 카드도 두 칸: 왼쪽 요일·날짜 | 오른쪽 일정·이유식·어린이집을 같은 글씨로 한 줄씩. 카드 높이는 내용만큼 */
+html.vert .strip { grid-auto-rows: max-content; }
+html.vert .wk-block { display: grid; grid-template-columns: 136px minmax(0, 1fr); align-content: start; column-gap: var(--space-5); row-gap: 0; }
+html.vert .wk-head { grid-column: 1; grid-row: 1 / span 6; flex-direction: column; align-items: flex-start; gap: 0; align-self: start; }
+html.vert .wk-ev { grid-column: 2; font-size: var(--fs-title); padding: 0 var(--space-2); margin-bottom: var(--space-2); }
+html.vert .wk-rows { grid-column: 2; margin-top: 0; gap: var(--space-2); }
+html.vert :is(.wk-label, .wk-value) { font-size: var(--fs-title); }
+html.vert .wk-rows > .wk-row:last-child { margin-bottom: calc((1 - var(--lh-text)) * var(--fs-title) / 2); }
 html.vert .now-time { font-size: calc(min(var(--fs-display), 8vw) * var(--fit, 1)); } /* 왼쪽 칸 너비에 맞게 */
