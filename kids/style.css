@@ -228,7 +228,7 @@ main { flex: 1; min-height: 0; }
 .cam-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-3); margin-top: auto; margin-bottom: var(--space-2);
   align-self: flex-start; min-height: 72px; padding: 0 var(--space-8); border-radius: var(--radius-full);
   background: var(--surface); color: var(--text); font-size: var(--fs-headline); font-weight: var(--fw-semibold); text-decoration: none; box-shadow: var(--shadow-m); }
-.cam-btn svg { width: 32px; height: 32px; color: var(--text-2); }
+.cam-btn svg { width: 32px; height: 32px; color: #00c26f; } /* 헤이홈 초록 */
 .cam-btn:active { background: var(--line); }
 
 /* 오른쪽: 카드 줄. 위아래로 넘기고 카드 단위로 딱 멈춤. 아래는 화면 끝까지 (중간에서 잘려 보이지 않게) */
