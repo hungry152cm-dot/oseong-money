@@ -521,3 +521,6 @@ html.vert .wk-block:is(.rest-sun, .rest-sat):not(.past) :is(.wk-ev, .wk-label, .
 /* 세로 배치 지난 날: 어린이집·이유식도 지난 일정 글씨처럼 회색 */
 html.vert .wk-block.past :is(.wk-ev, .wk-label, .wk-value, small) { color: var(--text-3) !important; }
 html.dark.vert .wk-block.past :is(.wk-ev, .wk-label, .wk-value, small) { color: #5e5e68 !important; }
+/* 세로 배치: 그림 ↔ 글씨 간격 4 → 10 */
+html.vert .wk-block .wk-ev { gap: 10px; }
+html.vert .wk-rows .wk-row { padding-left: calc(var(--size-ev-icon) + 10px); }
