@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261225134000";
-import { Store, REMOTE, ls } from "./store.js?v=20261225134000";
+import { HOLIDAYS } from "./holidays.js?v=20261225134230";
+import { Store, REMOTE, ls } from "./store.js?v=20261225134230";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -54,7 +54,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261225134000';
+const APP_VERSION = '20261225134230';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -456,11 +456,11 @@ function fitCards() {
   }
   if (over()) week.classList.add("tight");
 }
-// 시계 글씨: 들어갈 수 있는 만큼 크게 (가장 긴 "저녁 12:59" 기준이라 분이 바뀌어도 크기 그대로)
+// 시계 글씨: 들어갈 수 있는 만큼 크게 (가장 긴 "새벽 12:59"(자정 직후) 기준이라 분이 바뀌어도 크기 그대로)
 function fitClock() {
   const t = $("#now-time"), box = t && t.parentElement, date = $("#now-date"); if (!t || !box.clientWidth) return;
   const cs = getComputedStyle(t), bs = getComputedStyle(box);
-  const probe = h("span", { style: `position:absolute;visibility:hidden;white-space:nowrap;font-size:100px;font-weight:${cs.fontWeight};font-family:${cs.fontFamily}` }, isVert() ? "12:59" : "저녁 12:59");
+  const probe = h("span", { style: `position:absolute;visibility:hidden;white-space:nowrap;font-size:100px;font-weight:${cs.fontWeight};font-family:${cs.fontFamily}` }, isVert() ? "12:59" : "새벽 12:59");
   document.body.append(probe); const w100 = probe.getBoundingClientRect().width; probe.remove();
   const wAvail = box.clientWidth - parseFloat(bs.paddingLeft) - parseFloat(bs.paddingRight);
   const hAvail = box.clientHeight - parseFloat(bs.paddingTop) - parseFloat(bs.paddingBottom) - date.offsetHeight - parseFloat(getComputedStyle(date).marginBottom);
