@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261225135657";
-import { Store, REMOTE, ls } from "./store.js?v=20261225135657";
+import { HOLIDAYS } from "./holidays.js?v=20261225135755";
+import { Store, REMOTE, ls } from "./store.js?v=20261225135755";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -54,7 +54,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261225135657';
+const APP_VERSION = '20261225135755';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -468,9 +468,9 @@ function fitClock() {
   const hMax = hAvail / parseFloat(cs.lineHeight) * parseFloat(cs.fontSize);
   const fit = (txt) => Math.floor(Math.min(100 * wAvail / w100(txt), hMax) * 0.97);
   if (!isVert()) { t.style.fontSize = fit("새벽 12:59") + "px"; return; }
-  // 세로 배치: 글씨 크기 두 가지. "낮"·"밤"(한 글자)일 땐 크게, "새벽"·"아침"·"저녁"(두 글자)일 땐 작게 — 각각 가장 긴 시간이 한 줄에 들어가는 크기
+  // 세로 배치: 글씨 크기 두 가지. "낮"·"밤"(한 글자)일 땐 크게, "새벽"·"아침"·"저녁"(두 글자)일 땐 작게
   const short = dayPart(new Date().getHours()).length === 1;
-  t.style.fontSize = (short ? fit("낮 12:59") : fit("새벽 12:59")) + "px";
+  t.style.fontSize = (short ? 108 : 84) + "px"; // 사용자 지정: 낮·밤 108, 새벽·아침·저녁 84
 }
 document.fonts?.ready.then(() => fitClock());
 window.addEventListener("resize", () => { stripPad(); fitCards(); fitClock(); });
