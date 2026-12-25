@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261225133839";
-import { Store, REMOTE, ls } from "./store.js?v=20261225133839";
+import { HOLIDAYS } from "./holidays.js?v=20261225133914";
+import { Store, REMOTE, ls } from "./store.js?v=20261225133914";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -54,7 +54,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261225133839';
+const APP_VERSION = '20261225133914';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -465,7 +465,7 @@ function fitClock() {
   const wAvail = box.clientWidth - parseFloat(bs.paddingLeft) - parseFloat(bs.paddingRight);
   const hAvail = box.clientHeight - parseFloat(bs.paddingTop) - parseFloat(bs.paddingBottom) - date.offsetHeight - parseFloat(getComputedStyle(date).marginBottom);
   const fs = Math.min(100 * wAvail / w100, hAvail / (isVert() ? 2 : 1) / parseFloat(cs.lineHeight) * parseFloat(cs.fontSize));
-  t.style.fontSize = Math.floor(isVert() ? Math.min(140, fs * 0.97) : fs * 0.97) + "px"; // 세로 배치 시계는 최대 140
+  t.style.fontSize = Math.floor(isVert() ? Math.min(120, fs * 0.97) : fs * 0.97) + "px"; // 세로 배치 시계는 최대 120
 }
 document.fonts?.ready.then(() => fitClock());
 window.addEventListener("resize", () => { stripPad(); fitCards(); fitClock(); });

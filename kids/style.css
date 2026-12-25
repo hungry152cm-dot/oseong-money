@@ -518,3 +518,6 @@ html.vert .wk-block { min-height: calc(var(--space-6) * 2 + var(--vline) * 2); }
 /* 세로 배치: 주말·공휴일도 카드 내용 칸은 흰 바탕 + 기본 글씨색 (색은 왼쪽 날짜 칸에만) */
 html.vert .wk-block:is(.rest-sun, .rest-sat):not(.past) { background-color: var(--surface) !important; }
 html.vert .wk-block:is(.rest-sun, .rest-sat):not(.past) :is(.wk-ev, .wk-label, .wk-value) { color: var(--text) !important; }
+/* 세로 배치 지난 날: 어린이집·이유식도 지난 일정 글씨처럼 회색 */
+html.vert .wk-block.past :is(.wk-ev, .wk-label, .wk-value, small) { color: var(--text-3) !important; }
+html.dark.vert .wk-block.past :is(.wk-ev, .wk-label, .wk-value, small) { color: #5e5e68 !important; }
