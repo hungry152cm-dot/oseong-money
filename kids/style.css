@@ -432,7 +432,7 @@ dialog button:focus, .icon-btn:focus { outline: none; }
 /* ---------- 세로 배치 (☰ 왼쪽 버튼, html.vert) ----------
    왼쪽: 날짜·시계 (세로 가운데) | 오른쪽: 가로로 긴 카드를 위아래로 넘김 (오늘이 맨 위)
    카드 안: 왼쪽에 요일·날짜·일정, 오른쪽 아래에 이유식·어린이집 */
-:root { --vcard-w: 440px; --vhead-w: 72px; }
+:root { --vcard-w: 440px; --vhead-w: 84px; }
 #layout-btn .i-horz, html.vert #layout-btn .i-vert { display: none; }
 html.vert #layout-btn .i-horz { display: block; }
 html.vert .week { grid-template-columns: minmax(0, 1fr) calc(var(--vhead-w) + var(--space-4) + var(--vcard-w)); grid-template-rows: minmax(0, 1fr); column-gap: var(--space-8); }
@@ -501,3 +501,9 @@ html.vert .wk-block { padding-top: var(--space-6); padding-bottom: var(--space-6
 html.vert { --size-ev-icon: 30px; --vfs: 32px; }
 html.vert .wk-block :is(.wk-ev, .wk-label, .wk-value), html.vert .wk-rows .wk-row { font-size: var(--vfs); }
 html.vert { --vline: 52px; } /* 글씨가 커진 만큼 줄 높이도 48 → 52 */
+/* 세로 배치: 토·일·공휴일 카드는 왼쪽 요일·날짜 칸에 색 바탕 (카드 안쪽에 둥근 칸) */
+html.vert .wk-block:is(.rest-sun, .rest-sat):not(.past) > .wk-head {
+  align-self: stretch; margin: calc(-1 * var(--space-3)) 0 calc(-1 * var(--space-3)) calc(-1 * var(--space-3)) !important;
+  padding: calc(var(--space-3) + (var(--vline) - var(--fs-title) * 1.25) / 2) 0 0 var(--space-3);
+  background: color-mix(in srgb, var(--surface) 84%, var(--tint)); border-radius: var(--radius-s); }
+html.dark.vert .wk-block:is(.rest-sun, .rest-sat):not(.past) > .wk-head { background: color-mix(in srgb, var(--surface) 72%, var(--tint)); }
