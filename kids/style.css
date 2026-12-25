@@ -285,8 +285,8 @@ main { flex: 1; min-height: 0; }
 .wk-ev small { font-size: var(--fs-caption); font-weight: var(--fw-regular); }
 .wk-rows { margin-top: auto; display: flex; flex-direction: column; gap: var(--space-2); }
 .wk-row { display: block; } /* "이유식 하루 2끼"처럼 글 한 줄로 이어서 (길면 글처럼 다음 줄로) */
-.wk-label { font-size: var(--fs-title); color: var(--text-2); font-weight: var(--fw-semibold); margin-right: var(--space-2); } /* 값과 같은 글씨, 색만 보조 */
-.wk-value { font-size: var(--fs-title); font-weight: var(--fw-semibold); word-break: keep-all; }
+.wk-label { font-size: var(--fs-headline); color: var(--text-2); font-weight: var(--fw-semibold); margin-right: var(--space-2); } /* 값과 같은 글씨, 색만 보조 */
+.wk-value { font-size: var(--fs-headline); font-weight: var(--fw-semibold); word-break: keep-all; }
 .wk-value { display: inline; }
 .wk-value-icon { flex: none; width: 1.3em; height: 1.3em; }
 .wk-value.empty { color: var(--text-4); font-weight: var(--fw-regular); }
@@ -374,7 +374,7 @@ input:focus, select:focus, textarea:focus { outline: var(--border-bold) solid va
 
 /* 카드 안쪽 여백을 위아래·양옆 같게: 줄간격 1.6 때문에 첫 줄 위·마지막 줄 아래에 생기는 빈 공간만큼 빼 줌 */
 .wk-head { margin-top: calc((1 - var(--lh-text)) * var(--fs-headline) / 2); }
-.wk-rows > .wk-row:last-child { margin-bottom: calc((1 - var(--lh-text)) * var(--fs-title) / 2); }
+.wk-rows > .wk-row:last-child { margin-bottom: calc((1 - var(--lh-text)) * var(--fs-headline) / 2); }
 
 /* 지난 날짜(회색 카드): 색 글씨 없음, 검정 글씨는 모두 회색 */
 .wk-block.past .wk-head .wk-dow, .wk-block.past .wk-head .wk-date,
