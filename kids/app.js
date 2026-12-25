@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261225133201";
-import { Store, REMOTE, ls } from "./store.js?v=20261225133201";
+import { HOLIDAYS } from "./holidays.js?v=20261225133612";
+import { Store, REMOTE, ls } from "./store.js?v=20261225133612";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -54,7 +54,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261225133201';
+const APP_VERSION = '20261225133612';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -226,7 +226,7 @@ function showEvents() {
 // ---------- 시작 ----------
 // 오전·오후 대신 하루 때: 새벽 0~5시, 아침 6~9시, 낮 10~16시, 저녁 17~20시, 밤 21~23시
 const dayPart = (h) => h < 6 ? "새벽" : h < 10 ? "아침" : h < 17 ? "낮" : h < 21 ? "저녁" : "밤";
-const timeText = () => { const n = new Date(); return `${dayPart(n.getHours())} ${n.getHours() % 12 || 12}:${pad(n.getMinutes())}`; };
+const timeText = () => { const n = new Date(); return `${dayPart(n.getHours())}${isVert() ? "\n" : " "}${n.getHours() % 12 || 12}:${pad(n.getMinutes())}`; }; // 세로 배치는 "저녁" 다음 줄에 시간
 const dateText = () => { const n = new Date(); return `${n.getMonth() + 1}월 ${n.getDate()}일 ${WEEK[n.getDay()]}요일`; };
 // 시계는 5초마다 글씨만 바꿈. 켜둔 채로 날이 바뀌면 오늘 기준으로 다시 그림
 let shownDay = todayStr();
@@ -387,12 +387,24 @@ function stripScrolled() {
   clearTimeout(scrollHide);
   scrollHide = setTimeout(() => { w.classList.remove("scrolling"); delete w.dataset.touched; }, 900);
   // 손으로 넘긴 뒤 5초 동안 가만히 있으면 오늘 카드가 맨 앞으로 부드럽게 돌아감
+  lastTouch = Date.now();
   clearTimeout(backToToday);
-  backToToday = setTimeout(() => {
-    const st = $("#strip"), pos = st && todayScroll(st);
-    if (pos) st.scrollTo({ ...pos, behavior: "smooth" });
-  }, 5000);
+  backToToday = setTimeout(goBackToToday, 5000);
 }
+// 오늘 카드를 맨 앞으로 부드럽게. 아이패드 사파리는 "칸 맞춤 스크롤"(scroll-snap) 중엔 부드러운 이동이 씹히는 일이 있어서 잠깐 끄고 움직임
+let lastTouch = 0;
+function goBackToToday() {
+  const st = $("#strip"), pos = st && todayScroll(st); if (!pos) return;
+  const cur = isVert() ? st.scrollTop : st.scrollLeft, want = isVert() ? pos.top : pos.left;
+  if (Math.abs(cur - want) < 2) return;
+  st.style.scrollSnapType = "none";
+  st.scrollTo({ ...pos, behavior: "smooth" });
+  setTimeout(() => { st.scrollTo(pos); st.style.scrollSnapType = ""; }, 700);
+}
+// 안전장치: 손 뗀 지 5초 넘었는데 오늘이 맨 앞이 아니면 (5초마다 확인) 돌려놓음
+setInterval(() => { if (Date.now() - lastTouch > 5000 && !document.hidden && !sheet.open) goBackToToday(); }, 5000);
+document.addEventListener("touchstart", () => { lastTouch = Date.now(); }, { passive: true });
+document.addEventListener("touchmove", () => { lastTouch = Date.now(); }, { passive: true });
 let backToToday;
 let stripDay = null; // 카드 줄 위치를 맞춘 날 (날이 바뀌면 다시 오늘로)
 let stripLayout = null; // 위치를 맞춘 배치 (배치가 바뀌면 다시 오늘로)
@@ -446,12 +458,12 @@ function fitCards() {
 function fitClock() {
   const t = $("#now-time"), box = t && t.parentElement, date = $("#now-date"); if (!t || !box.clientWidth) return;
   const cs = getComputedStyle(t), bs = getComputedStyle(box);
-  const probe = h("span", { style: `position:absolute;visibility:hidden;white-space:nowrap;font-size:100px;font-weight:${cs.fontWeight};font-family:${cs.fontFamily}` }, "저녁 12:59");
+  const probe = h("span", { style: `position:absolute;visibility:hidden;white-space:nowrap;font-size:100px;font-weight:${cs.fontWeight};font-family:${cs.fontFamily}` }, isVert() ? "12:59" : "저녁 12:59");
   document.body.append(probe); const w100 = probe.getBoundingClientRect().width; probe.remove();
   const wAvail = box.clientWidth - parseFloat(bs.paddingLeft) - parseFloat(bs.paddingRight);
   const hAvail = box.clientHeight - parseFloat(bs.paddingTop) - parseFloat(bs.paddingBottom) - date.offsetHeight - parseFloat(getComputedStyle(date).marginBottom);
-  const fs = Math.min(100 * wAvail / w100, hAvail / parseFloat(cs.lineHeight) * parseFloat(cs.fontSize));
-  t.style.fontSize = Math.floor(isVert() ? Math.min(108, fs * 0.97) : fs * 0.97) + "px"; // 세로 배치는 최대 108
+  const fs = Math.min(100 * wAvail / w100, hAvail / (isVert() ? 2 : 1) / parseFloat(cs.lineHeight) * parseFloat(cs.fontSize));
+  t.style.fontSize = Math.floor(fs * 0.97) + "px";
 }
 document.fonts?.ready.then(() => fitClock());
 window.addEventListener("resize", () => { stripPad(); fitCards(); fitClock(); });
@@ -477,29 +489,22 @@ function squircle(el) {
   if (!el.dataset.sqBg) el.dataset.sqBg = toRgb(getComputedStyle(el).backgroundColor);
   const r = parseFloat(getComputedStyle(el).getPropertyValue("--sq")) || 0;
   const today = el.classList.contains("is-today");
-  const key = `${w}x${h}x${r}${today ? "t" : ""}${document.documentElement.className}`; if (el.dataset.sq === key) return;
+  const key = `${w}x${h}x${r}${today ? "t" : ""}${document.documentElement.className}${getComputedStyle(el).getPropertyValue("--col-bg")}`; if (el.dataset.sq === key) return;
   el.dataset.sq = key;
   const ring = today ? `<path d="${sqPath(w, h, r, 1)}" fill="none" stroke="${toRgb(getComputedStyle(el).getPropertyValue("--primary"))}" stroke-width="2"/>` : "";
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><path d="${sqPath(w, h, r)}" fill="${el.dataset.sqBg}"/>${ring}</svg>`;
+  // 세로 배치 토·일·공휴일: 왼쪽 요일·날짜 칸을 카드 모양 안에서 색으로 가득 채움 (--col-bg)
+  let col = "";
+  const colBg = getComputedStyle(el).getPropertyValue("--col-bg").trim(), head = colBg && el.querySelector(":scope > .wk-head");
+  if (head) {
+    const cw = Math.round(head.getBoundingClientRect().right - el.getBoundingClientRect().left);
+    col = `<clipPath id="c"><path d="${sqPath(w, h, r)}"/></clipPath><rect x="0" y="0" width="${cw}" height="${h}" fill="${toRgb(colBg)}" clip-path="url(#c)"/>`;
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><path d="${sqPath(w, h, r)}" fill="${el.dataset.sqBg}"/>${col}${ring}</svg>`;
   el.style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
   el.style.backgroundColor = "transparent"; // 원래 바탕색은 그림 안에
 }
-// 카드·일정·칩의 스퀴클은 어느 브라우저든 같은 방식(스퀴클 모양 바탕 그림)으로 그림 → 크롬 미리보기 = 아이패드 (style.css html.sq).
-// 크기가 바뀔 때마다(글꼴 로딩, 자동 맞춤, 화면 회전) 다시 계산
-{
-  document.documentElement.classList.add("sq");
-  const ro = new ResizeObserver((list) => { for (const it of list) squircle(it.target); });
-  const seen = new WeakSet();
-  const scan = () => { for (const el of document.querySelectorAll(SQ_SEL)) { if (!seen.has(el)) { seen.add(el); ro.observe(el); } squircle(el); } };
-  let queued = false;
-  const later = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; scan(); }); } };
-  new MutationObserver(later).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "open", "hidden"] });
-  window.addEventListener("resize", later);
-  document.fonts?.ready.then(later);
-  later();
-  // 다크모드 바꾸면 바탕색을 다시 읽어서 다시 그림
-  window.resquircle = () => { for (const el of document.querySelectorAll(SQ_SEL)) { el.style.backgroundColor = ""; el.style.backgroundImage = ""; delete el.dataset.sqBg; delete el.dataset.sq; } scan(); };
-}
+// 스퀴클 안 씀 (사용자 요청): 모든 카드·일정이 일반 둥근 모서리
+window.resquircle = () => {};
 
 // ---------- 배치 버튼 (☰ 왼쪽): 가로 배치 ↔ 세로 배치 ----------
 $("#layout-btn").addEventListener("click", () => {
