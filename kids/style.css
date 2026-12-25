@@ -316,6 +316,10 @@ input:focus, select:focus, textarea:focus { outline: var(--border-bold) solid va
 .menu-row { display: block; width: 100%; text-align: left; font-size: var(--fs-body-l); font-weight: var(--fw-medium); padding: var(--space-4) var(--space-1); border-bottom: var(--border-hair) solid var(--line); }
 .menu-row:last-of-type { border-bottom: 0; }
 @media (hover: hover) { .menu-row:hover { color: var(--primary); } }
+/* 메뉴 맨 위: 남은 이유식 */
+.menu-info { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-m); background: var(--bg); font-size: var(--fs-body-l); margin-bottom: var(--space-2); }
+.menu-info span { color: var(--text-2); }
+.menu-info b { font-weight: var(--fw-semibold); }
 /* 메뉴 > 일정 목록 */
 #sheet-body { overflow-y: auto; max-height: calc(var(--sheet-max-h) - 160px); }
 .ev-list-row { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) 0; }

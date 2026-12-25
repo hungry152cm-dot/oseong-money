@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261225021153";
-import { Store, REMOTE, ls } from "./store.js?v=20261225021153";
+import { HOLIDAYS } from "./holidays.js?v=20261225021226";
+import { Store, REMOTE, ls } from "./store.js?v=20261225021226";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -54,7 +54,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261225021153';
+const APP_VERSION = '20261225021226';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -176,9 +176,22 @@ async function checkUpdate() {
 
 
 // ---------- 메뉴 ----------
+// 남은 이유식: 오늘부터 "하루 N끼"로 적힌 날들의 N을 더함 (오늘 몫 포함), 마지막 날까지
+function foodLeft() {
+  const today = todayStr();
+  const days = state.entries.filter((e) => e.col === "days" && e.date >= today && typeof e.babyfood === "string")
+    .map((e) => ({ date: e.date, n: +(e.babyfood.match(/(\d+)\s*끼/) || [])[1] || 0 })).filter((d) => d.n > 0)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  if (!days.length) return null;
+  const last = parseYmd(days[days.length - 1].date);
+  return { count: days.reduce((s, d) => s + d.n, 0), until: `${last.getMonth() + 1}/${last.getDate()} (${WEEK[last.getDay()]})` };
+}
 $("#menu-btn").addEventListener("click", () => {
+  const f = foodLeft();
   openSheet({
     title: "메뉴",
+    intro: [h("div", { class: "menu-info" }, h("span", {}, "남은 이유식"),
+      h("b", {}, f ? `${f.count}개 · ${f.until}까지` : "없어요 · 구매필요"))],
     fields: [],
     actions: [
       ["새로고침", async () => { toast("불러오는 중이에요"); if (await checkUpdate()) return; await reload({ silent: false }); toast("최신 내용으로 바꿨어요"); }],
@@ -480,12 +493,12 @@ $("#theme-btn").addEventListener("click", () => {
 const sheet = $("#sheet");
 let sheetHandlers = {};
 
-function openSheet({ title, fields = [], onSave, onDelete, actions, content = [] }) {
+function openSheet({ title, fields = [], onSave, onDelete, actions, content = [], intro = [] }) {
   $("#sheet-title").textContent = title;
   const body = $("#sheet-body");
   const menu = (actions || []).map(([label, fn]) =>
     h("button", { type: "button", class: "menu-row", onclick: () => { sheet.close(); fn(); } }, label));
-  body.replaceChildren(...menu, ...content, ...fields.map((f) => {
+  body.replaceChildren(...intro, ...menu, ...content, ...fields.map((f) => {
     let input;
     if (f.type === "select") {
       input = h("select", { name: f.name }, f.options.map((o) => h("option", { value: o, selected: o === f.value }, o)));
