@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261225133612";
-import { Store, REMOTE, ls } from "./store.js?v=20261225133612";
+import { HOLIDAYS } from "./holidays.js?v=20261225133727";
+import { Store, REMOTE, ls } from "./store.js?v=20261225133727";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -54,7 +54,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261225133612';
+const APP_VERSION = '20261225133727';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -337,6 +337,8 @@ async function refreshAll() {
 }
 document.addEventListener("touchstart", (e) => {
   if ($("#app").hidden || sheet.open || e.touches.length !== 1) { pull = null; return; }
+  // 세로 배치: 카드 줄은 위아래로 넘겨야 하니 새로고침은 카드 밖(시계 쪽)을 당길 때만
+  if (isVert() && e.target.closest?.(".strip-wrap")) { pull = null; return; }
   pull = { y: e.touches[0].clientY, x: e.touches[0].clientX, d: 0 };
 }, { passive: true });
 document.addEventListener("touchmove", (e) => {
