@@ -523,3 +523,4 @@ html.dark.vert .wk-block.past :is(.wk-ev, .wk-label, .wk-value, small) { color: 
 /* 세로 배치: 그림 ↔ 글씨 간격 4 → 10 */
 html.vert .wk-block .wk-ev { gap: 10px; }
 html.vert .wk-rows .wk-row { padding-left: calc(var(--size-ev-icon) + 10px); }
+html.vert .wk-block:not(.is-today) { opacity: .8; } /* 세로 배치: 오늘 카드만 또렷하게, 나머지는 투명도 80% */
