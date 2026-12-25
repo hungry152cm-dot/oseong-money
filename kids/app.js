@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261225130358";
-import { Store, REMOTE, ls } from "./store.js?v=20261225130358";
+import { HOLIDAYS } from "./holidays.js?v=20261225130525";
+import { Store, REMOTE, ls } from "./store.js?v=20261225130525";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -54,7 +54,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261225130358';
+const APP_VERSION = '20261225130525';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -293,7 +293,7 @@ function renderHome() {
       h("span", { class: `wk-value ${value ? "" : "empty"}` }, icon && h("img", { class: "wk-value-icon", src: `emoji/${icon}.svg`, alt: "" }), value || "-", note && h("small", {}, " " + note)));
     // 방학이면 어린이집 칸 앞에 그림 (겨울 눈사람, 그 외 바닷가)
     const careIcon = null; // 방학 그림은 안 씀 (사용자 요청)
-    return h("div", { class: `wk-block ${d === today ? "is-today" : d < today ? "past" : ""} ${dowCls ? "rest-" + dowCls : ""}`, "data-date": d }, // rest-sun(일요일·공휴일)/rest-sat: 살짝 다른 바탕
+    const block = h("div", { class: `wk-block ${d === today ? "is-today" : d < today ? "past" : ""} ${dowCls ? "rest-" + dowCls : ""}`, "data-date": d }, // rest-sun(일요일·공휴일)/rest-sat: 살짝 다른 바탕
       h("div", { class: `wk-head ${dowCls}` },
         h("span", { class: "wk-dow" }, WEEK[dt.getDay()] + "요일"), // 모든 카드 "수요일"
         h("span", { class: "wk-date" }, `${dt.getMonth() + 1}/${dt.getDate()}`),
@@ -315,6 +315,10 @@ function renderHome() {
       h("div", { class: "wk-rows" },
         restDay && !(info.daycareFrom || info.daycareTo) ? null /* 주말·공휴일엔 어린이집 줄 없음 */ : row("어린이집", care, (info.daycareFrom || info.daycareTo) ? [careHours && `${hh(info.daycareFrom)}\u2060-\u2060${hh(info.daycareTo)}` /* - 앞뒤로 줄 안 바뀌게 */, info.daycareNote].filter(Boolean).join(" · ") || null : null, careIcon),
         row("이유식", food, info.babyfoodNote)));
+    if (!isVert()) return block;
+    // 세로 배치: 요일·날짜는 카드 밖 왼쪽에
+    const head = block.querySelector(".wk-head"); block.removeAttribute("data-date");
+    return h("div", { class: `vday ${d < today ? "past-day" : ""}`, "data-date": d }, head, block);
   };
   const dayBlocks = days.map(card);
   // 오른쪽 아래: 좌우로 넘기는 카드 줄 (2장 + 양옆 조금, CSS .strip)
@@ -445,14 +449,13 @@ function fitCards() {
 // 시계 글씨: 들어갈 수 있는 만큼 크게 (가장 긴 "저녁 12:59" 기준이라 분이 바뀌어도 크기 그대로)
 function fitClock() {
   const t = $("#now-time"), box = t && t.parentElement, date = $("#now-date"); if (!t || !box.clientWidth) return;
-  if (isVert()) { t.style.fontSize = ""; return; } // 세로 배치는 108 고정 (style.css)
   const cs = getComputedStyle(t), bs = getComputedStyle(box);
   const probe = h("span", { style: `position:absolute;visibility:hidden;white-space:nowrap;font-size:100px;font-weight:${cs.fontWeight};font-family:${cs.fontFamily}` }, "저녁 12:59");
   document.body.append(probe); const w100 = probe.getBoundingClientRect().width; probe.remove();
   const wAvail = box.clientWidth - parseFloat(bs.paddingLeft) - parseFloat(bs.paddingRight);
   const hAvail = box.clientHeight - parseFloat(bs.paddingTop) - parseFloat(bs.paddingBottom) - date.offsetHeight - parseFloat(getComputedStyle(date).marginBottom);
   const fs = Math.min(100 * wAvail / w100, hAvail / parseFloat(cs.lineHeight) * parseFloat(cs.fontSize));
-  t.style.fontSize = Math.floor(fs * 0.97) + "px";
+  t.style.fontSize = Math.floor(isVert() ? Math.min(108, fs * 0.97) : fs * 0.97) + "px"; // 세로 배치는 최대 108
 }
 document.fonts?.ready.then(() => fitClock());
 window.addEventListener("resize", () => { stripPad(); fitCards(); fitClock(); });
