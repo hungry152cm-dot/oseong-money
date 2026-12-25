@@ -471,3 +471,4 @@ html.vert .wk-rows .wk-row-icon, html.vert .wk-ev .wk-ev-icon { margin-top: calc
 html.vert .wk-ev { align-items: flex-start; }
 html.vert .wk-head { margin-top: 0; } /* 첫 줄 윗선을 일정과 맞춤 */
 html.vert .wk-head .wk-chip { margin: var(--space-1) 0 0 !important; align-self: flex-start !important; } /* 다음 주 칩은 날짜 아래 왼쪽 */
+html.vert { --size-ev-icon: 24px; } /* 세로 배치 그림 32 → 24 (글씨 크기와 같게) */
