@@ -246,7 +246,7 @@ main { flex: 1; min-height: 0; }
 /* 윗줄: 왼쪽 세 칸어치에 시간·날짜 (블록 없음). 나머지 두 칸은 비움 */
 .now { grid-row: 1; grid-column: 1; display: flex; flex-direction: column; justify-content: center; padding: 0 var(--space-1); min-width: 0; translate: 0 calc(-1 * var(--space-6)); } /* 가운데에서 살짝 위로 */ /* 남은 영역(오늘 카드 오른쪽, 카드 줄 위)의 세로 가운데 */ /* 아래 여백: ☰ 줄이 빠진 만큼 더해서 카드 높이는 그대로 */
 .now-time { line-height: var(--lh-display); font-size: calc(var(--fs-display) * var(--fit, 1)); font-weight: var(--fw-bold); letter-spacing: var(--ls-tight); white-space: nowrap; }
-.now-date { line-height: var(--lh-display); margin-bottom: var(--space-6); font-size: calc(var(--fs-display-sub) * max(var(--fit, 1), .8)); font-weight: var(--fw-semibold); color: var(--text-2); letter-spacing: var(--ls-tight); white-space: nowrap; }
+.now-date { line-height: var(--lh-display); margin-bottom: var(--space-6); font-size: 36px; /* 날짜 글씨 (49 → 36) */ font-weight: var(--fw-semibold); color: var(--text-2); letter-spacing: var(--ls-tight); white-space: nowrap; }
 
 /* 아랫줄: 날짜별 흰 블록 */
 .wk-block { background: var(--surface); border-radius: var(--radius-m); corner-shape: var(--corner); box-shadow: var(--shadow-m); padding: var(--space-6) var(--space-5); min-height: 0; overflow: hidden; cursor: default;
@@ -445,4 +445,3 @@ html.vert .wk-block { display: grid; grid-template-columns: minmax(0, 1fr) auto;
 html.vert .wk-head, html.vert .wk-ev { grid-column: 1; }
 html.vert .wk-rows { grid-column: 2; grid-row: 1 / 4; margin-top: 0; align-self: end; }
 html.vert .now-time { font-size: calc(min(var(--fs-display), 9vw) * var(--fit, 1)); } /* 왼쪽 칸 너비에 맞게 */
-html.vert .now-date { font-size: min(var(--fs-display-sub), 4.2vw); }
