@@ -528,7 +528,7 @@ html.vert .wk-block:not(.is-today) { opacity: .8; } /* 세로 배치: 오늘 카
 html.vert .wk-block.rest-sun:not(.past) > .wk-head :is(.wk-dow, .wk-date) { color: color-mix(in srgb, var(--danger) 55%, var(--text-2)) !important; }
 html.vert .wk-block.rest-sat:not(.past) > .wk-head :is(.wk-dow, .wk-date) { color: color-mix(in srgb, var(--primary) 55%, var(--text-2)) !important; }
 /* 평일 날짜 칸 회색을 한 단계 진하게 (화면 바탕과 구분되게) */
-html.vert .wk-block:not(.past):not(.rest-sun):not(.rest-sat) { --col-bg: color-mix(in srgb, var(--bg) 55%, var(--line)); }
+html.vert .wk-block:not(.past):not(.rest-sun):not(.rest-sat) { --col-bg: var(--line); }
 html.dark.vert .wk-block:not(.past):not(.rest-sun):not(.rest-sat) { --col-bg: color-mix(in srgb, var(--surface) 78%, var(--text-4)); }
 html.dark.vert .wk-block:is(.rest-sun, .rest-sat):not(.past) { --col-bg: color-mix(in srgb, var(--surface) 76%, var(--tint)); }
 html.vert .wk-block:not(.past) { background-image: linear-gradient(to right, var(--col-bg) calc(var(--space-5) + var(--vhead-w)), transparent 0) !important; } /* 다크모드 카드 바탕 규칙에 지워지지 않게 */
