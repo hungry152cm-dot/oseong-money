@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261225022623";
-import { Store, REMOTE, ls } from "./store.js?v=20261225022623";
+import { HOLIDAYS } from "./holidays.js?v=20261225121732";
+import { Store, REMOTE, ls } from "./store.js?v=20261225121732";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -54,7 +54,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261225022623';
+const APP_VERSION = '20261225121732';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -388,19 +388,28 @@ function stripScrolled() {
   // 손으로 넘긴 뒤 5초 동안 가만히 있으면 오늘 카드가 맨 앞으로 부드럽게 돌아감
   clearTimeout(backToToday);
   backToToday = setTimeout(() => {
-    const st = $("#strip"), first = st && [...st.children].find((c) => c.dataset.date >= todayStr());
-    if (first) st.scrollTo({ left: first.offsetLeft - stripPad(), behavior: "smooth" });
+    const st = $("#strip"), pos = st && todayScroll(st);
+    if (pos) st.scrollTo({ ...pos, behavior: "smooth" });
   }, 5000);
 }
 let backToToday;
 let stripDay = null; // 카드 줄 위치를 맞춘 날 (날이 바뀌면 다시 오늘로)
+let stripLayout = null; // 위치를 맞춘 배치 (배치가 바뀌면 다시 오늘로)
+// 세로 배치(html.vert): 왼쪽 시계, 오른쪽 가로로 긴 카드를 위아래로 넘김
+const isVert = () => document.documentElement.classList.contains("vert");
+// 오늘 카드가 맨 앞(가로 배치는 왼쪽 끝, 세로 배치는 맨 위)에 오는 스크롤 위치
+function todayScroll(st) {
+  const first = [...st.children].find((c) => c.dataset.date >= todayStr()); if (!first) return null;
+  return isVert() ? { top: first.offsetTop - st.offsetTop } : { left: first.offsetLeft - stripPad() };
+}
 function render() {
   if ($("#app").hidden) return;
   const old = $("#strip");
-  const keep = old && stripDay === todayStr() ? old.scrollLeft : null;
+  const keep = old && stripDay === todayStr() && stripLayout === isVert() ? (isVert() ? old.scrollTop : old.scrollLeft) : null;
+  stripLayout = isVert();
   $("#home").replaceChildren(renderHome());
   const strip = $("#strip");
-  if (keep != null) { stripPad(); strip.scrollLeft = keep; }
+  if (keep != null) { if (isVert()) strip.scrollTop = keep; else strip.scrollLeft = keep; }
   else { goToday(); stripDay = todayStr(); }
   stripEdges();
   fitCards();
@@ -409,9 +418,8 @@ function render() {
 function stripPad() { const st = $("#strip"); return st ? parseFloat(getComputedStyle(st).paddingLeft) || 0 : 0; }
 function goToday() {
   const st = $("#strip"); if (!st) return;
-  // 기본 위치: 오늘 카드가 왼쪽 끝
-  const first = [...st.children].find((c) => c.dataset.date >= todayStr());
-  st.scrollLeft = first.offsetLeft - stripPad();
+  // 기본 위치: 오늘 카드가 맨 앞
+  const pos = todayScroll(st); if (pos) st.scrollTo(pos);
 }
 // 카드 안 내용이 다 보이게 맞춤 (스크롤 없음)
 function fitCards() {
@@ -478,6 +486,14 @@ function squircle(el) {
   // 다크모드 바꾸면 바탕색을 다시 읽어서 다시 그림
   window.resquircle = () => { for (const el of document.querySelectorAll(SQ_SEL)) { el.style.backgroundColor = ""; el.style.backgroundImage = ""; delete el.dataset.sqBg; delete el.dataset.sq; } scan(); };
 }
+
+// ---------- 배치 버튼 (☰ 왼쪽): 가로 배치 ↔ 세로 배치 ----------
+$("#layout-btn").addEventListener("click", () => {
+  const vert = !isVert();
+  try { localStorage.setItem("ok.layout", vert ? "vert" : "horz"); } catch {}
+  const go = () => { document.documentElement.classList.toggle("vert", vert); render(); };
+  if (document.startViewTransition) document.startViewTransition(go); else go();
+});
 
 // ---------- 다크모드 버튼 (오른쪽 위 달/해) ----------
 function applyTheme(dark) {
