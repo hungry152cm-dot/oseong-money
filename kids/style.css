@@ -492,3 +492,6 @@ html.vert .wk-rows .wk-row-icon { position: absolute; left: 0; top: 0; margin-to
 html.vert .wk-rows .wk-value { display: inline; }
 html.vert .wk-rows .wk-row :is(.wk-label, .wk-value, small) { line-height: var(--vline); vertical-align: top; }
 html.vert .wk-rows .wk-row { font-size: var(--fs-headline); }
+html.vert .vday > .wk-head :is(.wk-dow, .wk-date) { color: var(--text-2) !important; } /* 카드 밖 요일·날짜는 모두 회색 (주말·공휴일도) */
+html.vert .vday.past-day > .wk-head :is(.wk-dow, .wk-date) { color: var(--text-3) !important; } /* 지난 날은 더 흐리게 */
+html.dark.vert .vday.past-day > .wk-head :is(.wk-dow, .wk-date) { color: #5e5e68 !important; }
