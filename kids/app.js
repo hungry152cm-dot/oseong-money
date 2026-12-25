@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261225125239";
-import { Store, REMOTE, ls } from "./store.js?v=20261225125239";
+import { HOLIDAYS } from "./holidays.js?v=20261225125443";
+import { Store, REMOTE, ls } from "./store.js?v=20261225125443";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -54,7 +54,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261225125239';
+const APP_VERSION = '20261225125443';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -288,6 +288,7 @@ function renderHome() {
       ? (careHours || `${hh(info.daycareFrom)}\u2060-\u2060${hh(info.daycareTo)}`)
       : info.daycareNote || (off ? (evs.some((e) => e.type === "휴원" && e.title.includes("방학")) ? "방학" : "휴원") : restDay ? "쉬는 날" : null);
     const row = (label, value, note, icon) => h("div", { class: "wk-row" },
+      h("img", { class: "wk-ev-icon wk-row-icon", src: `emoji/${label === "어린이집" ? "school" : "bowl-with-spoon"}.svg`, alt: "" }), // 세로 배치에서만 보임
       h("span", { class: "wk-label" }, label),
       h("span", { class: `wk-value ${value ? "" : "empty"}` }, icon && h("img", { class: "wk-value-icon", src: `emoji/${icon}.svg`, alt: "" }), value || "-", note && h("small", {}, " " + note)));
     // 방학이면 어린이집 칸 앞에 그림 (겨울 눈사람, 그 외 바닷가)

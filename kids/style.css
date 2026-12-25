@@ -446,10 +446,27 @@ html.vert .strip { grid-auto-rows: max-content; }
 html.vert .wk-block { display: grid; grid-template-columns: 136px minmax(0, 1fr); align-content: start; column-gap: var(--space-5); row-gap: 0; }
 html.vert .wk-head { grid-column: 1; grid-row: 1 / span 6; flex-direction: column; align-items: flex-start; gap: 0; align-self: start; }
 html.vert .wk-head :is(.wk-dow, .wk-date) { line-height: 1.25; } /* 요일·날짜 두 줄 사이 좁게 */
-html.vert .wk-head { margin-top: calc((1 - 1.25) * var(--fs-headline) / 2); }
 html.vert .wk-ev { grid-column: 2; font-size: var(--fs-title); padding: 0 var(--space-2); margin-bottom: var(--space-2); }
 html.vert .wk-rows { grid-column: 2; margin-top: 0; gap: var(--space-2); }
 html.vert :is(.wk-label, .wk-value) { font-size: var(--fs-title); }
 html.vert .wk-rows > .wk-row:last-child { margin-bottom: calc((1 - var(--lh-text)) * var(--fs-title) / 2); }
 html.vert .now-time { font-size: 108px; } /* 세로 배치 시계 108 고정 (사용자 지정) */
 html.vert .wk-ev { background: none !important; padding: 0; box-shadow: none; } /* 세로 배치: 일정 회색 배경 없이 글씨만 */
+/* 세로 배치: 어린이집·이유식도 일정처럼 그림 + 같은 검정 글씨 한 줄 */
+.wk-row-icon { display: none; }
+html.vert .wk-rows .wk-row { display: flex; align-items: center; gap: var(--space-1); }
+html.vert .wk-row-icon { display: block; }
+html.vert .wk-rows :is(.wk-label, .wk-value) { color: var(--text) !important; font-weight: var(--fw-semibold); }
+html.vert .wk-label { margin-right: 0; }
+html.vert .wk-label::after { content: "\00a0"; }
+/* 세로 배치: 오른쪽 모든 줄을 요일·날짜와 같은 줄 높이(28×1.25=35)로, 줄 사이 틈 없이 */
+html.vert { --vline: calc(var(--fs-headline) * 1.25); }
+html.vert .wk-ev, html.vert .wk-rows .wk-row { line-height: var(--vline); min-height: var(--vline); margin: 0 !important; height: auto; }
+html.vert .wk-rows { gap: 0; }
+html.vert .wk-rows > .wk-row:last-child { margin-bottom: 0 !important; }
+html.vert .wk-label { white-space: nowrap; flex: none; }
+html.vert .wk-value { flex: 1; min-width: 0; }
+html.vert .wk-rows .wk-row { align-items: flex-start; }
+html.vert .wk-rows .wk-row-icon, html.vert .wk-ev .wk-ev-icon { margin-top: calc((var(--vline) - var(--size-ev-icon)) / 2); align-self: flex-start; }
+html.vert .wk-ev { align-items: flex-start; }
+html.vert .wk-head { margin-top: 0; } /* 첫 줄 윗선을 일정과 맞춤 */
