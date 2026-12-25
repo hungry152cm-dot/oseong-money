@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261225134956";
-import { Store, REMOTE, ls } from "./store.js?v=20261225134956";
+import { HOLIDAYS } from "./holidays.js?v=20261225135355";
+import { Store, REMOTE, ls } from "./store.js?v=20261225135355";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -54,7 +54,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261225134956';
+const APP_VERSION = '20261225135355';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -226,7 +226,7 @@ function showEvents() {
 // ---------- 시작 ----------
 // 오전·오후 대신 하루 때: 새벽 0~5시, 아침 6~9시, 낮 10~16시, 저녁 17~20시, 밤 21~23시
 const dayPart = (h) => h < 6 ? "새벽" : h < 10 ? "아침" : h < 17 ? "낮" : h < 21 ? "저녁" : "밤";
-const timeText = () => { const n = new Date(); return `${dayPart(n.getHours())}${isVert() ? "\n" : " "}${n.getHours() % 12 || 12}:${pad(n.getMinutes())}`; }; // 세로 배치는 "저녁" 다음 줄에 시간
+const timeText = () => { const n = new Date(); return `${dayPart(n.getHours())} ${n.getHours() % 12 || 12}:${pad(n.getMinutes())}`; }; // 세로 배치는 "저녁" 다음 줄에 시간
 const dateText = () => { const n = new Date(); return `${n.getMonth() + 1}월 ${n.getDate()}일 ${WEEK[n.getDay()]}요일`; };
 // 시계는 5초마다 글씨만 바꿈. 켜둔 채로 날이 바뀌면 오늘 기준으로 다시 그림
 let shownDay = todayStr();
@@ -234,6 +234,7 @@ function tick() {
   const t = document.getElementById("now-time"), d = document.getElementById("now-date");
   if (t) t.textContent = timeText();
   if (d) d.textContent = dateText();
+  fitClock(); // 낮/밤 ↔ 새벽/아침/저녁 바뀌면 글씨 크기도
   if (todayStr() !== shownDay) {
     shownDay = todayStr();
     render();
@@ -460,12 +461,16 @@ function fitCards() {
 function fitClock() {
   const t = $("#now-time"), box = t && t.parentElement, date = $("#now-date"); if (!t || !box.clientWidth) return;
   const cs = getComputedStyle(t), bs = getComputedStyle(box);
-  const probe = h("span", { style: `position:absolute;visibility:hidden;white-space:nowrap;font-size:100px;font-weight:${cs.fontWeight};font-family:${cs.fontFamily}` }, isVert() ? "12:59" : "새벽 12:59");
-  document.body.append(probe); const w100 = probe.getBoundingClientRect().width; probe.remove();
+  const w100 = (txt) => { const pr = h("span", { style: `position:absolute;visibility:hidden;white-space:nowrap;font-size:100px;font-weight:${cs.fontWeight};font-family:${cs.fontFamily}` }, txt);
+    document.body.append(pr); const w = pr.getBoundingClientRect().width; pr.remove(); return w; };
   const wAvail = box.clientWidth - parseFloat(bs.paddingLeft) - parseFloat(bs.paddingRight);
   const hAvail = box.clientHeight - parseFloat(bs.paddingTop) - parseFloat(bs.paddingBottom) - date.offsetHeight - parseFloat(getComputedStyle(date).marginBottom);
-  const fs = Math.min(100 * wAvail / w100, hAvail / (isVert() ? 2 : 1) / parseFloat(cs.lineHeight) * parseFloat(cs.fontSize));
-  t.style.fontSize = Math.floor(isVert() ? Math.min(120, fs * 0.97) : fs * 0.97) + "px"; // 세로 배치 시계는 최대 120
+  const hMax = hAvail / parseFloat(cs.lineHeight) * parseFloat(cs.fontSize);
+  const fit = (txt) => Math.floor(Math.min(100 * wAvail / w100(txt), hMax) * 0.97);
+  if (!isVert()) { t.style.fontSize = fit("새벽 12:59") + "px"; return; }
+  // 세로 배치: 글씨 크기 두 가지. "낮"·"밤"(한 글자)일 땐 크게, "새벽"·"아침"·"저녁"(두 글자)일 땐 작게 — 각각 가장 긴 시간이 한 줄에 들어가는 크기
+  const short = dayPart(new Date().getHours()).length === 1;
+  t.style.fontSize = (short ? fit("낮 12:59") : fit("새벽 12:59")) + "px";
 }
 document.fonts?.ready.then(() => fitClock());
 window.addEventListener("resize", () => { stripPad(); fitCards(); fitClock(); });
