@@ -432,7 +432,7 @@ dialog button:focus, .icon-btn:focus { outline: none; }
 /* ---------- 세로 배치 (☰ 왼쪽 버튼, html.vert) ----------
    왼쪽: 날짜·시계 (세로 가운데) | 오른쪽: 가로로 긴 카드를 위아래로 넘김 (오늘이 맨 위)
    카드 안: 왼쪽에 요일·날짜·일정, 오른쪽 아래에 이유식·어린이집 */
-:root { --vcard-w: 440px; --vhead-w: 92px; }
+:root { --vcard-w: 440px; --vhead-w: 76px; }
 #layout-btn .i-horz, html.vert #layout-btn .i-vert { display: none; }
 html.vert #layout-btn .i-horz { display: block; }
 html.vert .week { grid-template-columns: minmax(0, 1fr) calc(var(--vhead-w) + var(--space-4) + var(--vcard-w)); grid-template-rows: minmax(0, 1fr); column-gap: var(--space-8); }
@@ -480,3 +480,6 @@ html.vert .vday > .wk-block > * { grid-column: 1 !important; }
 html.vert .vday.past-day .wk-head :is(.wk-dow, .wk-date) { color: var(--text-3); }
 html.dark.vert .vday.past-day .wk-head :is(.wk-dow, .wk-date) { color: #5e5e68; }
 html.vert .vday > .wk-block { padding-top: var(--space-4); padding-bottom: var(--space-4); } /* 줄 높이가 커진 만큼 위아래 안쪽 여백은 줄임 */
+/* 세로 배치: 카드 밖 요일·날짜는 카드 안 글씨와 같은 24, 요일 줄을 카드 첫 항목과 같은 높이에 */
+html.vert .vday > .wk-head :is(.wk-dow, .wk-date) { font-size: var(--fs-title); line-height: 1.25; }
+html.vert .vday > .wk-head { margin-top: 0 !important; padding-top: calc(var(--space-4) + (var(--vline) - var(--fs-title) * 1.25) / 2); }
