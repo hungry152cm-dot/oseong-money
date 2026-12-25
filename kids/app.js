@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261225021226";
-import { Store, REMOTE, ls } from "./store.js?v=20261225021226";
+import { HOLIDAYS } from "./holidays.js?v=20261225021445";
+import { Store, REMOTE, ls } from "./store.js?v=20261225021445";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -54,7 +54,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261225021226';
+const APP_VERSION = '20261225021445';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -191,7 +191,7 @@ $("#menu-btn").addEventListener("click", () => {
   openSheet({
     title: "메뉴",
     intro: [h("div", { class: "menu-info" }, h("span", {}, "남은 이유식"),
-      h("b", {}, f ? `${f.count}개 · ${f.until}까지` : "없어요 · 구매필요"))],
+      h("b", {}, f ? `${f.count}개 · ${f.until}까지` : "구매필요"))],
     fields: [],
     actions: [
       ["새로고침", async () => { toast("불러오는 중이에요"); if (await checkUpdate()) return; await reload({ silent: false }); toast("최신 내용으로 바꿨어요"); }],
@@ -385,7 +385,14 @@ function stripScrolled() {
   w.classList.add("scrolling");
   clearTimeout(scrollHide);
   scrollHide = setTimeout(() => { w.classList.remove("scrolling"); delete w.dataset.touched; }, 900);
+  // 손으로 넘긴 뒤 10초 동안 가만히 있으면 오늘 카드가 맨 앞으로 부드럽게 돌아감
+  clearTimeout(backToToday);
+  backToToday = setTimeout(() => {
+    const st = $("#strip"), first = st && [...st.children].find((c) => c.dataset.date >= todayStr());
+    if (first) st.scrollTo({ left: first.offsetLeft - stripPad(), behavior: "smooth" });
+  }, 10000);
 }
+let backToToday;
 let stripDay = null; // 카드 줄 위치를 맞춘 날 (날이 바뀌면 다시 오늘로)
 function render() {
   if ($("#app").hidden) return;
