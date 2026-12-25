@@ -496,3 +496,8 @@ html.vert .wk-block > .wk-head { padding-top: calc((var(--vline) - var(--fs-titl
 html.vert .wk-block > :not(.wk-head) { grid-column: 2; }
 html.vert .wk-block { column-gap: var(--space-4); }
 html.vert .wk-head :is(.wk-dow, .wk-date) { font-weight: var(--fw-semibold); } /* 세로 배치 요일·날짜 굵기 700 → 600 */
+html.vert .wk-block { padding-top: var(--space-6); padding-bottom: var(--space-6); } /* 카드 안 위아래 여백 16 → 24 */
+/* 세로 배치 카드 항목 글씨 28 → 32 */
+html.vert { --size-ev-icon: 30px; --vfs: 32px; }
+html.vert .wk-block :is(.wk-ev, .wk-label, .wk-value), html.vert .wk-rows .wk-row { font-size: var(--vfs); }
+html.vert { --vline: 52px; } /* 글씨가 커진 만큼 줄 높이도 48 → 52 */
