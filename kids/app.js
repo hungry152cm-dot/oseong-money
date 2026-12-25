@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261225131946";
-import { Store, REMOTE, ls } from "./store.js?v=20261225131946";
+import { HOLIDAYS } from "./holidays.js?v=20261225132310";
+import { Store, REMOTE, ls } from "./store.js?v=20261225132310";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -54,7 +54,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261225131946';
+const APP_VERSION = '20261225132310';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -314,10 +314,7 @@ function renderHome() {
       h("div", { class: "wk-rows" },
         restDay && !(info.daycareFrom || info.daycareTo) ? null /* 주말·공휴일엔 어린이집 줄 없음 */ : row("어린이집", care, (info.daycareFrom || info.daycareTo) ? [careHours && `${hh(info.daycareFrom)}\u2060-\u2060${hh(info.daycareTo)}` /* - 앞뒤로 줄 안 바뀌게 */, info.daycareNote].filter(Boolean).join(" · ") || null : null, careIcon),
         row("이유식", food, info.babyfoodNote)));
-    if (!isVert()) return block;
-    // 세로 배치: 요일·날짜는 카드 밖 왼쪽에
-    const head = block.querySelector(".wk-head"); block.removeAttribute("data-date");
-    return h("div", { class: `vday ${d < today ? "past-day" : ""}`, "data-date": d }, head, block);
+    return block;
   };
   const dayBlocks = days.map(card);
   // 오른쪽 아래: 좌우로 넘기는 카드 줄 (2장 + 양옆 조금, CSS .strip)

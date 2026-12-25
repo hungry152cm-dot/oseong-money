@@ -432,7 +432,7 @@ dialog button:focus, .icon-btn:focus { outline: none; }
 /* ---------- 세로 배치 (☰ 왼쪽 버튼, html.vert) ----------
    왼쪽: 날짜·시계 (세로 가운데) | 오른쪽: 가로로 긴 카드를 위아래로 넘김 (오늘이 맨 위)
    카드 안: 왼쪽에 요일·날짜·일정, 오른쪽 아래에 이유식·어린이집 */
-:root { --vcard-w: 440px; --vhead-w: 76px; }
+:root { --vcard-w: 440px; --vhead-w: 72px; }
 #layout-btn .i-horz, html.vert #layout-btn .i-vert { display: none; }
 html.vert #layout-btn .i-horz { display: block; }
 html.vert .week { grid-template-columns: minmax(0, 1fr) calc(var(--vhead-w) + var(--space-4) + var(--vcard-w)); grid-template-rows: minmax(0, 1fr); column-gap: var(--space-8); }
@@ -443,7 +443,7 @@ html.vert .strip { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); g
 html.vert .strip-arrow { display: none; }
 /* 카드도 두 칸: 왼쪽 요일·날짜 | 오른쪽 일정·이유식·어린이집을 같은 글씨로 한 줄씩. 카드 높이는 내용만큼 */
 html.vert .strip { grid-auto-rows: max-content; }
-html.vert .wk-block { display: grid; grid-template-columns: 136px minmax(0, 1fr); align-content: start; column-gap: var(--space-5); row-gap: 0; }
+html.vert .wk-block { display: grid; grid-template-columns: var(--vhead-w) minmax(0, 1fr); align-content: start; column-gap: var(--space-5); row-gap: 0; }
 html.vert .wk-head { grid-column: 1; grid-row: 1 / span 6; flex-direction: column; align-items: flex-start; gap: 0; align-self: start; }
 html.vert .wk-head :is(.wk-dow, .wk-date) { line-height: 1.25; } /* 요일·날짜 두 줄 사이 좁게 */
 html.vert .wk-ev { grid-column: 2; font-size: var(--fs-title); padding: 0 var(--space-2); margin-bottom: var(--space-2); }
@@ -472,26 +472,26 @@ html.vert .wk-ev { align-items: flex-start; }
 html.vert .wk-head { margin-top: 0; } /* 첫 줄 윗선을 일정과 맞춤 */
 html.vert .wk-head .wk-chip { margin: var(--space-1) 0 0 !important; align-self: flex-start !important; } /* 다음 주 칩은 날짜 아래 왼쪽 */
 html.vert { --size-ev-icon: 24px; } /* 세로 배치 그림 32 → 24 (글씨 크기와 같게) */
-/* 세로 배치: 요일·날짜는 카드 밖 왼쪽 칸 */
-.strip > .vday { scroll-snap-align: start; display: grid; grid-template-columns: var(--vhead-w) minmax(0, 1fr); column-gap: var(--space-4); }
-html.vert .vday > .wk-head { grid-column: 1; grid-row: 1; padding-top: 0; margin-top: calc((1 - 1.25) * var(--fs-headline) / 2 - 2px) !important; } /* 요일 글씨 윗선 = 카드 윗선 */
-html.vert .vday > .wk-block { grid-column: 2; grid-template-columns: minmax(0, 1fr); }
-html.vert .vday > .wk-block > * { grid-column: 1 !important; }
-html.vert .vday.past-day .wk-head :is(.wk-dow, .wk-date) { color: var(--text-3); }
-html.dark.vert .vday.past-day .wk-head :is(.wk-dow, .wk-date) { color: #5e5e68; }
-html.vert .vday > .wk-block { padding-top: var(--space-4); padding-bottom: var(--space-4); } /* 줄 높이가 커진 만큼 위아래 안쪽 여백은 줄임 */
+html.vert .wk-block.past .wk-head :is(.wk-dow, .wk-date) { color: var(--text-3); }
+html.dark.vert .wk-block.past .wk-head :is(.wk-dow, .wk-date) { color: #5e5e68; }
+html.vert .wk-block { padding-top: var(--space-4); padding-bottom: var(--space-4); } /* 줄 높이가 커진 만큼 위아래 안쪽 여백은 줄임 */
 /* 세로 배치: 카드 밖 요일·날짜는 카드 안 글씨와 같은 24, 요일 줄을 카드 첫 항목과 같은 높이에 */
-html.vert .vday > .wk-head :is(.wk-dow, .wk-date) { font-size: var(--fs-title); line-height: 1.25; }
-html.vert .vday > .wk-head { margin-top: 0 !important; padding-top: calc(var(--space-4) + (var(--vline) - var(--fs-title) * 1.25) / 2); }
+html.vert .wk-block > .wk-head :is(.wk-dow, .wk-date) { font-size: var(--fs-title); line-height: 1.25; }
+html.vert .wk-block > .wk-head { margin-top: 0 !important; padding-top: calc(var(--space-4) + (var(--vline) - var(--fs-title) * 1.25) / 2); }
 /* 세로 배치: 카드 안 글씨 24 → 28, 그림도 같이 */
 html.vert { --size-ev-icon: 28px; }
-html.vert .vday > .wk-block :is(.wk-ev, .wk-label, .wk-value) { font-size: var(--fs-headline); }
+html.vert .wk-block :is(.wk-ev, .wk-label, .wk-value) { font-size: var(--fs-headline); }
 /* 세로 배치: 어린이집·이유식 줄은 글처럼 이어 쓰고, 넘치면 그림 옆 글씨 시작선에서 다음 줄 */
 html.vert .wk-rows .wk-row { display: block; position: relative; padding-left: calc(var(--size-ev-icon) + var(--space-1)); }
 html.vert .wk-rows .wk-row-icon { position: absolute; left: 0; top: 0; margin-top: calc((var(--vline) - var(--size-ev-icon)) / 2); }
 html.vert .wk-rows .wk-value { display: inline; }
 html.vert .wk-rows .wk-row :is(.wk-label, .wk-value, small) { line-height: var(--vline); vertical-align: top; }
 html.vert .wk-rows .wk-row { font-size: var(--fs-headline); }
-html.vert .vday > .wk-head :is(.wk-dow, .wk-date) { color: var(--text-2) !important; } /* 카드 밖 요일·날짜는 모두 회색 (주말·공휴일도) */
-html.vert .vday.past-day > .wk-head :is(.wk-dow, .wk-date) { color: var(--text-3) !important; } /* 지난 날은 더 흐리게 */
-html.dark.vert .vday.past-day > .wk-head :is(.wk-dow, .wk-date) { color: #5e5e68 !important; }
+html.vert .wk-block > .wk-head :is(.wk-dow, .wk-date) { color: var(--text-2) !important; } /* 요일·날짜는 모두 회색 (주말·공휴일도) */
+html.vert .wk-block.past > .wk-head :is(.wk-dow, .wk-date) { color: var(--text-3) !important; } /* 지난 날은 더 흐리게 */
+html.dark.vert .wk-block.past > .wk-head :is(.wk-dow, .wk-date) { color: #5e5e68 !important; }
+
+/* 요일·날짜를 다시 카드 안 왼쪽 칸에 (카드 위아래 안쪽 여백만큼 내려서 첫 항목과 같은 높이) */
+html.vert .wk-block > .wk-head { padding-top: calc((var(--vline) - var(--fs-title) * 1.25) / 2); }
+html.vert .wk-block > :not(.wk-head) { grid-column: 2; }
+html.vert .wk-block { column-gap: var(--space-4); }
