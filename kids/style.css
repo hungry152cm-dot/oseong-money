@@ -474,7 +474,7 @@ html.vert .wk-head .wk-chip { margin: var(--space-1) 0 0 !important; align-self:
 html.vert { --size-ev-icon: 24px; } /* 세로 배치 그림 32 → 24 (글씨 크기와 같게) */
 /* 세로 배치: 요일·날짜는 카드 밖 왼쪽 칸 */
 .strip > .vday { scroll-snap-align: start; display: grid; grid-template-columns: var(--vhead-w) minmax(0, 1fr); column-gap: var(--space-4); }
-html.vert .vday > .wk-head { grid-column: 1; grid-row: 1; padding-top: calc(var(--space-6) + (var(--vline) - var(--fs-headline) * 1.25) / 2); }
+html.vert .vday > .wk-head { grid-column: 1; grid-row: 1; padding-top: 0; margin-top: calc((1 - 1.25) * var(--fs-headline) / 2 - 2px) !important; } /* 요일 글씨 윗선 = 카드 윗선 */
 html.vert .vday > .wk-block { grid-column: 2; grid-template-columns: minmax(0, 1fr); }
 html.vert .vday > .wk-block > * { grid-column: 1 !important; }
 html.vert .vday.past-day .wk-head :is(.wk-dow, .wk-date) { color: var(--text-3); }
