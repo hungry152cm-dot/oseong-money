@@ -515,3 +515,6 @@ html.vert { --vhead-pt: calc((var(--vline) - var(--vfs)) / 2 - var(--fs-title) *
 * { corner-shape: round !important; }
 html.vert .now-time { white-space: pre-line; line-height: 1.05; } /* 세로 배치 시계: "저녁" / "7:59" 두 줄로 크게 */
 html.vert .wk-block { min-height: calc(var(--space-6) * 2 + var(--vline) * 2); } /* 항목이 하나여도 요일·날짜 두 줄이 들어가게 */
+/* 세로 배치: 주말·공휴일도 카드 내용 칸은 흰 바탕 + 기본 글씨색 (색은 왼쪽 날짜 칸에만) */
+html.vert .wk-block:is(.rest-sun, .rest-sat):not(.past) { background-color: var(--surface) !important; }
+html.vert .wk-block:is(.rest-sun, .rest-sat):not(.past) :is(.wk-ev, .wk-label, .wk-value) { color: var(--text) !important; }
