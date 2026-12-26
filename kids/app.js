@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261226162931";
-import { Store, REMOTE, ls } from "./store.js?v=20261226162931";
+import { HOLIDAYS } from "./holidays.js?v=20261226163139";
+import { Store, REMOTE, ls } from "./store.js?v=20261226163139";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -53,7 +53,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261226162931';
+const APP_VERSION = '20261226163139';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -297,7 +297,7 @@ function renderHome() {
         h("span", { class: "wk-dow" }, WEEK[dt.getDay()] + "요일"),
         h("span", { class: "wk-date" }, `${dt.getMonth() + 1}/${dt.getDate()}`)),
       // ① 공휴일(자동) + 일정, 한 줄씩. 순서: 엄마 오고 가는 일정 → 공휴일 → 나머지(시간순).
-      //    다른 날 카드는 맨 위 하나만 + 오른쪽에 "+N", 오늘 카드는 다
+      //    모든 카드에 전부 (카드 높이는 내용만큼)
       //    휴원·방학은 아래 어린이집 칸에 나오니 위에는 안 보여 줌
       (() => {
         const items = [
@@ -305,9 +305,7 @@ function renderHome() {
           holiday && h("div", { class: "wk-ev" }, emoji(holidayIcon(holiday)), h("span", { class: "wk-ev-text" }, holiday)),
           ...evs.filter((e) => e.type !== "휴원" && !isFamily(e)).map(evItem),
         ].filter(Boolean);
-        if (d === today || items.length <= 1) return items;
-        items[0].append(h("span", { class: "wk-more" }, `+${items.length - 1}`));
-        return items[0];
+        return items;
       })(),
       h("div", { class: "wk-rows" },
         // 주말·공휴일엔 어린이집 줄 없음 (시간을 넣은 날만)
@@ -404,11 +402,21 @@ function render() {
   else { const top = todayTop(st); if (top != null) st.scrollTop = top; stripDay = todayStr(); }
   clockSize();
 }
-// 시계 글씨 크기 두 가지: "낮"·"밤"(한 글자)일 땐 108, "새벽"·"아침"·"저녁"(두 글자)일 땐 84 (사용자 지정, 왼쪽 칸에 한 줄로 들어감)
+// 시계 글씨: 지금 시간대(같은 "낮 12:mm")에서 가장 긴 글씨가 왼쪽 칸에 꽉 차는 크기 (분이 바뀌어도 크기 그대로, 시가 바뀔 때만 바뀜)
+//   꽉 차는 경우: "새벽 12:59"(0시대) ≈ 86, "낮 10~12시" ≈ 108, "밤 10~11시" ≈ 106. 나머지는 더 큼 (최대 140)
+let clockKey = null;
 function clockSize() {
-  const t = $("#now-time"); if (!t) return;
-  t.style.fontSize = (dayPart(new Date().getHours()).length === 1 ? 108 : 84) + "px";
+  const t = $("#now-time"), box = t?.parentElement; if (!t || !box.clientWidth) return;
+  const n = new Date(), head = `${dayPart(n.getHours())} ${n.getHours() % 12 || 12}:`;
+  const bs = getComputedStyle(box), avail = box.clientWidth - parseFloat(bs.paddingLeft) - parseFloat(bs.paddingRight);
+  const key = head + avail; if (clockKey === key && t.style.fontSize) return; clockKey = key;
+  const pr = h("span", { style: `position:absolute;visibility:hidden;white-space:nowrap;font-size:100px;font-weight:${getComputedStyle(t).fontWeight}` });
+  document.body.append(pr);
+  let w = 0; for (let m = 0; m < 60; m++) { pr.textContent = head + pad(m); w = Math.max(w, pr.getBoundingClientRect().width); }
+  pr.remove();
+  t.style.fontSize = Math.min(140, Math.floor(100 * avail / w * 0.97)) + "px";
 }
+document.fonts?.ready.then(() => { clockKey = null; clockSize(); });
 
 // ---------- 다크모드 버튼 (오른쪽 위 달/해) ----------
 function applyTheme(dark) {
