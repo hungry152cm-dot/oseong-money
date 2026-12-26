@@ -176,7 +176,8 @@
   /* 카드 (가로로 긴 카드: 왼쪽 요일·날짜 칸 | 오른쪽 내용 칸) */
   --vcard-w: 440px;      /* 내용 칸 너비 */
   --vhead-w: 88px;       /* 요일·날짜 칸 너비 */
-  --vgap: 28px;          /* 요일·날짜 칸 ↔ 내용 칸 */
+  --vband: 132px;       /* 왼쪽 색 띠 너비 (카드 왼쪽 끝부터) */
+  --vgap: calc(var(--vband) - var(--space-6) - var(--vhead-w) + 28px); /* 색 띠 끝에서 28 띄우고 내용 시작 */
   --vfs: 34px;           /* 카드 항목 글씨 */
   --vline: 56px;         /* 카드 항목 한 줄 높이 */
   --vwrap: 46px;         /* 어린이집·이유식이 두 줄로 넘어갈 때 줄 간격 */
@@ -252,7 +253,7 @@ main { flex: 1; min-height: 0; }
 /* 왼쪽 요일·날짜 칸은 색 띠로 가득 (카드 왼쪽 끝 ~ 칸 오른쪽 끝). 평일 회색, 일요일·공휴일 빨강빛, 토요일 파랑빛 */
 .wk-block.rest-sun { --tint: color-mix(in srgb, var(--danger) 50%, var(--surface)); } /* 빨강은 눈에 세서 파랑보다 절반만 */
 .wk-block.rest-sat { --tint: var(--primary); }
-.wk-block:not(.past) { --col-bg: var(--line); background-image: linear-gradient(to right, var(--col-bg) calc(var(--space-6) + var(--vhead-w)), transparent 0); }
+.wk-block:not(.past) { --col-bg: var(--line); background-image: linear-gradient(to right, var(--col-bg) var(--vband), transparent 0); }
 .wk-block:is(.rest-sun, .rest-sat):not(.past) { --col-bg: color-mix(in srgb, var(--surface) 84%, var(--tint)); }
 /* 지난 날: 회색 카드 (지난 주말·공휴일은 조금 더 진하게) */
 .wk-block.past { background-color: var(--line); box-shadow: none; }
