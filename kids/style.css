@@ -243,13 +243,13 @@ main { flex: 1; min-height: 0; }
 /* ---------- 카드: 왼쪽 요일·날짜 칸 | 오른쪽 일정·어린이집·이유식 (같은 글씨, 한 줄씩). 높이는 내용만큼 ---------- */
 .wk-block { display: grid; grid-template-columns: var(--vhead-w) minmax(0, 1fr); align-content: start; column-gap: var(--vgap); row-gap: 0;
   min-height: calc(var(--space-6) * 2 + var(--vline) * 2); /* 항목이 하나여도 요일·날짜 두 줄이 들어가게 */
-  padding: var(--space-6) var(--space-5); overflow: hidden; cursor: default;
+  padding: var(--space-6); overflow: hidden; cursor: default; /* 안쪽 여백: 위아래·양옆 모두 24 */
   background-color: var(--surface); border-radius: var(--radius-m); box-shadow: var(--shadow-m); }
 .wk-block:not(.is-today) { opacity: .8; } /* 오늘 카드만 또렷하게 */
 /* 왼쪽 요일·날짜 칸은 색 띠로 가득 (카드 왼쪽 끝 ~ 칸 오른쪽 끝). 평일 회색, 일요일·공휴일 빨강빛, 토요일 파랑빛 */
 .wk-block.rest-sun { --tint: color-mix(in srgb, var(--danger) 50%, var(--surface)); } /* 빨강은 눈에 세서 파랑보다 절반만 */
 .wk-block.rest-sat { --tint: var(--primary); }
-.wk-block:not(.past) { --col-bg: var(--line); background-image: linear-gradient(to right, var(--col-bg) calc(var(--space-5) + var(--vhead-w)), transparent 0); }
+.wk-block:not(.past) { --col-bg: var(--line); background-image: linear-gradient(to right, var(--col-bg) calc(var(--space-6) + var(--vhead-w)), transparent 0); }
 .wk-block:is(.rest-sun, .rest-sat):not(.past) { --col-bg: color-mix(in srgb, var(--surface) 84%, var(--tint)); }
 /* 지난 날: 회색 카드 (지난 주말·공휴일은 조금 더 진하게) */
 .wk-block.past { background-color: var(--line); box-shadow: none; }
