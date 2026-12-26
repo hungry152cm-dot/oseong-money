@@ -179,6 +179,7 @@
   --vgap: 28px;          /* 요일·날짜 칸 ↔ 내용 칸 */
   --vfs: 32px;           /* 카드 항목 글씨 */
   --vline: 52px;         /* 카드 항목 한 줄 높이 */
+  --vwrap: 40px;         /* 어린이집·이유식이 두 줄로 넘어갈 때 줄 간격 */
   --size-ev-icon: 30px;  /* 항목 앞 그림 */
   --ev-gap: 10px;        /* 그림 ↔ 글씨 */
   /* 요일 글씨 윗선 = 첫 항목 글씨 윗선 (글씨 크기가 달라서 가운데가 아니라 위를 맞춤) */
@@ -272,7 +273,8 @@ main { flex: 1; min-height: 0; }
 .wk-ev small { font-size: var(--fs-caption); font-weight: var(--fw-regular); }
 .wk-more { flex: none; margin-left: auto; font-size: var(--fs-caption); font-weight: var(--fw-bold); color: var(--text-2); padding-left: var(--space-1); } /* 일정이 더 있을 때 +N */
 /* 어린이집·이유식: "이유식 하루 2끼"처럼 글로 이어 쓰고, 넘치면 그림 옆 글씨 시작선에서 다음 줄 */
-.wk-row { position: relative; padding-left: calc(var(--size-ev-icon) + var(--ev-gap)); font-size: var(--vfs); line-height: var(--vline); min-height: var(--vline); font-weight: var(--fw-semibold); color: var(--text); }
+/* 두 줄로 넘어가면 줄 사이는 좁게(--vwrap): 줄 높이를 줄인 만큼 위아래 여백으로 채워서 한 줄일 땐 높이·위치 그대로 */
+.wk-row { position: relative; padding: calc((var(--vline) - var(--vwrap)) / 2) 0 calc((var(--vline) - var(--vwrap)) / 2) calc(var(--size-ev-icon) + var(--ev-gap)); font-size: var(--vfs); line-height: var(--vwrap); min-height: var(--vline); font-weight: var(--fw-semibold); color: var(--text); }
 .wk-row .wk-ev-icon { position: absolute; left: 0; top: 0; }
 .wk-label { white-space: nowrap; }
 .wk-label::after { content: "\00a0"; }
