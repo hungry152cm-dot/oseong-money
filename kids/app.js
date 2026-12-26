@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261226163405";
-import { Store, REMOTE, ls } from "./store.js?v=20261226163405";
+import { HOLIDAYS } from "./holidays.js?v=20261226163607";
+import { Store, REMOTE, ls } from "./store.js?v=20261226163607";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -53,7 +53,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261226163405';
+const APP_VERSION = '20261226163607';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -181,7 +181,9 @@ function foodLeft() {
   const days = state.entries.filter((e) => e.col === "days" && e.date >= today && typeof e.babyfood === "string")
     .map((e) => ({ date: e.date, n: +(e.babyfood.match(/(\d+)\s*끼/) || [])[1] || 0 })).filter((d) => d.n > 0)
     .sort((a, b) => a.date.localeCompare(b.date));
-  if (!days.length) return null;
+  // 오늘부터 이어진 날만 (중간에 빈 날이 있으면 거기서 끝: 그 뒤는 사 둔 게 아니라 나중 계획)
+  for (let i = 1; i < days.length; i++) if (days[i].date !== ymd(addDays(parseYmd(days[i - 1].date), 1))) { days.length = i; break; }
+  if (!days.length || days[0].date !== today) return null;
   const last = parseYmd(days[days.length - 1].date);
   return { count: days.reduce((s, d) => s + d.n, 0), until: `${last.getMonth() + 1}/${last.getDate()} (${WEEK[last.getDay()]})` };
 }
@@ -277,8 +279,8 @@ function renderHome() {
     const off = evs.some((e) => e.type === "휴원");
     const restDay = Boolean(holiday) || dt.getDay() === 0 || dt.getDay() === 6;
     const dowCls = holiday || dt.getDay() === 0 ? "sun" : dt.getDay() === 6 ? "sat" : "";
-    // ③ 이유식: 평소와 다른 날만 (예: "하루 3끼"). 글자로 넣은 값(예: "하루 2끼") 그대로, 예전 true/false 는 시판/집 이유식, 없으면 "구매필요"
-    const food = typeof info.babyfood === "string" ? info.babyfood : info.babyfood === true ? "시판" : info.babyfood === false ? "집 이유식" : null; // 평소(하루 2끼)는 안 적음 → 줄 없음
+    // ③ 이유식: 글자로 넣은 값(예: "하루 2끼") 그대로, 예전 true/false 는 시판/집 이유식, 없으면 "구매필요"
+    const food = typeof info.babyfood === "string" ? info.babyfood : info.babyfood === true ? "시판" : info.babyfood === false ? "집 이유식" : null;
     // ② 어린이집: 시간이 있으면 "3시간 10:00-13:00", 없으면 메모·휴원·방학
     const careHours = (() => { if (!info.daycareFrom || !info.daycareTo) return null;
       const m = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5), d = m(info.daycareTo) - m(info.daycareFrom);
@@ -310,7 +312,8 @@ function renderHome() {
       h("div", { class: "wk-rows" },
         // 주말·공휴일엔 어린이집 줄 없음 (시간을 넣은 날만)
         restDay && !(info.daycareFrom || info.daycareTo) ? null : row("어린이집", "backpack", care, (info.daycareFrom || info.daycareTo) ? [careHours && `${hh(info.daycareFrom)}\u2060-\u2060${hh(info.daycareTo)}` /* - 앞뒤로 줄 안 바뀌게 */, info.daycareNote].filter(Boolean).join(" · ") || null : null),
-        (food || info.babyfoodNote) && row("이유식", "rice-bowl", food, info.babyfoodNote)));
+        // 이유식은 평소(하루 2끼)면 안 보여 줌. 다른 날(예: 하루 3끼)이나 메모가 있을 때만
+        ((food && food !== "하루 2끼") || info.babyfoodNote) && row("이유식", "rice-bowl", food, info.babyfoodNote)));
   };
   const touched = (e) => { e.currentTarget.dataset.touched = "1"; }; // 손으로 넘길 때만 "5초 뒤 오늘로" 타이머
   return h("div", { class: "week" }, topArea,
