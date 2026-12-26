@@ -227,9 +227,9 @@ main { flex: 1; min-height: 0; }
 .now-date { line-height: var(--lh-display); margin-bottom: var(--space-6); font-size: 36px; font-weight: var(--fw-semibold); color: var(--text-2); letter-spacing: var(--ls-tight); white-space: nowrap; }
 .now-time { line-height: var(--lh-display); font-size: 108px; /* app.js clockSize(): 낮·밤 108, 새벽·아침·저녁 84 */ font-weight: var(--fw-bold); letter-spacing: var(--ls-tight); white-space: nowrap; }
 .cam-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-3); margin-top: auto; margin-bottom: var(--space-2);
-  align-self: flex-start; min-height: 72px; padding: 0 var(--space-8); border-radius: var(--radius-full);
-  background: var(--surface); color: var(--text); font-size: var(--fs-headline); font-weight: var(--fw-semibold); text-decoration: none; box-shadow: var(--shadow-m); }
-.cam-btn svg { width: 32px; height: 32px; color: #00c26f; } /* 헤이홈 초록 */
+  align-self: flex-start; min-height: 96px; padding: 0 40px; /* 크게 (72 → 96, 글씨 28 → 36) */ border-radius: var(--radius-full);
+  background: var(--surface); color: var(--text); font-size: 36px; font-weight: var(--fw-semibold); text-decoration: none; box-shadow: var(--shadow-m); }
+.cam-btn svg { width: 44px; height: 44px; color: #00c26f; } /* 헤이홈 초록 */
 .cam-btn:active { background: var(--line); }
 
 /* 오른쪽: 카드 줄. 위아래로 넘기고 카드 단위로 딱 멈춤. 아래는 화면 끝까지 (중간에서 잘려 보이지 않게) */
