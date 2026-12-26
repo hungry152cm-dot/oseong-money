@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261226163220";
-import { Store, REMOTE, ls } from "./store.js?v=20261226163220";
+import { HOLIDAYS } from "./holidays.js?v=20261226163405";
+import { Store, REMOTE, ls } from "./store.js?v=20261226163405";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -53,7 +53,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261226163220';
+const APP_VERSION = '20261226163405';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -277,8 +277,8 @@ function renderHome() {
     const off = evs.some((e) => e.type === "휴원");
     const restDay = Boolean(holiday) || dt.getDay() === 0 || dt.getDay() === 6;
     const dowCls = holiday || dt.getDay() === 0 ? "sun" : dt.getDay() === 6 ? "sat" : "";
-    // ③ 이유식: 글자로 넣은 값(예: "하루 2끼") 그대로, 예전 true/false 는 시판/집 이유식, 없으면 "구매필요"
-    const food = typeof info.babyfood === "string" ? info.babyfood : info.babyfood === true ? "시판" : info.babyfood === false ? "집 이유식" : "구매필요";
+    // ③ 이유식: 평소와 다른 날만 (예: "하루 3끼"). 글자로 넣은 값(예: "하루 2끼") 그대로, 예전 true/false 는 시판/집 이유식, 없으면 "구매필요"
+    const food = typeof info.babyfood === "string" ? info.babyfood : info.babyfood === true ? "시판" : info.babyfood === false ? "집 이유식" : null; // 평소(하루 2끼)는 안 적음 → 줄 없음
     // ② 어린이집: 시간이 있으면 "3시간 10:00-13:00", 없으면 메모·휴원·방학
     const careHours = (() => { if (!info.daycareFrom || !info.daycareTo) return null;
       const m = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5), d = m(info.daycareTo) - m(info.daycareFrom);
@@ -310,7 +310,7 @@ function renderHome() {
       h("div", { class: "wk-rows" },
         // 주말·공휴일엔 어린이집 줄 없음 (시간을 넣은 날만)
         restDay && !(info.daycareFrom || info.daycareTo) ? null : row("어린이집", "backpack", care, (info.daycareFrom || info.daycareTo) ? [careHours && `${hh(info.daycareFrom)}\u2060-\u2060${hh(info.daycareTo)}` /* - 앞뒤로 줄 안 바뀌게 */, info.daycareNote].filter(Boolean).join(" · ") || null : null),
-        row("이유식", "rice-bowl", food, info.babyfoodNote)));
+        (food || info.babyfoodNote) && row("이유식", "rice-bowl", food, info.babyfoodNote)));
   };
   const touched = (e) => { e.currentTarget.dataset.touched = "1"; }; // 손으로 넘길 때만 "5초 뒤 오늘로" 타이머
   return h("div", { class: "week" }, topArea,
@@ -403,18 +403,20 @@ function render() {
   clockSize();
 }
 // 시계 글씨: 지금 시간대(같은 "낮 12:mm")에서 가장 긴 글씨가 왼쪽 칸에 꽉 차는 크기 (분이 바뀌어도 크기 그대로, 시가 바뀔 때만 바뀜)
-//   꽉 차는 경우: "새벽 12:59"(0시대) ≈ 86, "낮 10~12시" ≈ 108, "밤 10~11시" ≈ 106. 나머지는 더 큼 (최대 140)
+//   쓸 수 있는 너비: 왼쪽 칸 + 카드 줄과의 틈 (카드에서 16px 떨어질 때까지). 높이는 남아서 너비만 따짐. 최대 160
+//   글씨 너비는 기기 글꼴로 그 자리에서 재므로 아이패드 글꼴 기준으로 맞춰짐
 let clockKey = null;
 function clockSize() {
   const t = $("#now-time"), box = t?.parentElement; if (!t || !box.clientWidth) return;
   const n = new Date(), head = `${dayPart(n.getHours())} ${n.getHours() % 12 || 12}:`;
-  const bs = getComputedStyle(box), avail = box.clientWidth - parseFloat(bs.paddingLeft) - parseFloat(bs.paddingRight);
+  const strip = document.querySelector(".strip-wrap"), left = t.getBoundingClientRect().left;
+  const avail = (strip ? strip.getBoundingClientRect().left - 16 : box.getBoundingClientRect().right) - left;
   const key = head + avail; if (clockKey === key && t.style.fontSize) return; clockKey = key;
   const pr = h("span", { style: `position:absolute;visibility:hidden;white-space:nowrap;font-size:100px;font-weight:${getComputedStyle(t).fontWeight}` });
   document.body.append(pr);
   let w = 0; for (let m = 0; m < 60; m++) { pr.textContent = head + pad(m); w = Math.max(w, pr.getBoundingClientRect().width); }
   pr.remove();
-  t.style.fontSize = Math.min(140, Math.floor(100 * avail / w * 0.97)) + "px";
+  t.style.fontSize = Math.min(160, Math.floor(100 * avail / w * 0.99)) + "px";
 }
 document.fonts?.ready.then(() => { clockKey = null; clockSize(); });
 
