@@ -208,9 +208,9 @@ body { margin: 0; height: 100vh; height: 100dvh; overflow: hidden; display: flex
 @media (hover: hover) { .icon-btn:hover { background: var(--line); } } /* 아이패드는 hover 가 눌린 채 남음 → 마우스 기기에서만 */
 main { flex: 1; min-height: 0; }
 #home { height: 100%; }
-/* 당겨서 새로고침: 날짜·시계만 내려옴 (카메라 버튼·카드는 그대로) */
-.now-clock { transition: transform var(--dur-base); }
-.now-clock.pulling { transition: none; }
+/* 당겨서 새로고침: 날짜·시계·카드가 내려옴 (카메라 버튼은 그대로) */
+.now-clock, .strip-wrap { transition: transform var(--dur-base); }
+:is(.now-clock, .strip-wrap).pulling { transition: none; }
 
 .banner { margin: 0 0 var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-s); font-size: var(--fs-caption); background: var(--primary-weak); color: var(--text-2); }
 .banner.error { background: var(--danger-weak); color: var(--danger); }
