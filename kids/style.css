@@ -206,14 +206,16 @@ body { margin: 0; height: 100vh; height: 100dvh; overflow: hidden; display: flex
 .icon-btn:active { background: var(--line); }
 @media (hover: hover) { .icon-btn:hover { background: var(--line); } } /* 아이패드는 hover 가 눌린 채 남음 → 마우스 기기에서만 */
 main { flex: 1; min-height: 0; }
-#home { height: 100%; overflow: visible; transition: transform var(--dur-base); }
-#home.pulling { transition: none; }
+#home { height: 100%; }
+/* 당겨서 새로고침: 날짜·시계만 내려옴 (카메라 버튼·카드는 그대로) */
+.now-clock { transition: transform var(--dur-base); }
+.now-clock.pulling { transition: none; }
 
 .banner { margin: 0 0 var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-s); font-size: var(--fs-caption); background: var(--primary-weak); color: var(--text-2); }
 .banner.error { background: var(--danger-weak); color: var(--danger); }
 
 /* 당겨서 새로고침 표시: 가계부와 같은 아이콘 */
-.ptr { position: fixed; left: 50%; top: calc(var(--space-2) + env(safe-area-inset-top)); z-index: var(--z-bar); width: var(--icon-size); height: var(--icon-size); margin-left: calc(var(--icon-size) / -2);
+.ptr { position: fixed; left: calc(var(--side) + 200px); /* 시계 칸 위 */ top: calc(var(--space-2) + env(safe-area-inset-top)); z-index: var(--z-bar); width: var(--icon-size); height: var(--icon-size); margin-left: calc(var(--icon-size) / -2);
   color: var(--text-3); opacity: 0; transform: translateY(-48px); transition: opacity var(--dur-base), transform var(--dur-base); pointer-events: none; }
 .ptr svg { display: block; width: 100%; height: 100%; }
 .ptr.ready { color: var(--text-2); }

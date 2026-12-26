@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261226163928";
-import { Store, REMOTE, ls } from "./store.js?v=20261226163928";
+import { HOLIDAYS } from "./holidays.js?v=20261226164048";
+import { Store, REMOTE, ls } from "./store.js?v=20261226164048";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -53,7 +53,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261226163928';
+const APP_VERSION = '20261226164048';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -267,8 +267,9 @@ function renderHome() {
   const cam = h("a", { class: "cam-btn", href: "shortcuts://run-shortcut?name=" + encodeURIComponent("헤이홈") }, "침실 카메라 보기");
   cam.insertAdjacentHTML("afterbegin", CAM_SVG);
   const topArea = h("div", { class: "now" },
-    h("div", { class: "now-date", id: "now-date" }, dateText()),
-    h("div", { class: "now-time", id: "now-time" }, timeText()),
+    h("div", { class: "now-clock", id: "now-clock" }, // 당겨서 새로고침할 때 이 부분만 내려옴
+      h("div", { class: "now-date", id: "now-date" }, dateText()),
+      h("div", { class: "now-time", id: "now-time" }, timeText())),
     cam);
   // 오른쪽: 날짜별 카드. 카드에는 세 가지만: ① 공휴일·일정 ② 어린이집 시간 ③ 이유식
   const card = (d) => {
@@ -322,7 +323,7 @@ function renderHome() {
 
 
 // ---------- 아래로 당겼다 놓으면 새로고침 ----------
-// 시계 쪽 화면을 아래로 당기면 동그라미가 내려오고, 충분히 당긴 뒤 놓으면 새로고침
+// 시계 쪽 화면을 아래로 당기면 날짜·시계만 내려오고 그 위에 동그라미가 나오고, 충분히 당긴 뒤 놓으면 새로고침
 const PULL_MAX = 110, PULL_GO = 70, PULL_MOVE = 0.8; // 당긴 만큼 화면·아이콘이 내려가는 비율
 let pull = null;
 async function refreshAll() {
@@ -340,9 +341,9 @@ document.addEventListener("touchmove", (e) => {
   const dy = e.touches[0].clientY - pull.y, dx = e.touches[0].clientX - pull.x;
   if (pull.d === 0 && (dy <= 0 || Math.abs(dx) > Math.abs(dy))) { pull = null; return; }
   pull.d = Math.min(PULL_MAX, dy * 0.5);
-  const ptr = $("#ptr"), home = $("#home");
+  const ptr = $("#ptr"), home = $("#now-clock");
   home.classList.add("pulling");
-  home.style.transform = `translateY(${pull.d * PULL_MOVE}px)`; // 화면과 아이콘이 같이 내려가서 안 겹침
+  home.style.transform = `translateY(${pull.d * PULL_MOVE}px)`; // 날짜·시계와 아이콘이 같이 내려가서 안 겹침
   ptr.style.opacity = String(Math.min(1, pull.d / PULL_GO));
   ptr.style.transform = `translateY(${pull.d * PULL_MOVE - 48}px)`;
   ptr.firstElementChild.style.transform = `rotate(${pull.d * 4}deg)`;
@@ -353,7 +354,7 @@ document.addEventListener("touchend", async () => {
   if (!pull) return;
   const go = pull.d >= PULL_GO;
   pull = null;
-  const ptr = $("#ptr"), home = $("#home");
+  const ptr = $("#ptr"), home = $("#now-clock");
   home.classList.remove("pulling");
   if (!go) { home.style.transform = ""; ptr.style.opacity = "0"; ptr.style.transform = ""; return; }
   // 새로고침하는 동안: 화면은 조금 내려간 채로, 그 위 빈자리에서 아이콘이 돎
@@ -361,7 +362,7 @@ document.addEventListener("touchend", async () => {
   ptr.style.transform = `translateY(${PULL_GO * PULL_MOVE - 48}px)`;
   ptr.classList.add("spin");
   await refreshAll();
-  home.style.transform = "";
+  home.style.transform = ""; const fresh = $("#now-clock"); if (fresh) fresh.style.transform = ""; // 다시 그렸으면 새 요소
   ptr.classList.remove("spin", "ready");
   ptr.style.opacity = "0"; ptr.style.transform = "";
   ptr.firstElementChild.style.transform = "";
