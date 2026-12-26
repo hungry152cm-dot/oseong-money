@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261226162216";
-import { Store, REMOTE, ls } from "./store.js?v=20261226162216";
+import { HOLIDAYS } from "./holidays.js?v=20261226162931";
+import { Store, REMOTE, ls } from "./store.js?v=20261226162931";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -53,7 +53,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261226162216';
+const APP_VERSION = '20261226162931';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -62,10 +62,10 @@ const state = {
 };
 
 const todayStr = () => ymd(new Date());
-// 매주 반복 일정: { repeat: "weekly", dow: 0~6(일~토), date: 시작일, until?: 끝날, except?: [빠지는 날짜] }
+// 매주 반복 일정: { repeat: "weekly", dow: 0~6(일~토), date: 시작일, every?: 2(격주), until?: 끝날, except?: [빠지는 날짜] }
 // 반복 일정: weekly(dow 요일마다) / yearly(date 의 월·일마다, 예: 결혼기념일)
 const repeatsOn = (e, date) => date >= e.date && (!e.until || date <= e.until) && !(e.except || []).includes(date)
-  && (e.repeat === "weekly" ? parseYmd(date).getDay() === e.dow : e.repeat === "yearly" ? date.slice(5) === e.date.slice(5) : false);
+  && (e.repeat === "weekly" ? parseYmd(date).getDay() === e.dow && Math.floor(Math.round((parseYmd(date) - parseYmd(e.date)) / 864e5) / 7) % (e.every || 1) === 0 : e.repeat === "yearly" ? date.slice(5) === e.date.slice(5) : false);
 const eventsOn = (date) =>
   state.events.filter((e) => e.repeat ? repeatsOn(e, date) : e.date === date || (e.endDate && e.date <= date && date <= e.endDate))
     .sort((a, b) => (a.time || "").localeCompare(b.time || ""));
@@ -214,7 +214,7 @@ function showEvents() {
   const row = (e, when, note) => h("div", { class: "ev-list-row" }, emoji(eventIcon(e)),
     h("div", { class: "ev-list-text" }, h("b", {}, e.title), h("span", {}, when, e.time ? " " + hm(e.time) : "", note ? " · " + note : "")));
   const list = [
-    ...weekly.map((e) => row(e, `매주 ${WEEK[e.dow]}요일`, e.except?.length ? `${e.except.map(md).join(", ")} 빼고` : "")),
+    ...weekly.map((e) => row(e, `${e.every === 2 ? "격주" : e.every > 2 ? e.every + "주마다" : "매주"} ${WEEK[e.dow]}요일`, e.except?.length ? `${e.except.map(md).join(", ")} 빼고` : "")),
     ...yearly.map((e) => row(e, `매년 ${+e.date.slice(5, 7)}/${+e.date.slice(8)}`)),
     ...once.map((e) => row(e, e.endDate ? `${md(e.date)} ~ ${md(e.endDate)}` : md(e.date))),
   ];
