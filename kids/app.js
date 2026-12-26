@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261226163607";
-import { Store, REMOTE, ls } from "./store.js?v=20261226163607";
+import { HOLIDAYS } from "./holidays.js?v=20261226163715";
+import { Store, REMOTE, ls } from "./store.js?v=20261226163715";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -53,7 +53,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261226163607';
+const APP_VERSION = '20261226163715';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -405,23 +405,30 @@ function render() {
   else { const top = todayTop(st); if (top != null) st.scrollTop = top; stripDay = todayStr(); }
   clockSize();
 }
-// 시계 글씨: 지금 시간대(같은 "낮 12:mm")에서 가장 긴 글씨가 왼쪽 칸에 꽉 차는 크기 (분이 바뀌어도 크기 그대로, 시가 바뀔 때만 바뀜)
-//   쓸 수 있는 너비: 왼쪽 칸 + 카드 줄과의 틈 (카드에서 16px 떨어질 때까지). 높이는 남아서 너비만 따짐. 최대 160
+// 시계 글씨 크기는 세 단계 (사용자 지정). 단계마다 그 안에서 가장 긴 글씨가 꽉 차는 크기
+//   큰: 낮 1~4시, 밤 9시 (한 글자 + 한 자리) / 중간: 낮 10~12시, 밤 10~11시 / 작은: 새벽·아침·저녁 (두 글자)
+//   쓸 수 있는 너비: 카드 줄에서 36px 떨어질 때까지. 높이는 남아서 너비만 따짐. 최대 160
 //   글씨 너비는 기기 글꼴로 그 자리에서 재므로 아이패드 글꼴 기준으로 맞춰짐
-let clockKey = null;
+const clockTier = (hr) => dayPart(hr).length === 2 ? 2 : hr % 12 >= 10 || hr % 12 === 0 ? 1 : 0;
+let clockSizes = null, clockAvail = null;
 function clockSize() {
-  const t = $("#now-time"), box = t?.parentElement; if (!t || !box.clientWidth) return;
-  const n = new Date(), head = `${dayPart(n.getHours())} ${n.getHours() % 12 || 12}:`;
-  const strip = document.querySelector(".strip-wrap"), left = t.getBoundingClientRect().left;
-  const avail = (strip ? strip.getBoundingClientRect().left - 16 : box.getBoundingClientRect().right) - left;
-  const key = head + avail; if (clockKey === key && t.style.fontSize) return; clockKey = key;
-  const pr = h("span", { style: `position:absolute;visibility:hidden;white-space:nowrap;font-size:100px;font-weight:${getComputedStyle(t).fontWeight}` });
-  document.body.append(pr);
-  let w = 0; for (let m = 0; m < 60; m++) { pr.textContent = head + pad(m); w = Math.max(w, pr.getBoundingClientRect().width); }
-  pr.remove();
-  t.style.fontSize = Math.min(160, Math.floor(100 * avail / w * 0.99)) + "px";
+  const t = $("#now-time"), strip = document.querySelector(".strip-wrap"); if (!t || !strip) return;
+  const avail = strip.getBoundingClientRect().left - 36 - t.getBoundingClientRect().left;
+  if (!clockSizes || clockAvail !== avail) {
+    clockAvail = avail;
+    const pr = h("span", { style: `position:absolute;visibility:hidden;white-space:nowrap;font-size:100px;font-weight:${getComputedStyle(t).fontWeight}` });
+    document.body.append(pr);
+    const widest = [0, 0, 0];
+    for (let hr = 0; hr < 24; hr++) for (let m = 0; m < 60; m++) {
+      pr.textContent = `${dayPart(hr)} ${hr % 12 || 12}:${pad(m)}`;
+      widest[clockTier(hr)] = Math.max(widest[clockTier(hr)], pr.getBoundingClientRect().width);
+    }
+    pr.remove();
+    clockSizes = widest.map((w) => Math.min(160, Math.floor(100 * avail / w * 0.99)));
+  }
+  t.style.fontSize = clockSizes[clockTier(new Date().getHours())] + "px";
 }
-document.fonts?.ready.then(() => { clockKey = null; clockSize(); });
+document.fonts?.ready.then(() => { clockSizes = null; clockSize(); });
 
 // ---------- 다크모드 버튼 (오른쪽 위 달/해) ----------
 function applyTheme(dark) {
