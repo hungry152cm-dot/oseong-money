@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261226155512";
-import { Store, REMOTE, ls } from "./store.js?v=20261226155512";
+import { HOLIDAYS } from "./holidays.js?v=20261226155540";
+import { Store, REMOTE, ls } from "./store.js?v=20261226155540";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -53,7 +53,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261226155512';
+const APP_VERSION = '20261226155540';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -252,13 +252,13 @@ function banner(msg, kind = "info") {
 
 // ---------- 렌더링 ----------
 // 홈 (화면은 이것 하나): 왼쪽 날짜·시계·카메라 버튼 | 오른쪽 날짜별 카드를 위아래로 넘김 (오늘이 맨 위)
-const PAST_DAYS = 7, NEXT_DAYS = 14; // 지난 주 같은 요일 ~ 2주 뒤 같은 요일
+const PAST_DAYS = 3, NEXT_DAYS = 14; // 지난 3일 ~ 2주 뒤 같은 요일
 const CAM_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6.5" width="13" height="11" rx="2.5"/><path d="M15.5 10.5l5-3v9l-5-3z"/></svg>';
 // 어린이집 시간 글씨: "9:30" 처럼 (앞의 0 뺌)
 const hm = (t) => (t || "").replace(/^0(\d)/, "$1");
 function renderHome() {
   const today = todayStr();
-  // 넘기는 줄: 지난 7일 + 오늘 + 앞으로 14일
+  // 넘기는 줄: 지난 3일 + 오늘 + 앞으로 14일
   const days = Array.from({ length: PAST_DAYS + 1 + NEXT_DAYS }, (_, i) => ymd(addDays(new Date(), i - PAST_DAYS)));
   // 왼쪽: 날짜, 큰 시계, 맨 아래 침실 카메라 버튼
   //   카메라 버튼: 헤이홈은 공개된 앱 주소가 없어서 아이패드 단축어 "헤이홈"(앱 열기: 헤이홈)을 실행
