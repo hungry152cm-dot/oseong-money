@@ -177,13 +177,14 @@
   --vcard-w: 440px;      /* 내용 칸 너비 */
   --vhead-w: 88px;       /* 요일·날짜 칸 너비 */
   --vgap: 28px;          /* 요일·날짜 칸 ↔ 내용 칸 */
-  --vfs: 32px;           /* 카드 항목 글씨 */
-  --vline: 52px;         /* 카드 항목 한 줄 높이 */
-  --vwrap: 44px;         /* 어린이집·이유식이 두 줄로 넘어갈 때 줄 간격 */
-  --size-ev-icon: 30px;  /* 항목 앞 그림 */
+  --vfs: 34px;           /* 카드 항목 글씨 */
+  --vline: 56px;         /* 카드 항목 한 줄 높이 */
+  --vwrap: 46px;         /* 어린이집·이유식이 두 줄로 넘어갈 때 줄 간격 */
+  --size-ev-icon: 32px;  /* 항목 앞 그림 */
   --ev-gap: 10px;        /* 그림 ↔ 글씨 */
   /* 요일 글씨 윗선 = 첫 항목 글씨 윗선 (글씨 크기가 달라서 가운데가 아니라 위를 맞춤) */
-  --vhead-pt: calc((var(--vline) - var(--vfs)) / 2 - var(--fs-title) * 0.125 + (var(--vfs) - var(--fs-title)) * 0.1 + 1px);
+  --vhead-fs: 26px;      /* 카드 왼쪽 요일·날짜 글씨 */
+  --vhead-pt: calc((var(--vline) - var(--vfs)) / 2 - var(--vhead-fs) * 0.125 + (var(--vfs) - var(--vhead-fs)) * 0.1 + 1px);
 }
 
 * { box-sizing: border-box; }
@@ -227,7 +228,7 @@ main { flex: 1; min-height: 0; }
 .now-date { line-height: var(--lh-display); margin-bottom: var(--space-6); font-size: 36px; font-weight: var(--fw-semibold); color: var(--text-2); letter-spacing: var(--ls-tight); white-space: nowrap; }
 .now-time { line-height: var(--lh-display); font-size: 108px; /* app.js clockSize()가 시간대마다 꽉 차게 */ font-weight: var(--fw-bold); letter-spacing: var(--ls-tight); white-space: nowrap; }
 .cam-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-3); margin-top: auto; margin-bottom: var(--space-2);
-  align-self: flex-start; min-height: 96px; padding: 0 40px; /* 크게 (72 → 96, 글씨 28 → 36) */ border-radius: var(--radius-full);
+  align-self: flex-start; min-height: 96px; padding: 0 52px 0 40px; /* 크게 (72 → 96, 글씨 28 → 36) */ border-radius: var(--radius-full);
   background: var(--surface); color: var(--text); font-size: 36px; font-weight: var(--fw-semibold); text-decoration: none; box-shadow: var(--shadow-m); }
 .cam-btn svg { width: 44px; height: 44px; color: #00c26f; } /* 헤이홈 초록 */
 .cam-btn:active { background: var(--line); }
@@ -261,20 +262,19 @@ main { flex: 1; min-height: 0; }
 
 /* 요일·날짜: 두 줄, 회색 (색 칸이면 그 색 계열) */
 .wk-head { grid-column: 1; grid-row: 1 / span 6; align-self: start; display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding-top: var(--vhead-pt); }
-.wk-dow, .wk-date { font-size: var(--fs-title); line-height: 1.25; font-weight: var(--fw-semibold); color: var(--text-2); white-space: nowrap; }
+.wk-dow, .wk-date { font-size: var(--vhead-fs); line-height: 1.25; font-weight: var(--fw-semibold); color: var(--text-2); white-space: nowrap; }
 .wk-block.rest-sun:not(.past) :is(.wk-dow, .wk-date) { color: color-mix(in srgb, var(--danger) 55%, var(--text-2)); }
 .wk-block.rest-sat:not(.past) :is(.wk-dow, .wk-date) { color: color-mix(in srgb, var(--primary) 55%, var(--text-2)); }
 
 /* 내용 칸: 그림 + 글씨 한 줄씩 (줄 높이 --vline) */
 .wk-block > :not(.wk-head) { grid-column: 2; }
-.wk-ev { display: flex; align-items: flex-start; gap: var(--ev-gap); font-size: var(--vfs); line-height: var(--vline); min-height: var(--vline); font-weight: var(--fw-semibold); color: var(--text); }
-.wk-ev-icon { flex: none; width: var(--size-ev-icon); height: var(--size-ev-icon); margin-top: calc((var(--vline) - var(--size-ev-icon)) / 2); }
-.wk-ev-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* 일정은 무조건 한 줄 */
+.wk-ev-icon { width: var(--size-ev-icon); height: var(--size-ev-icon); margin-top: calc((var(--vline) - var(--size-ev-icon)) / 2); }
 .wk-ev small { font: inherit; } /* 시간도 같은 글씨 */
-/* 어린이집·이유식: "이유식 하루 2끼"처럼 글로 이어 쓰고, 넘치면 그림 옆 글씨 시작선에서 다음 줄 */
+/* 일정·어린이집·이유식: 글로 이어 쓰고, 넘치면 그림 옆 글씨 시작선에서 다음 줄 */
 /* 두 줄로 넘어가면 줄 사이는 좁게(--vwrap): 줄 높이를 줄인 만큼 위아래 여백으로 채워서 한 줄일 땐 높이·위치 그대로 */
-.wk-row { position: relative; padding: calc((var(--vline) - var(--vwrap)) / 2) 0 calc((var(--vline) - var(--vwrap)) / 2) calc(var(--size-ev-icon) + var(--ev-gap)); font-size: var(--vfs); line-height: var(--vwrap); min-height: var(--vline); font-weight: var(--fw-semibold); color: var(--text); }
-.wk-row .wk-ev-icon { position: absolute; left: 0; top: 0; }
+.wk-ev, .wk-row { position: relative; padding: calc((var(--vline) - var(--vwrap)) / 2) 0 calc((var(--vline) - var(--vwrap)) / 2) calc(var(--size-ev-icon) + var(--ev-gap)); font-size: var(--vfs); line-height: var(--vwrap); min-height: var(--vline); font-weight: var(--fw-semibold); color: var(--text); }
+.wk-ev .wk-ev-icon, .wk-row .wk-ev-icon { position: absolute; left: 0; top: 0; }
+.wk-ev-text { word-break: keep-all; }
 .wk-label { white-space: nowrap; }
 .wk-label::after { content: "\00a0"; }
 .wk-value { word-break: keep-all; }
