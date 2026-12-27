@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261227025704";
-import { Store, REMOTE, ls } from "./store.js?v=20261227025704";
+import { HOLIDAYS } from "./holidays.js?v=20261227100510";
+import { Store, REMOTE, ls } from "./store.js?v=20261227100510";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -53,7 +53,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261227025704';
+const APP_VERSION = '20261227100510';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -455,21 +455,39 @@ $("#mode-btn").addEventListener("click", () => {
   if (document.startViewTransition) document.startViewTransition(go); else go();
 });
 
-// ---------- 다크모드 버튼 (오른쪽 위 달/해) ----------
+// ---------- 다크모드: 저녁 6시 ~ 아침 7시는 자동으로 다크, 그 밖엔 밝게 ----------
+// 오른쪽 위 달/해 버튼으로 바꾸면 다음 바뀌는 때(아침 7시 또는 저녁 6시)까지만 그대로, 그 뒤엔 다시 자동
+const DARK_FROM = 18, DARK_TO = 7;
+const autoDark = (d = new Date()) => d.getHours() >= DARK_FROM || d.getHours() < DARK_TO;
+// 지금 다음으로 오는 7시 또는 18시
+function nextSwitch() {
+  const d = new Date(), at = (day, hr) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + day, hr).getTime();
+  return [at(0, DARK_TO), at(0, DARK_FROM), at(1, DARK_TO)].find((t) => t > d.getTime());
+}
+const themeOverride = () => { try { const o = JSON.parse(localStorage.getItem("ok.themeOverride")); return o && o.until > Date.now() ? o : null; } catch { return null; } };
+const wantDark = () => themeOverride()?.dark ?? autoDark();
 function applyTheme(dark) {
   document.documentElement.classList.toggle("dark", dark);
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#111114" : "#f2f4f6");
 }
-applyTheme(document.documentElement.classList.contains("dark"));
-$("#theme-btn").addEventListener("click", () => {
-  const dark = !document.documentElement.classList.contains("dark");
-  try { localStorage.setItem("ok.theme", dark ? "dark" : "light"); } catch {}
-  // 부드럽게 바뀌게: 화면 전체를 겹쳐서 서서히 바꿈 (지원 안 하는 브라우저는 색만 천천히)
+// 부드럽게 바꾸기: 화면 전체를 겹쳐서 서서히 (지원 안 하는 브라우저는 색만 천천히)
+function switchTheme(dark) {
+  if (document.documentElement.classList.contains("dark") === dark) return;
   if (document.startViewTransition) { document.startViewTransition(() => applyTheme(dark)); return; }
   const root = document.documentElement;
   root.classList.add("theme-anim"); applyTheme(dark);
   setTimeout(() => root.classList.remove("theme-anim"), 500);
+}
+applyTheme(wantDark());
+try { localStorage.removeItem("ok.theme"); } catch {} // 예전 방식(계속 고정) 저장값은 안 씀
+$("#theme-btn").addEventListener("click", () => {
+  const dark = !document.documentElement.classList.contains("dark");
+  try { localStorage.setItem("ok.themeOverride", JSON.stringify({ dark, until: nextSwitch() })); } catch {}
+  switchTheme(dark);
 });
+// 켜둔 채로 7시·18시가 지나면 자동으로 바뀜 (30초마다 확인)
+setInterval(() => { if (!document.hidden) switchTheme(wantDark()); }, 30000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) switchTheme(wantDark()); });
 
 // ---------- 편집 시트 ----------
 const sheet = $("#sheet");
