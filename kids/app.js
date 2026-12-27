@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261227025523";
-import { Store, REMOTE, ls } from "./store.js?v=20261227025523";
+import { HOLIDAYS } from "./holidays.js?v=20261227025704";
+import { Store, REMOTE, ls } from "./store.js?v=20261227025704";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -53,7 +53,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261227025523';
+const APP_VERSION = '20261227025704';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -227,7 +227,10 @@ function showEvents() {
 // ---------- 시작 ----------
 // 오전·오후 대신 하루 때: 새벽 0~5시, 아침 6~9시, 낮 10~16시, 저녁 17~20시, 밤 21~23시
 const dayPart = (h) => h < 6 ? "새벽" : h < 10 ? "아침" : h < 17 ? "낮" : h < 21 ? "저녁" : "밤";
-const timeText = () => { const n = new Date(); return `${dayPart(n.getHours())} ${n.getHours() % 12 || 12}:${pad(n.getMinutes())}`; };
+// 시계 모드(html.clock)는 "새벽" 같은 글씨 없이 24시간제 "07:05" (글씨를 더 크게)
+const isClockMode = () => document.documentElement.classList.contains("clock");
+const timeText = () => { const n = new Date();
+  return isClockMode() ? `${pad(n.getHours())}:${pad(n.getMinutes())}` : `${dayPart(n.getHours())} ${n.getHours() % 12 || 12}:${pad(n.getMinutes())}`; };
 const dateText = () => { const n = new Date(); return `${n.getMonth() + 1}월 ${n.getDate()}일 ${WEEK[n.getDay()]}요일`; };
 // 시계는 5초마다 글씨만 바꿈. 켜둔 채로 날이 바뀌면 오늘 기준으로 다시 그림
 let shownDay = todayStr();
@@ -410,39 +413,42 @@ function render() {
 // 시계 글씨 크기는 세 단계 (사용자 지정). 단계마다 그 안에서 가장 긴 글씨가 꽉 차는 크기
 //   큰: 낮 1~4시, 밤 9시 (한 글자 + 한 자리) / 중간: 낮 10~12시, 밤 10~11시 / 작은: 새벽·아침·저녁 (두 글자)
 //   쓸 수 있는 너비: 카드 줄에서 36px 떨어질 때까지. 높이는 남아서 너비만 따짐. 최대 160
-//   시계 모드(html.clock, 카드 없음): 화면 가운데에 화면 너비의 90%까지, 높이도 넘지 않게
+//   시계 모드(html.clock, 카드 없음): 24시간제 한 가지 크기. 가장 넓은 "00:00"~"23:59"가 화면 너비의 96%까지, 높이도 넘지 않게
 //   글씨 너비는 기기 글꼴로 그 자리에서 재므로 아이패드 글꼴 기준으로 맞춰짐
 const clockTier = (hr) => dayPart(hr).length === 2 ? 2 : hr % 12 >= 10 || hr % 12 === 0 ? 1 : 0;
 let clockSizes = null, clockAvail = null;
 function clockSize() {
   const t = $("#now-time"), strip = document.querySelector(".strip-wrap"), box = t?.parentElement?.parentElement; if (!t || !strip) return;
   const big = isClockMode();
-  const avail = big ? box.clientWidth * 0.9 : strip.getBoundingClientRect().left - 36 - t.getBoundingClientRect().left;
-  const cap = big ? Math.floor((box.clientHeight - 260) / 1.1) : 160; // 시계 모드: 날짜·카메라 버튼 자리 빼고 남은 높이
+  const avail = big ? box.clientWidth * 0.96 : strip.getBoundingClientRect().left - 36 - t.getBoundingClientRect().left;
+  // 시계 모드: 날짜·카메라 버튼(+위아래 여백 24씩) 자리 빼고 남은 높이에 한 줄 (줄 높이 1.1)
+  const used = (el) => el ? el.offsetHeight + parseFloat(getComputedStyle(el).marginTop) + parseFloat(getComputedStyle(el).marginBottom) : 0;
+  const cap = big ? Math.floor((box.clientHeight - parseFloat(getComputedStyle(box).paddingTop) - used($("#now-date")) - used($(".cam-btn")) - 48) / 1.1) : 160;
   if (!clockSizes || clockAvail !== avail + "/" + cap) {
     clockAvail = avail + "/" + cap;
     const pr = h("span", { style: `position:absolute;visibility:hidden;white-space:nowrap;font-size:100px;font-weight:${getComputedStyle(t).fontWeight}` });
     document.body.append(pr);
     const widest = [0, 0, 0];
     for (let hr = 0; hr < 24; hr++) for (let m = 0; m < 60; m++) {
-      pr.textContent = `${dayPart(hr)} ${hr % 12 || 12}:${pad(m)}`;
-      widest[clockTier(hr)] = Math.max(widest[clockTier(hr)], pr.getBoundingClientRect().width);
+      pr.textContent = big ? `${pad(hr)}:${pad(m)}` : `${dayPart(hr)} ${hr % 12 || 12}:${pad(m)}`;
+      const tier = big ? 0 : clockTier(hr);
+      widest[tier] = Math.max(widest[tier], pr.getBoundingClientRect().width);
     }
     pr.remove();
     clockSizes = widest.map((w) => Math.min(cap, Math.floor(100 * avail / w * 0.99)));
   }
-  t.style.fontSize = clockSizes[clockTier(new Date().getHours())] + "px";
+  t.style.fontSize = clockSizes[big ? 0 : clockTier(new Date().getHours())] + "px";
 }
 document.fonts?.ready.then(() => { clockSizes = null; clockSize(); });
 
 // ---------- 화면 모드 버튼 (다크모드 왼쪽): 일정 모드 ↔ 시계 모드(html.clock, 카드 없이 가운데 큰 시계) ----------
 // index.html 맨 위 스크립트가 그리기 전에 저장한 모드(localStorage ok.mode)를 붙여 둠
-const isClockMode = () => document.documentElement.classList.contains("clock");
 $("#mode-btn").addEventListener("click", () => {
   const clock = !isClockMode();
   try { localStorage.setItem("ok.mode", clock ? "clock" : "list"); } catch {}
   const go = () => {
     document.documentElement.classList.toggle("clock", clock);
+    $("#now-time").textContent = timeText();
     clockSize();
     const st = $("#strip"), top = st && todayTop(st); if (!clock && top != null) st.scrollTop = top; // 일정 모드로 오면 오늘이 맨 위
   };
