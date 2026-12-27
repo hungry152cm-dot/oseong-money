@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261227101012";
-import { Store, REMOTE, ls } from "./store.js?v=20261227101012";
+import { HOLIDAYS } from "./holidays.js?v=20261227105912";
+import { Store, REMOTE, ls } from "./store.js?v=20261227105912";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -53,7 +53,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261227101012';
+const APP_VERSION = '20261227105912';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -455,7 +455,8 @@ function weatherEl() {
   return h("span", { class: "weather", id: "weather" },
     h("img", { class: "weather-icon", src: `emoji/${weatherIcon(w.code, w.day)}.svg`, alt: "" }),
     h("span", {}, `현재 ${deg(w.temp)}`),
-    h("span", { class: "weather-range" }, `최저 ${deg(w.min)} 최고 ${deg(w.max)}`));
+    // 일정 화면: "최저 -2° 최고 8°" / 시계 모드: "-2° / 8°" (글자 없이)
+    h("span", { class: "weather-range" }, h("span", { class: "wl" }, "최저 "), deg(w.min), h("span", { class: "wl" }, " 최고 "), h("span", { class: "ws" }, " / "), deg(w.max)));
 }
 async function loadWeather() {
   try {
