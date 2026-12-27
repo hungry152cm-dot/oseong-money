@@ -236,6 +236,7 @@ main { flex: 1; min-height: 0; }
 .weather:empty { display: none; }
 .weather-icon { width: 40px; height: 40px; }
 .weather-range { color: var(--text-3); white-space: nowrap; }
+html:not(.clock) .weather-range { flex-basis: 100%; } /* 일정 화면: 최저·최고는 늘 다음 줄 */
 .cam-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-3); margin-top: auto; margin-bottom: var(--space-2);
   align-self: flex-start; min-height: 96px; padding: 0 52px 0 40px; /* 크게 (72 → 96, 글씨 28 → 36) */ border-radius: var(--radius-full);
   background: var(--surface); color: var(--text); font-size: 36px; font-weight: var(--fw-semibold); text-decoration: none; box-shadow: var(--shadow-m); }
