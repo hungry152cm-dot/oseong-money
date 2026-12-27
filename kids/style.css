@@ -401,6 +401,7 @@ html.clock .week { grid-template-columns: minmax(0, 1fr); column-gap: 0; }
 html.clock .strip-wrap { display: none; }
 html.clock .now { align-items: center; text-align: center; padding: var(--space-8) 0 0; }
 html.clock .now-clock { margin-block: auto; display: flex; flex-direction: column; align-items: center; } /* 날짜·시계는 세로 가운데 */
-html.clock .now-date { margin-bottom: var(--space-2); }
+html.clock .now-date { margin-bottom: var(--space-2); font-size: 52px; } /* 시계 모드: 날짜·날씨 크게 (36 → 52) */
+html.clock .weather-icon { width: 58px; height: 58px; }
 html.clock .weather-range { display: inline; } /* 시계 모드는 자리가 넉넉해서 최저/최고도 */
 html.clock .cam-btn { align-self: center; margin-top: 0; }
