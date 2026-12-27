@@ -230,6 +230,12 @@ main { flex: 1; min-height: 0; }
 .now { grid-row: 1; grid-column: 1; display: flex; flex-direction: column; justify-content: flex-start; padding: var(--space-8) var(--space-1) 0; min-width: 0; } /* 위는 첫 카드 윗줄과 맞춤 */
 .now-date { line-height: var(--lh-display); margin-bottom: var(--space-6); font-size: 36px; font-weight: var(--fw-semibold); color: var(--text-2); letter-spacing: var(--ls-tight); white-space: nowrap; }
 .now-time { line-height: var(--lh-display); font-size: 108px; /* app.js clockSize()가 시간대마다 꽉 차게 */ font-weight: var(--fw-bold); letter-spacing: var(--ls-tight); white-space: nowrap; }
+/* 날씨: 날짜 옆에 그림 + 지금 기온 (날짜와 같은 글씨) */
+.now-date { display: flex; align-items: center; gap: var(--space-4); }
+.weather { display: inline-flex; align-items: center; gap: var(--space-2); }
+.weather:empty { display: none; }
+.weather-icon { width: 40px; height: 40px; }
+.weather-range { display: none; margin-left: var(--space-2); color: var(--text-3); }
 .cam-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-3); margin-top: auto; margin-bottom: var(--space-2);
   align-self: flex-start; min-height: 96px; padding: 0 52px 0 40px; /* 크게 (72 → 96, 글씨 28 → 36) */ border-radius: var(--radius-full);
   background: var(--surface); color: var(--text); font-size: 36px; font-weight: var(--fw-semibold); text-decoration: none; box-shadow: var(--shadow-m); }
@@ -396,4 +402,5 @@ html.clock .strip-wrap { display: none; }
 html.clock .now { align-items: center; text-align: center; padding: var(--space-8) 0 0; }
 html.clock .now-clock { margin-block: auto; display: flex; flex-direction: column; align-items: center; } /* 날짜·시계는 세로 가운데 */
 html.clock .now-date { margin-bottom: var(--space-2); }
+html.clock .weather-range { display: inline; } /* 시계 모드는 자리가 넉넉해서 최저/최고도 */
 html.clock .cam-btn { align-self: center; margin-top: 0; }

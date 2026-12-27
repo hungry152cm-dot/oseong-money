@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261227100510";
-import { Store, REMOTE, ls } from "./store.js?v=20261227100510";
+import { HOLIDAYS } from "./holidays.js?v=20261227100651";
+import { Store, REMOTE, ls } from "./store.js?v=20261227100651";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -53,7 +53,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261227100510';
+const APP_VERSION = '20261227100651';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -235,7 +235,7 @@ const dateText = () => { const n = new Date(); return `${n.getMonth() + 1}월 ${
 // 시계는 5초마다 글씨만 바꿈. 켜둔 채로 날이 바뀌면 오늘 기준으로 다시 그림
 let shownDay = todayStr();
 function tick() {
-  const t = document.getElementById("now-time"), d = document.getElementById("now-date");
+  const t = document.getElementById("now-time"), d = document.getElementById("now-date-text");
   if (t) t.textContent = timeText();
   if (d) d.textContent = dateText();
   clockSize(); // 낮/밤 ↔ 새벽/아침/저녁 바뀌면 글씨 크기도
@@ -271,7 +271,7 @@ function renderHome() {
   cam.insertAdjacentHTML("afterbegin", CAM_SVG);
   const topArea = h("div", { class: "now" },
     h("div", { class: "now-clock", id: "now-clock" }, // 당겨서 새로고침할 때 이 부분만 내려옴
-      h("div", { class: "now-date", id: "now-date" }, dateText()),
+      h("div", { class: "now-date", id: "now-date" }, h("span", { id: "now-date-text" }, dateText()), weatherEl()),
       h("div", { class: "now-time", id: "now-time" }, timeText())),
     cam);
   // 오른쪽: 날짜별 카드. 카드에는 세 가지만: ① 공휴일·일정 ② 어린이집 시간 ③ 이유식
@@ -440,6 +440,36 @@ function clockSize() {
   t.style.fontSize = clockSizes[big ? 0 : clockTier(new Date().getHours())] + "px";
 }
 document.fonts?.ready.then(() => { clockSizes = null; clockSize(); });
+
+// ---------- 날씨: 울산 범서읍 (Open-Meteo, 무료·키 없음). 날짜 옆에 그림 + 지금 기온 (시계 모드는 최저/최고도) ----------
+const WEATHER_URL = "https://api.open-meteo.com/v1/forecast?latitude=35.567&longitude=129.245"
+  + "&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&timezone=Asia%2FSeoul&forecast_days=1";
+// 날씨 코드(WMO) → 그림. 밤에 맑음은 달
+const weatherIcon = (code, day) => code <= 1 ? (day ? (code ? "sun-behind-small-cloud" : "sun") : "crescent-moon")
+  : code === 2 ? (day ? "sun-behind-cloud" : "cloud") : code === 3 ? "cloud" : code <= 48 ? "fog"
+  : (code >= 71 && code <= 77) || code === 85 || code === 86 ? "cloud-with-snow" : code >= 95 ? "cloud-with-lightning-and-rain" : "cloud-with-rain";
+let weather = ls.get("ok.weather"); // 마지막으로 받은 날씨 (인터넷이 잠깐 끊겨도 보이게)
+function weatherEl() {
+  const w = weather; if (!w) return h("span", { class: "weather", id: "weather" });
+  const deg = (v) => `${Math.round(v)}°`;
+  return h("span", { class: "weather", id: "weather" },
+    h("img", { class: "weather-icon", src: `emoji/${weatherIcon(w.code, w.day)}.svg`, alt: "" }),
+    h("span", {}, deg(w.temp)),
+    h("span", { class: "weather-range" }, `${deg(w.min)} / ${deg(w.max)}`));
+}
+async function loadWeather() {
+  try {
+    const r = await fetch(WEATHER_URL); if (!r.ok) return;
+    const j = await r.json();
+    weather = { temp: j.current.temperature_2m, code: j.current.weather_code, day: j.current.is_day === 1,
+      min: j.daily.temperature_2m_min[0], max: j.daily.temperature_2m_max[0], at: Date.now() };
+    ls.set("ok.weather", weather);
+    $("#weather")?.replaceWith(weatherEl());
+  } catch {}
+}
+loadWeather();
+setInterval(() => { if (!document.hidden) loadWeather(); }, 30 * 60000); // 30분마다
+document.addEventListener("visibilitychange", () => { if (!document.hidden && (!weather || Date.now() - weather.at > 10 * 60000)) loadWeather(); });
 
 // ---------- 화면 모드 버튼 (다크모드 왼쪽): 일정 모드 ↔ 시계 모드(html.clock, 카드 없이 가운데 큰 시계) ----------
 // index.html 맨 위 스크립트가 그리기 전에 저장한 모드(localStorage ok.mode)를 붙여 둠
