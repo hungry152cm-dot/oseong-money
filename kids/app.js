@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261227100837";
-import { Store, REMOTE, ls } from "./store.js?v=20261227100837";
+import { HOLIDAYS } from "./holidays.js?v=20261227100959";
+import { Store, REMOTE, ls } from "./store.js?v=20261227100959";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -53,7 +53,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261227100837';
+const APP_VERSION = '20261227100959';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -441,7 +441,7 @@ function clockSize() {
 }
 document.fonts?.ready.then(() => { clockSizes = null; clockSize(); });
 
-// ---------- 날씨: 울산 범서읍 (Open-Meteo, 무료·키 없음). 날짜 옆에 그림 + 지금 기온 (시계 모드는 최저/최고도) ----------
+// ---------- 날씨: 울산 범서읍 (Open-Meteo, 무료·키 없음). 그림 + "현재 3° 최저 -2° 최고 8°" ----------
 const WEATHER_URL = "https://api.open-meteo.com/v1/forecast?latitude=35.567&longitude=129.245"
   + "&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&timezone=Asia%2FSeoul&forecast_days=1";
 // 날씨 코드(WMO) → 그림. 밤에 맑음은 달
@@ -454,8 +454,8 @@ function weatherEl() {
   const deg = (v) => `${Math.round(v)}°`;
   return h("span", { class: "weather", id: "weather" },
     h("img", { class: "weather-icon", src: `emoji/${weatherIcon(w.code, w.day)}.svg`, alt: "" }),
-    h("span", {}, deg(w.temp)),
-    h("span", { class: "weather-range" }, `${deg(w.min)} / ${deg(w.max)}`));
+    h("span", {}, `현재 ${deg(w.temp)}`),
+    h("span", { class: "weather-range" }, `최저 ${deg(w.min)} 최고 ${deg(w.max)}`));
 }
 async function loadWeather() {
   try {
