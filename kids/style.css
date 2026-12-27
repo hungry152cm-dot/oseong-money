@@ -384,5 +384,16 @@ html.dark .wk-block.past :is(.wk-dow, .wk-date, .wk-ev, .wk-row) { color: #5e5e6
 /* 테마 바꿀 때 애니메이션: 화면 전체 겹쳐 바꾸기(0.45초), 안 되는 브라우저는 색만 천천히 */
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .45s; animation-timing-function: ease; }
 html.theme-anim, html.theme-anim * { transition: background-color .45s ease, color .45s ease, border-color .45s ease, box-shadow .45s ease !important; }
+/* 화면 모드 버튼: 일정 모드에선 시계 그림(누르면 시계 모드), 시계 모드에선 달력 그림(누르면 일정 모드) */
+#mode-btn .i-list, html.clock #mode-btn .i-clock { display: none; }
+html.clock #mode-btn .i-list { display: block; }
 #theme-btn .i-sun, html.dark #theme-btn .i-moon { display: none; }
 html.dark #theme-btn .i-sun { display: block; }
+
+/* ---------- 시계 모드 (html.clock): 카드 없이 날짜·큰 시계·카메라 버튼을 가운데 정렬 ---------- */
+html.clock .week { grid-template-columns: minmax(0, 1fr); column-gap: 0; }
+html.clock .strip-wrap { display: none; }
+html.clock .now { align-items: center; text-align: center; padding: var(--space-8) 0 0; }
+html.clock .now-clock { margin-block: auto; display: flex; flex-direction: column; align-items: center; } /* 날짜·시계는 세로 가운데 */
+html.clock .now-date { margin-bottom: var(--space-2); }
+html.clock .cam-btn { align-self: center; margin-top: 0; }
