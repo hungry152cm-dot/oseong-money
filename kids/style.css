@@ -418,3 +418,4 @@ html.clock .weather-range { color: var(--text-2); } /* 시계 모드: 날짜·�
 html.clock .weather-icon { width: 66px; height: 66px; }
 
 html.clock .now-time { line-height: 0.95; letter-spacing: -0.02em; margin-inline: -200px; } /* 숫자만 있어서 줄 높이 좁게, 화면 여백까지 넘어 크게 */
+html.clock .ptr { left: 50%; } /* 시계 모드: 새로고침 동그라미는 화면 가운데 */
