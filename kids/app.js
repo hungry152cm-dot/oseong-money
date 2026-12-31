@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261227105955";
-import { Store, REMOTE, ls } from "./store.js?v=20261227105955";
+import { HOLIDAYS } from "./holidays.js?v=20261231142209";
+import { Store, REMOTE, ls } from "./store.js?v=20261231142209";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -53,7 +53,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261227105955';
+const APP_VERSION = '20261231142209';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -413,20 +413,20 @@ function render() {
 // 시계 글씨 크기는 세 단계 (사용자 지정). 단계마다 그 안에서 가장 긴 글씨가 꽉 차는 크기
 //   큰: 낮 1~4시, 밤 9시 (한 글자 + 한 자리) / 중간: 낮 10~12시, 밤 10~11시 / 작은: 새벽·아침·저녁 (두 글자)
 //   쓸 수 있는 너비: 카드 줄에서 36px 떨어질 때까지. 높이는 남아서 너비만 따짐. 최대 160
-//   시계 모드(html.clock, 카드 없음): 24시간제 한 가지 크기. 가장 넓은 "00:00"~"23:59"가 화면 너비의 96%까지, 높이도 넘지 않게
+//   시계 모드(html.clock, 카드 없음): 24시간제 한 가지 크기. 가장 넓은 "00:00"~"23:59"가 화면 양옆 24씩만 남기고 꽉, 높이도 넘지 않게
 //   글씨 너비는 기기 글꼴로 그 자리에서 재므로 아이패드 글꼴 기준으로 맞춰짐
 const clockTier = (hr) => dayPart(hr).length === 2 ? 2 : hr % 12 >= 10 || hr % 12 === 0 ? 1 : 0;
 let clockSizes = null, clockAvail = null;
 function clockSize() {
   const t = $("#now-time"), strip = document.querySelector(".strip-wrap"), box = t?.parentElement?.parentElement; if (!t || !strip) return;
   const big = isClockMode();
-  const avail = big ? box.clientWidth * 0.96 : strip.getBoundingClientRect().left - 36 - t.getBoundingClientRect().left;
+  const avail = big ? window.innerWidth - 48 /* 화면 양옆 24씩만 남기고 */ : strip.getBoundingClientRect().left - 36 - t.getBoundingClientRect().left;
   // 시계 모드: 날짜·카메라 버튼(+위아래 여백 24씩) 자리 빼고 남은 높이에 한 줄 (줄 높이 1.1)
   const used = (el) => el ? el.offsetHeight + parseFloat(getComputedStyle(el).marginTop) + parseFloat(getComputedStyle(el).marginBottom) : 0;
-  const cap = big ? Math.floor((box.clientHeight - parseFloat(getComputedStyle(box).paddingTop) - used($("#now-date")) - used($(".cam-btn")) - 48) / 1.1) : 160;
+  const cap = big ? Math.floor((box.clientHeight - parseFloat(getComputedStyle(box).paddingTop) - used($("#now-date")) - used($(".cam-btn")) - 24) / parseFloat(getComputedStyle(t).lineHeight) * parseFloat(getComputedStyle(t).fontSize)) : 160;
   if (!clockSizes || clockAvail !== avail + "/" + cap) {
     clockAvail = avail + "/" + cap;
-    const pr = h("span", { style: `position:absolute;visibility:hidden;white-space:nowrap;font-size:100px;font-weight:${getComputedStyle(t).fontWeight}` });
+    const pr = h("span", { style: `position:absolute;visibility:hidden;white-space:nowrap;font-size:100px;font-weight:${getComputedStyle(t).fontWeight};letter-spacing:${getComputedStyle(t).letterSpacing}` });
     document.body.append(pr);
     const widest = [0, 0, 0];
     for (let hr = 0; hr < 24; hr++) for (let m = 0; m < 60; m++) {

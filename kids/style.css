@@ -409,3 +409,4 @@ html.clock .weather { justify-content: center; flex-basis: 100%; column-gap: var
 html.clock .weather-range { margin-left: var(--space-3); } /* 시계 모드: 날짜·날씨 크게 (36 → 52) */
 html.clock .weather-icon { width: 66px; height: 66px; }
 html.clock .cam-btn { align-self: center; margin-top: 0; }
+html.clock .now-time { line-height: 0.95; letter-spacing: -0.02em; margin-inline: -200px; } /* 숫자만 있어서 줄 높이 좁게, 화면 여백까지 넘어 크게 */
