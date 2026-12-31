@@ -241,10 +241,10 @@ html:not(.clock) .weather-range { flex-basis: 100%; } /* 일정 화면: 최저·
 html.clock .weather-range .ws { display: inline; }
 /* 맨 아래 줄: (시계 모드만) 오늘 어린이집 + 침실 카메라 버튼 */
 .cam-row { margin-top: auto; margin-bottom: var(--space-2); display: flex; align-items: center; gap: var(--space-8); }
-.now-care { display: none; align-items: center; gap: var(--space-3); font-size: 36px; font-weight: var(--fw-semibold); color: var(--text-2); white-space: nowrap; }
-.now-care .wk-ev-icon { width: 44px; height: 44px; margin: 0; }
+.now-care { display: none; align-items: center; gap: var(--space-3); font-size: 60px; line-height: var(--lh-display); font-weight: var(--fw-semibold); color: var(--text); white-space: nowrap; } /* 날짜(12/31)와 같은 크기·색 */
+.now-care .wk-ev-icon { width: 66px; height: 66px; margin: 0; }
 html.clock .now-care { display: flex; }
-html.clock .cam-row { justify-content: center; align-self: stretch; }
+html.clock .cam-row { justify-content: center; align-self: stretch; flex-wrap: wrap; row-gap: var(--space-4); } /* 한 줄에 안 들어가면 어린이집 줄이 버튼 위로 */
 .cam-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-3); min-height: 96px; padding: 0 52px 0 40px; /* 크게 (72 → 96, 글씨 28 → 36) */ border-radius: var(--radius-full);
   background: var(--surface); color: var(--text); font-size: 36px; font-weight: var(--fw-semibold); text-decoration: none; box-shadow: var(--shadow-m); }
 .cam-btn svg { width: 44px; height: 44px; color: #00c26f; } /* 헤이홈 초록 */
