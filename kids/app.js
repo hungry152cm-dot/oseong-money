@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261231142209";
-import { Store, REMOTE, ls } from "./store.js?v=20261231142209";
+import { HOLIDAYS } from "./holidays.js?v=20261231142258";
+import { Store, REMOTE, ls } from "./store.js?v=20261231142258";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -53,7 +53,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261231142209';
+const APP_VERSION = '20261231142258';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -231,7 +231,9 @@ const dayPart = (h) => h < 6 ? "새벽" : h < 10 ? "아침" : h < 17 ? "낮" : h
 const isClockMode = () => document.documentElement.classList.contains("clock");
 const timeText = () => { const n = new Date();
   return isClockMode() ? `${pad(n.getHours())}:${pad(n.getMinutes())}` : `${dayPart(n.getHours())} ${n.getHours() % 12 || 12}:${pad(n.getMinutes())}`; };
-const dateText = () => { const n = new Date(); return `${n.getMonth() + 1}월 ${n.getDate()}일 ${WEEK[n.getDay()]}요일`; };
+// 날짜: 일정 모드 "12월 31일 목요일", 시계 모드 "12/31 목요일" (날씨와 한 줄에 들어가게)
+const dateText = () => { const n = new Date();
+  return isClockMode() ? `${n.getMonth() + 1}/${n.getDate()} ${WEEK[n.getDay()]}요일` : `${n.getMonth() + 1}월 ${n.getDate()}일 ${WEEK[n.getDay()]}요일`; };
 // 시계는 5초마다 글씨만 바꿈. 켜둔 채로 날이 바뀌면 오늘 기준으로 다시 그림
 let shownDay = todayStr();
 function tick() {
@@ -479,7 +481,7 @@ $("#mode-btn").addEventListener("click", () => {
   try { localStorage.setItem("ok.mode", clock ? "clock" : "list"); } catch {}
   const go = () => {
     document.documentElement.classList.toggle("clock", clock);
-    $("#now-time").textContent = timeText();
+    $("#now-time").textContent = timeText(); $("#now-date-text").textContent = dateText();
     clockSize();
     const st = $("#strip"), top = st && todayTop(st); if (!clock && top != null) st.scrollTop = top; // 일정 모드로 오면 오늘이 맨 위
   };
