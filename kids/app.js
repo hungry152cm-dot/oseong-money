@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261231142723";
-import { Store, REMOTE, ls } from "./store.js?v=20261231142723";
+import { HOLIDAYS } from "./holidays.js?v=20261231143029";
+import { Store, REMOTE, ls } from "./store.js?v=20261231143029";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -53,7 +53,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261231142723';
+const APP_VERSION = '20261231143029';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -429,7 +429,8 @@ function clockSize() {
   const big = isClockMode();
   const avail = big ? window.innerWidth - 48 /* 화면 양옆 24씩만 남기고 */ : strip.getBoundingClientRect().left - 36 - t.getBoundingClientRect().left;
   // 시계 모드: 날짜·카메라 버튼(+위아래 여백 24씩) 자리 빼고 남은 높이에 한 줄 (줄 높이 1.1)
-  const used = (el) => el ? el.offsetHeight + parseFloat(getComputedStyle(el).marginTop) + parseFloat(getComputedStyle(el).marginBottom) : 0;
+  // (카메라 줄의 위 margin 은 auto = 남는 자리라서 빼고 잼. 넣으면 시계 크기에 따라 값이 바뀌어 크기가 한 번 더 바뀜)
+  const used = (el) => el ? el.offsetHeight + (el.classList.contains("cam-row") ? 0 : parseFloat(getComputedStyle(el).marginTop)) + parseFloat(getComputedStyle(el).marginBottom) : 0;
   const cap = big ? Math.floor((box.clientHeight - parseFloat(getComputedStyle(box).paddingTop) - used($("#now-date")) - used($(".cam-row")) - 24) / parseFloat(getComputedStyle(t).lineHeight) * parseFloat(getComputedStyle(t).fontSize)) : 160;
   if (!clockSizes || clockAvail !== avail + "/" + cap) {
     clockAvail = avail + "/" + cap;
