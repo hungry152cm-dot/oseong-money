@@ -239,8 +239,13 @@ main { flex: 1; min-height: 0; }
 html:not(.clock) .weather-range { flex-basis: 100%; } /* 일정 화면: 최저·최고는 늘 다음 줄 */
 .weather-range .ws, html.clock .weather-range .wl { display: none; }
 html.clock .weather-range .ws { display: inline; }
-.cam-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-3); margin-top: auto; margin-bottom: var(--space-2);
-  align-self: flex-start; min-height: 96px; padding: 0 52px 0 40px; /* 크게 (72 → 96, 글씨 28 → 36) */ border-radius: var(--radius-full);
+/* 맨 아래 줄: (시계 모드만) 오늘 어린이집 + 침실 카메라 버튼 */
+.cam-row { margin-top: auto; margin-bottom: var(--space-2); display: flex; align-items: center; gap: var(--space-8); }
+.now-care { display: none; align-items: center; gap: var(--space-3); font-size: 36px; font-weight: var(--fw-semibold); color: var(--text-2); white-space: nowrap; }
+.now-care .wk-ev-icon { width: 44px; height: 44px; margin: 0; }
+html.clock .now-care { display: flex; }
+html.clock .cam-row { justify-content: center; align-self: stretch; }
+.cam-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-3); min-height: 96px; padding: 0 52px 0 40px; /* 크게 (72 → 96, 글씨 28 → 36) */ border-radius: var(--radius-full);
   background: var(--surface); color: var(--text); font-size: 36px; font-weight: var(--fw-semibold); text-decoration: none; box-shadow: var(--shadow-m); }
 .cam-btn svg { width: 44px; height: 44px; color: #00c26f; } /* 헤이홈 초록 */
 .cam-btn:active { background: var(--line); }
@@ -404,9 +409,12 @@ html.clock .week { grid-template-columns: minmax(0, 1fr); column-gap: 0; }
 html.clock .strip-wrap { display: none; }
 html.clock .now { align-items: center; text-align: center; padding: var(--space-8) 0 0; }
 html.clock .now-clock { margin-block: auto; display: flex; flex-direction: column; align-items: center; } /* 날짜·시계는 세로 가운데 */
-html.clock .now-date { margin-bottom: var(--space-2); font-size: 60px; row-gap: var(--space-5); column-gap: var(--space-8); justify-content: center; } /* 시계 모드: 날짜·날씨 크게 60, 한 줄 */
+html.clock .now-date { margin-bottom: var(--space-2); font-size: 60px; row-gap: var(--space-5); column-gap: 56px; justify-content: center; } /* 시계 모드: 날짜·날씨 크게 60, 한 줄 */
 html.clock .weather { justify-content: center; column-gap: var(--space-3); order: -1; } /* 날짜와 한 줄, 날씨가 앞 */
-html.clock .weather-range { margin-left: var(--space-3); } /* 시계 모드: 날짜·날씨 크게 (36 → 52) */
+html.clock .weather-range { margin-left: var(--space-3); }
+/* 시계 모드 글씨색: 날짜·현재 기온은 한 단계 진하게(--text), 최저/최고도 한 단계 진하게(--text-2) */
+html.clock .now-date { color: var(--text); }
+html.clock .weather-range { color: var(--text-2); } /* 시계 모드: 날짜·날씨 크게 (36 → 52) */
 html.clock .weather-icon { width: 66px; height: 66px; }
-html.clock .cam-btn { align-self: center; margin-top: 0; }
+
 html.clock .now-time { line-height: 0.95; letter-spacing: -0.02em; margin-inline: -200px; } /* 숫자만 있어서 줄 높이 좁게, 화면 여백까지 넘어 크게 */

@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261231142401";
-import { Store, REMOTE, ls } from "./store.js?v=20261231142401";
+import { HOLIDAYS } from "./holidays.js?v=20261231142609";
+import { Store, REMOTE, ls } from "./store.js?v=20261231142609";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -53,7 +53,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261231142401';
+const APP_VERSION = '20261231142609';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -271,11 +271,7 @@ function renderHome() {
   //   카메라 버튼: 헤이홈은 공개된 앱 주소가 없어서 아이패드 단축어 "헤이홈"(앱 열기: 헤이홈)을 실행
   const cam = h("a", { class: "cam-btn", href: "shortcuts://run-shortcut?name=" + encodeURIComponent("헤이홈") }, "침실 카메라 보기");
   cam.insertAdjacentHTML("afterbegin", CAM_SVG);
-  const topArea = h("div", { class: "now" },
-    h("div", { class: "now-clock", id: "now-clock" }, // 당겨서 새로고침할 때 이 부분만 내려옴
-      h("div", { class: "now-date", id: "now-date" }, h("span", { id: "now-date-text" }, dateText()), weatherEl()),
-      h("div", { class: "now-time", id: "now-time" }, timeText())),
-    cam);
+  let todayCare = null; // 오늘 어린이집 줄 (card() 가 채움) → 시계 모드에서 카메라 버튼 왼쪽에 한 줄로
   // 오른쪽: 날짜별 카드. 카드에는 세 가지만: ① 공휴일·일정 ② 어린이집 시간 ③ 이유식
   const card = (d) => {
     const dt = parseYmd(d);
@@ -299,6 +295,10 @@ function renderHome() {
     const row = (label, icon, value, note) => h("div", { class: "wk-row" },
       emoji(icon), h("span", { class: "wk-label" }, label),
       h("span", { class: "wk-value" }, value || "-", note && h("small", {}, " " + note)));
+    // 주말·공휴일엔 어린이집 줄 없음 (시간을 넣은 날만)
+    const careNote = (info.daycareFrom || info.daycareTo) ? [careHours && `${hh(info.daycareFrom)}\u2060-\u2060${hh(info.daycareTo)}` /* - 앞뒤로 줄 안 바뀌게 */, info.daycareNote].filter(Boolean).join(" · ") || null : null;
+    const careRow = restDay && !(info.daycareFrom || info.daycareTo) ? null : row("어린이집", "backpack", care, careNote);
+    if (d === today && careRow) todayCare = [emoji("backpack"), `어린이집 ${care || "-"}${careNote ? " " + careNote : ""}`];
     // rest-sun(일요일·공휴일) / rest-sat: 왼쪽 날짜 칸 색
     return h("div", { class: `wk-block ${d === today ? "is-today" : d < today ? "past" : ""} ${dowCls ? "rest-" + dowCls : ""}`, "data-date": d },
       h("div", { class: "wk-head" },
@@ -316,14 +316,19 @@ function renderHome() {
         return items;
       })(),
       h("div", { class: "wk-rows" },
-        // 주말·공휴일엔 어린이집 줄 없음 (시간을 넣은 날만)
-        restDay && !(info.daycareFrom || info.daycareTo) ? null : row("어린이집", "backpack", care, (info.daycareFrom || info.daycareTo) ? [careHours && `${hh(info.daycareFrom)}\u2060-\u2060${hh(info.daycareTo)}` /* - 앞뒤로 줄 안 바뀌게 */, info.daycareNote].filter(Boolean).join(" · ") || null : null),
+        careRow,
         // 이유식은 평소(하루 2끼)면 안 보여 줌. 다른 날(예: 하루 3끼)이나 메모가 있을 때만
         ((food && food !== "하루 2끼") || info.babyfoodNote) && row("이유식", "rice-bowl", food, info.babyfoodNote)));
   };
+  const blocks = days.map(card);
+  const topArea = h("div", { class: "now" },
+    h("div", { class: "now-clock", id: "now-clock" }, // 당겨서 새로고침할 때 이 부분만 내려옴
+      h("div", { class: "now-date", id: "now-date" }, h("span", { id: "now-date-text" }, dateText()), weatherEl()),
+      h("div", { class: "now-time", id: "now-time" }, timeText())),
+    h("div", { class: "cam-row" }, todayCare && h("div", { class: "now-care" }, todayCare), cam)); // 오늘 어린이집은 시계 모드에서만 보임
   const touched = (e) => { e.currentTarget.dataset.touched = "1"; }; // 손으로 넘길 때만 "5초 뒤 오늘로" 타이머
   return h("div", { class: "week" }, topArea,
-    h("div", { class: "strip-wrap" }, h("div", { class: "strip", id: "strip", onscroll: stripScrolled, onpointerdown: touched, ontouchstart: touched }, days.map(card))));
+    h("div", { class: "strip-wrap" }, h("div", { class: "strip", id: "strip", onscroll: stripScrolled, onpointerdown: touched, ontouchstart: touched }, blocks)));
 }
 
 
