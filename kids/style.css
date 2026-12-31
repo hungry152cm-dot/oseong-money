@@ -405,7 +405,7 @@ html.clock .strip-wrap { display: none; }
 html.clock .now { align-items: center; text-align: center; padding: var(--space-8) 0 0; }
 html.clock .now-clock { margin-block: auto; display: flex; flex-direction: column; align-items: center; } /* 날짜·시계는 세로 가운데 */
 html.clock .now-date { margin-bottom: var(--space-2); font-size: 60px; row-gap: var(--space-5); column-gap: var(--space-8); justify-content: center; } /* 시계 모드: 날짜·날씨 크게 60, 한 줄 */
-html.clock .weather { justify-content: center; column-gap: var(--space-3); } /* 날짜와 한 줄 */
+html.clock .weather { justify-content: center; column-gap: var(--space-3); order: -1; } /* 날짜와 한 줄, 날씨가 앞 */
 html.clock .weather-range { margin-left: var(--space-3); } /* 시계 모드: 날짜·날씨 크게 (36 → 52) */
 html.clock .weather-icon { width: 66px; height: 66px; }
 html.clock .cam-btn { align-self: center; margin-top: 0; }
