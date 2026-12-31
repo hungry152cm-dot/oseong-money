@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261231143029";
-import { Store, REMOTE, ls } from "./store.js?v=20261231143029";
+import { HOLIDAYS } from "./holidays.js?v=20261231143408";
+import { Store, REMOTE, ls } from "./store.js?v=20261231143408";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -53,7 +53,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261231143029';
+const APP_VERSION = '20261231143408';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -195,6 +195,7 @@ $("#menu-btn").addEventListener("click", () => {
       h("b", {}, f ? `${f.count}개 · ${f.until}까지` : "구매필요"))],
     fields: [],
     actions: [
+      [isClockMode() ? "일정 모드로 보기" : "시계 모드로 보기", toggleMode],
       ["새로고침", async () => { toast("불러오는 중이에요"); if (await checkUpdate()) return; await reload({ silent: false }); toast("최신 내용으로 바꿨어요"); }],
       ["일정 목록", showEvents],
       ["잠그기", lock],
@@ -236,11 +237,27 @@ const dateText = () => { const n = new Date();
   return isClockMode() ? `${n.getMonth() + 1}/${n.getDate()} ${WEEK[n.getDay()]}요일` : `${n.getMonth() + 1}월 ${n.getDate()}일 ${WEEK[n.getDay()]}요일`; };
 // 시계는 5초마다 글씨만 바꿈. 켜둔 채로 날이 바뀌면 오늘 기준으로 다시 그림
 let shownDay = todayStr();
+// 시계 모드 맨 아래 줄 (일정 모드에선 카메라 버튼만):
+//   어린이집 가는 날, 끝나는 시간 전까지: 오늘 어린이집만 (카메라 버튼 없음)
+//   그 밖(끝난 뒤, 안 가는 날): 내일 어린이집이 있으면 "내일 어린이집 3시간 …" + 카메라 버튼
+let lastCareOf = {}, shownCareKey = null;
+function careLine(careOf = lastCareOf) {
+  const n = new Date(), now = `${pad(n.getHours())}:${pad(n.getMinutes())}`;
+  const t = careOf[todayStr()], tm = careOf[ymd(addDays(n, 1))];
+  if (t?.end && now < t.end.slice(0, 5)) return { text: t.text, cam: false };
+  return { text: tm ? "내일 " + tm.text : null, cam: true };
+}
+function camRow(careOf, cam) {
+  const c = careLine(careOf); shownCareKey = JSON.stringify(c);
+  return h("div", { class: `cam-row ${c.cam ? "" : "in-care"}` },
+    c.text && h("div", { class: "now-care" }, emoji("backpack"), c.text), cam);
+}
 function tick() {
   const t = document.getElementById("now-time"), d = document.getElementById("now-date-text");
   if (t) t.textContent = timeText();
   if (d) d.textContent = dateText();
   clockSize(); // 낮/밤 ↔ 새벽/아침/저녁 바뀌면 글씨 크기도
+  if (shownCareKey && JSON.stringify(careLine()) !== shownCareKey) render(); // 어린이집 끝나는 시간이 지나면 맨 아래 줄 바꿈
   if (todayStr() !== shownDay) {
     shownDay = todayStr();
     render();
@@ -271,7 +288,7 @@ function renderHome() {
   //   카메라 버튼: 헤이홈은 공개된 앱 주소가 없어서 아이패드 단축어 "헤이홈"(앱 열기: 헤이홈)을 실행
   const cam = h("a", { class: "cam-btn", href: "shortcuts://run-shortcut?name=" + encodeURIComponent("헤이홈") }, "침실 카메라 보기");
   cam.insertAdjacentHTML("afterbegin", CAM_SVG);
-  let todayCare = null; // 오늘 어린이집 줄 (card() 가 채움) → 시계 모드에서 카메라 버튼 왼쪽에 한 줄로
+  const careOf = {}; // 날짜별 어린이집 줄 글씨와 끝나는 시간 (card() 가 채움) → 시계 모드 맨 아래 줄
   // 오른쪽: 날짜별 카드. 카드에는 세 가지만: ① 공휴일·일정 ② 어린이집 시간 ③ 이유식
   const card = (d) => {
     const dt = parseYmd(d);
@@ -298,7 +315,7 @@ function renderHome() {
     // 주말·공휴일엔 어린이집 줄 없음 (시간을 넣은 날만)
     const careNote = (info.daycareFrom || info.daycareTo) ? [careHours && `${hh(info.daycareFrom)}\u2060-\u2060${hh(info.daycareTo)}` /* - 앞뒤로 줄 안 바뀌게 */, info.daycareNote].filter(Boolean).join(" · ") || null : null;
     const careRow = restDay && !(info.daycareFrom || info.daycareTo) ? null : row("어린이집", "backpack", care, careNote);
-    if (d === today && careRow) todayCare = [emoji("backpack"), `어린이집 ${care || "-"}${careNote ? " " + careNote : ""}`];
+    if (careRow) careOf[d] = { text: `어린이집 ${care || "-"}${careNote ? " " + careNote : ""}`, end: info.daycareTo || null };
     // rest-sun(일요일·공휴일) / rest-sat: 왼쪽 날짜 칸 색
     return h("div", { class: `wk-block ${d === today ? "is-today" : d < today ? "past" : ""} ${dowCls ? "rest-" + dowCls : ""}`, "data-date": d },
       h("div", { class: "wk-head" },
@@ -321,11 +338,12 @@ function renderHome() {
         ((food && food !== "하루 2끼") || info.babyfoodNote) && row("이유식", "rice-bowl", food, info.babyfoodNote)));
   };
   const blocks = days.map(card);
+  lastCareOf = careOf;
   const topArea = h("div", { class: "now" },
     h("div", { class: "now-clock", id: "now-clock" }, // 당겨서 새로고침할 때 이 부분만 내려옴
       h("div", { class: "now-date", id: "now-date" }, h("span", { id: "now-date-text" }, dateText()), weatherEl()),
       h("div", { class: "now-time", id: "now-time" }, timeText())),
-    h("div", { class: "cam-row" }, todayCare && h("div", { class: "now-care" }, todayCare), cam)); // 오늘 어린이집은 시계 모드에서만 보임
+    camRow(careOf, cam));
   const touched = (e) => { e.currentTarget.dataset.touched = "1"; }; // 손으로 넘길 때만 "5초 뒤 오늘로" 타이머
   return h("div", { class: "week" }, topArea,
     h("div", { class: "strip-wrap" }, h("div", { class: "strip", id: "strip", onscroll: stripScrolled, onpointerdown: touched, ontouchstart: touched }, blocks)));
@@ -480,9 +498,9 @@ loadWeather();
 setInterval(() => { if (!document.hidden) loadWeather(); }, 30 * 60000); // 30분마다
 document.addEventListener("visibilitychange", () => { if (!document.hidden && (!weather || Date.now() - weather.at > 10 * 60000)) loadWeather(); });
 
-// ---------- 화면 모드 버튼 (다크모드 왼쪽): 일정 모드 ↔ 시계 모드(html.clock, 카드 없이 가운데 큰 시계) ----------
+// ---------- 화면 모드 (☰ 메뉴): 일정 모드 ↔ 시계 모드(html.clock, 카드 없이 가운데 큰 시계) ----------
 // index.html 맨 위 스크립트가 그리기 전에 저장한 모드(localStorage ok.mode)를 붙여 둠
-$("#mode-btn").addEventListener("click", () => {
+function toggleMode() {
   const clock = !isClockMode();
   try { localStorage.setItem("ok.mode", clock ? "clock" : "list"); } catch {}
   const go = () => {
@@ -492,7 +510,7 @@ $("#mode-btn").addEventListener("click", () => {
     const st = $("#strip"), top = st && todayTop(st); if (!clock && top != null) st.scrollTop = top; // 일정 모드로 오면 오늘이 맨 위
   };
   if (document.startViewTransition) document.startViewTransition(go); else go();
-});
+}
 
 // ---------- 다크모드: 저녁 6시 ~ 아침 7시는 자동으로 다크, 그 밖엔 밝게 ----------
 // 오른쪽 위 달/해 버튼으로 바꾸면 다음 바뀌는 때(아침 7시 또는 저녁 6시)까지만 그대로, 그 뒤엔 다시 자동
