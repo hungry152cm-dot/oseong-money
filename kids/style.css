@@ -408,7 +408,7 @@ html.clock .strip-wrap { display: none; }
 html.clock .now { align-items: center; text-align: center; justify-content: center; padding: var(--space-8) 0 var(--space-2); }
 html.clock .now-clock { display: flex; flex-direction: column; align-items: center; } /* 날짜·시계·아래 줄을 한 덩어리로 세로 가운데. 사이 간격은 app.js clockGaps() 가 글씨 모양 기준으로 똑같이 */
 html.clock .now-date { margin-bottom: 0; font-size: 60px; row-gap: var(--space-5); column-gap: 56px; justify-content: center; } /* 시계 모드: 날짜·날씨 크게 60, 한 줄 */
-html.clock .weather { justify-content: center; column-gap: var(--space-3); order: -1; } /* 날짜와 한 줄, 날씨가 앞 */
+html.clock .weather { justify-content: center; column-gap: var(--space-3); } /* 날짜와 한 줄, 날짜가 앞 */
 html.clock .weather-range { margin-left: var(--space-3); }
 /* 시계 모드 글씨색: 날짜·현재 기온은 한 단계 진하게(--text), 최저/최고도 한 단계 진하게(--text-2) */
 html.clock .now-date { color: var(--text); }
