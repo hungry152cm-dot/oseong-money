@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20270101150141'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20270101150335'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -244,18 +244,23 @@
   // 물어볼 달: 시작 달부터 이번 달까지 중 아직 안 넣은 저금이 있는 가장 이른 달
   const monthsUpTo = (M) => { const out = []; for (let ym = START_YM; ym <= M && out.length < 600; ym = addMonth(ym, 1)) out.push(ym); return out; };
   const pendingMonth = () => monthsUpTo(todayStr().slice(0, 7)).find((ym) => Object.keys(pendingOf(ym)).length);
-  // 자산 직접 추가: 누구 · 종류 · 금액 → 보는 달의 자산에 더함 (내역·통계에는 안 들어감)
+  // 자산 직접 추가: 언제 · 금액 · 종류 → 그 달 자산에 더함 (내역·통계에는 안 들어감)
+  // 언제: "기존 자산"(가계부 시작 전부터 있던 돈, 키 'base' → 모든 달에 포함) 또는 시작 달 ~ 이번 달
+  const ymLabel = (ym) => (ym === 'base' ? '기존 자산' : `${ym.slice(0, 4)}년 ${Number(ym.slice(5))}월`);
   function openAssetForm() {
-    const ym = state.month < START_YM ? START_YM : state.month;
-    const f = { owner: 'common', category: 'deposit', amount: '' }; // 자산은 언제나 공통 (사람 고르지 않음)
+    const last = [todayStr().slice(0, 7), state.month].sort()[1];
+    const f = { ym: state.month < START_YM ? START_YM : state.month, owner: 'common', category: 'deposit', amount: '' }; // 자산은 언제나 공통 (사람 고르지 않음)
+    const yms = ['base', ...monthsUpTo(last)];
     const draw = () => `
-      <h2>${Number(ym.slice(5))}월 자산 추가</h2>
+      <h2>자산 추가</h2>
+      <div class="field"><label class="label" for="a-ym">언제</label>
+        <label class="select"><select id="a-ym" class="text-input">${yms.map((v) => `<option value="${v}" ${v === f.ym ? 'selected' : ''}>${v === 'base' ? '기존 자산 (가계부 쓰기 전부터 있던 돈)' : ymLabel(v)}</option>`).join('')}</select>${CHEV_D}</label></div>
       <div class="field"><label class="label" for="a-amount">금액</label>
         <div class="amount-input"><input id="a-amount" inputmode="numeric" autocomplete="off" placeholder="0" value="${f.amount ? num(f.amount) : ''}" /><span>원</span></div></div>
       <div class="field"><span class="label">종류</span><div class="cat-pick" role="group" aria-label="종류">${Object.entries(CATS.saving).map(([k, name]) => `<button type="button" data-cat-k="${k}" class="${f.category === k ? 'active' : ''}">${name}</button>`).join('')}</div></div>
       <button class="btn" data-act="save-asset">자산에 추가하기</button>`;
     openSheet(draw(), (el) => {
-      const sync = () => { f.amount = Number(($('#a-amount', el).value || '').replace(/[^0-9]/g, '')) || ''; };
+      const sync = () => { f.amount = Number(($('#a-amount', el).value || '').replace(/[^0-9]/g, '')) || ''; f.ym = $('#a-ym', el).value; };
       el.addEventListener('input', (ev) => { if (ev.target.id !== 'a-amount') return; const n = ev.target.value.replace(/[^0-9]/g, '').slice(0, 12); ev.target.value = n ? num(n) : ''; });
       el.addEventListener('click', async (ev) => {
         const b = ev.target.closest('button'); if (!b) return;
@@ -264,11 +269,12 @@
           sync(); if (!f.amount) { toast('금액을 입력해 주세요'); return $('#a-amount', el).focus(); }
           closeSheet();
           const rec = assetRec() || { id: ASSET_ID, kind: 'meta', date: '9999-12-01', cycle: 'once', amount: 0, title: '자산 승인 기록', owner: 'common', category: 'etc' };
+          const ym = f.ym;
           const approved = { ...(rec.approved || {}) }, m = { ...(approved[ym] || {}) }, k = `${f.owner}:${f.category}`;
           m[k] = (m[k] || 0) + f.amount; approved[ym] = m;
           // 직접 넣은 자산은 따로 적어 둠 (저금 승인 차이 계산에서 빼려고)
           const manual = { ...(rec.manual || {}) }, mm = { ...(manual[ym] || {}) }; mm[k] = (mm[k] || 0) + f.amount; manual[ym] = mm;
-          if (await persist([{ ...rec, approved, manual }])) toast('자산에 추가했어요');
+          if (await persist([{ ...rec, approved, manual }])) toast(`${ymLabel(ym)}에 추가했어요`);
         }
       });
     });
@@ -567,7 +573,7 @@
     // 통계와 같은 카드·막대 목록·막대 그래프. 자산은 언제나 가족 공통: 사람 탭·사람별 없이 종류별만
     const assetsHTML = () => {
       const keep = () => true;
-      const upto = monthsUpTo(M);
+      const upto = ['base', ...monthsUpTo(M)]; // 기존 자산은 맨 앞에 한 번 (모든 달 누적에 포함)
       const rows = (ym) => Object.entries(approvedOf(ym)).filter(([k]) => keep(k));
       const all = upto.flatMap(rows), total = all.reduce((s, [, v]) => s + v, 0);
       const byKey = (part) => { const mp = new Map(); all.forEach(([k, v]) => { const key = k.split(':')[part]; mp.set(key, (mp.get(key) || 0) + v); }); return [...mp].sort((x, z) => z[1] - x[1]); };
