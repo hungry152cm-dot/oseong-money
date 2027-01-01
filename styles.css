@@ -242,7 +242,14 @@ p { margin: 0; }
   padding: calc(env(safe-area-inset-top) + var(--space-2)) var(--space-4) calc(var(--control-h-xl) + var(--space-12) + var(--space-8));
 }
 
-.topbar { display: flex; align-items: center; justify-content: space-between; height: calc(var(--control-h-s) + var(--space-2)); }
+/* 탑바는 맨 위에 붙어 있는 머리말(sticky): 내려도 ☰ 줄은 그대로, 단색 바탕이 내용을 가림.
+   새 iOS는 맨 위에 붙은 단색 머리말이 있으면 그 색으로 위쪽을 칠하고 흐림(블러)을 넣지 않음 */
+.topbar {
+  position: sticky; top: env(safe-area-inset-top); z-index: var(--z-bar);
+  display: flex; align-items: center; justify-content: space-between; height: calc(var(--control-h-s) + var(--space-2));
+  margin: 0 calc(-1 * var(--space-4)); padding: 0 var(--space-4); background: var(--bg); /* 바탕은 화면 끝까지 */
+}
+.view-history .topbar { background: var(--surface); }
 .topbar-side { display: flex; align-items: center; gap: var(--space-2); }
 .topbar-side.end { justify-content: flex-end; }
 .icon-btn { width: var(--control-h-s); height: var(--control-h-s); border-radius: var(--radius-full); color: var(--text-2); display: grid; place-items: center; }
