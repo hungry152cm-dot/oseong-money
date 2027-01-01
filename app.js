@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20261223132028'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20270101140243'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -982,9 +982,7 @@
         const a = $('#f-amount', el);
         a.addEventListener('input', () => {
           const n = a.value.replace(/[^0-9]/g, '').slice(0, 12);
-          a.value = n ? num(n) : '';
-          // 숫자 입력할 때마다 살짝 튀어오르는 애니메이션
-          a.classList.remove('tick'); void a.offsetWidth; a.classList.add('tick');
+          a.value = n ? num(n) : ''; // 칠 때마다 움직이지 않게 (예전의 튀어오름 없앰)
         });
       };
       bindAmount();
