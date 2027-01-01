@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20270101152652'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20270101153355'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -305,12 +305,22 @@
         <div class="amount-input"><input id="a-amount" inputmode="numeric" autocomplete="off" placeholder="0" value="${f.amount ? num(f.amount) : ''}" /><span>원</span></div></div>
       <div class="field"><span class="label">종류</span><div class="cat-pick" role="group" aria-label="종류">${Object.entries(CATS.saving).map(([k, name]) => `<button type="button" data-cat-k="${k}" class="${f.category === k ? 'active' : ''}">${name}</button>`).join('')}<button type="button" data-cat-k="_custom" class="${f.category === '_custom' ? 'active' : ''}">직접 입력</button></div>
         ${f.category === '_custom' ? `<input id="a-cat-name" class="text-input cat-custom" placeholder="예) 연금, 전세보증금, 금" value="${esc(f.customName || '')}" maxlength="20" />` : ''}</div>
-      ${f.category === '_custom' ? '' : `<div class="field"><label class="label" for="a-name">이름</label>
-        <input id="a-name" class="text-input" list="a-names" autocomplete="off" placeholder="${f.category === 'deposit' ? '예) 하나 청년도약 (눌러서 내역에서 고르기)' : '예) 통장 이름 (비워도 돼요)'}" value="${esc(f.name || '')}" maxlength="30" />
+      ${f.category === 'deposit' ? (() => {
+        // 적금: 적금 관리 목록에서 고르는 드롭다운, 맨 아래 "+ 새 적금 추가" → 이름 입력칸
+        const accs = savingAccounts();
+        if (f.acc == null) f.acc = accs[0]?.name || '__new';
+        return `<div class="field"><label class="label" for="a-acc">적금</label>
+          <div class="field-stack">
+            <label class="select"><select id="a-acc" class="text-input">${accs.map((x) => `<option value="${esc(x.name)}" ${x.name === f.acc ? 'selected' : ''}>${esc(x.name)} (${(OWNERS[x.owner] || OWNERS.common).label})</option>`).join('')}<option value="__new" ${f.acc === '__new' ? 'selected' : ''}>＋ 새 적금 추가</option></select>${CHEV_D}</label>
+            ${f.acc === '__new' ? `<input id="a-name" class="text-input" placeholder="새 적금 이름 (예: 하나 청년도약)" value="${esc(f.name || '')}" maxlength="30" />` : ''}
+          </div></div>`; })()
+      : f.category === '_custom' ? '' : `<div class="field"><label class="label" for="a-name">이름</label>
+        <input id="a-name" class="text-input" list="a-names" autocomplete="off" placeholder="예) 통장 이름 (비워도 돼요)" value="${esc(f.name || '')}" maxlength="30" />
         <datalist id="a-names">${assetNames(f.category).map((t) => `<option value="${esc(t)}"></option>`).join('')}</datalist></div>`}
       <button class="btn" data-act="save-asset">자산에 추가하기</button>`;
     openSheet(draw(), (el) => {
-      const sync = () => { f.amount = Number(($('#a-amount', el).value || '').replace(/[^0-9]/g, '')) || ''; const sel = $('#a-ym', el); if (sel) { f.ym = sel.value; f.lastYm = sel.value; } const cn = $('#a-cat-name', el); if (cn) f.customName = cn.value; const nm = $('#a-name', el); if (nm) f.name = nm.value; };
+      const sync = () => { f.amount = Number(($('#a-amount', el).value || '').replace(/[^0-9]/g, '')) || ''; const sel = $('#a-ym', el); if (sel) { f.ym = sel.value; f.lastYm = sel.value; } const cn = $('#a-cat-name', el); if (cn) f.customName = cn.value; const nm = $('#a-name', el); if (nm) f.name = nm.value; const ac = $('#a-acc', el); if (ac) f.acc = ac.value; };
+      el.addEventListener('change', (ev) => { if (ev.target.id !== 'a-acc') return; sync(); el.innerHTML = draw(); if (f.acc === '__new') $('#a-name', el).focus(); });
       el.addEventListener('input', (ev) => { if (ev.target.id !== 'a-amount') return; const n = ev.target.value.replace(/[^0-9]/g, '').slice(0, 12); ev.target.value = n ? num(n) : ''; });
       el.addEventListener('click', async (ev) => {
         const b = ev.target.closest('button'); if (!b) return;
@@ -321,12 +331,14 @@
           // 직접 입력한 종류는 'c_이름'으로 저장 (':'는 구분 글자라 뺌)
           const custom = (f.customName || '').replace(/:/g, ' ').trim();
           if (f.category === '_custom' && !custom) { toast('종류 이름을 입력해 주세요'); return $('#a-cat-name', el).focus(); }
-          const nm = f.category === '_custom' ? '' : cleanName(f.name);
+          const isNewAcc = f.category === 'deposit' && f.acc === '__new';
+          const nm = f.category === '_custom' ? '' : f.category === 'deposit' && !isNewAcc ? cleanName(f.acc) : cleanName(f.name);
           if (f.category === 'deposit' && !nm) { toast('적금 이름을 입력해 주세요'); return $('#a-name', el).focus(); } // 적금은 내역처럼 통장 이름으로
           closeSheet();
           const ym = f.ym, k = `${f.owner}:${f.category === '_custom' ? `c_${custom}` : f.category}${nm ? `:${nm}` : ''}`;
           // 그 달 seen을 먼저 적어 두므로 직접 넣은 돈이 저금 승인 계산에 섞이지 않음
           const rec = editAssetRec(ym, (approved) => { const m = { ...(approved[ym] || {}) }; m[k] = (m[k] || 0) + f.amount; approved[ym] = m; });
+          if (isNewAcc) rec.accounts = { ...(rec.accounts || {}), [nm]: { ...((rec.accounts || {})[nm] || {}), owner: 'common', hidden: undefined } }; // 새 적금은 적금 관리 목록에도 (누구 적금은 설정에서)
           if (await persist([rec])) toast(`${ymLabel(ym)}에 추가했어요`);
         }
       });
