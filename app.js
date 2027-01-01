@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20270101151344'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20270101152245'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -253,8 +253,8 @@
     const p = pendingOf(ym), fresh = !Object.keys(seenOf(ym)).length, ord = Object.keys(OWNERS);
     if (fresh) return monthOccs(ym).filter((o) => o.e.kind === 'saving' && Number(o.amount) > 0)
       .sort((x, z) => ord.indexOf(x.e.owner) - ord.indexOf(z.e.owner) || z.amount - x.amount)
-      .map((o) => ({ owner: o.e.owner, cat: catOf(o.e), name: o.title || CATS.saving[catOf(o.e)], amount: Number(o.amount) }));
-    return Object.entries(p).map(([k, v]) => { const [owner, cat] = k.split(':'); return { owner, cat, name: `${(OWNERS[owner] || OWNERS.common).label} ${CATS.saving[cat] || '저금'} (더 넣은 것)`, amount: v }; })
+      .map((o) => { const t = cleanName(o.title); return { owner: o.e.owner, cat: catOf(o.e), key: `${o.e.owner}:${catOf(o.e)}${t ? `:${t}` : ''}`, name: o.title || CATS.saving[catOf(o.e)], amount: Number(o.amount) }; });
+    return Object.entries(p).map(([k, v]) => { const [owner, cat] = k.split(':'); return { owner, cat, key: k, name: `${(OWNERS[owner] || OWNERS.common).label} ${CATS.saving[cat] || '저금'} (더 넣은 것)`, amount: v }; })
       .sort((x, z) => ord.indexOf(x.owner) - ord.indexOf(z.owner) || z.amount - x.amount);
   }
   // 자산 기록 고치기: 먼저 그 달의 seen을 적어 둬서(예전 방식 달도) 고친 뒤 다시 묻지 않게
@@ -273,6 +273,19 @@
   // 자산 종류 이름·그림: 정해진 종류(적금·예금…) 또는 직접 입력한 이름('c_이름', 그림은 기타)
   const assetCatName = (c) => CATS.saving[c] || (c.startsWith('c_') ? c.slice(2) : '기타');
   const assetCatIcon = (c) => catIcon(CATS.saving[c] ? c : 'etc');
+  // 자산 키: '사람:종류' 또는 '사람:종류:이름'(내역의 통장 이름처럼. 예: mom:deposit:하나 청년도약)
+  // rest = 사람 뒤 부분('종류' 또는 '종류:이름'). 이름이 있으면 이름으로, 없으면 종류 이름으로 보여줌
+  const akRest = (k) => k.slice(k.indexOf(':') + 1);
+  const akCat = (rest) => rest.split(':')[0];
+  const akName = (rest) => rest.split(':').slice(1).join(':') || assetCatName(akCat(rest));
+  const cleanName = (t) => String(t || '').replace(/:/g, ' ').trim().slice(0, 30);
+  // 이름 고르기 목록: 그 종류로 저장된 저금 내역 이름 + 이미 자산에 넣은 이름 (입력칸에서 검색됨)
+  function assetNames(cat) {
+    const set = new Set();
+    state.entries.forEach((e) => { if (e.kind === 'saving' && catOf(e) === cat && e.title) set.add(cleanName(e.title)); });
+    Object.values(assetRec()?.approved || {}).forEach((m) => Object.keys(m).forEach((k) => { const r = akRest(k); if (r.includes(':') && akCat(r) === cat) set.add(akName(r)); }));
+    return [...set].filter(Boolean).sort((a, b) => a.localeCompare(b, 'ko'));
+  }
   const ymLabel = (ym) => (ym === 'base' ? '기존 자산' : `${ym.slice(0, 4)}년 ${Number(ym.slice(5))}월`);
   function openAssetForm() {
     const last = [todayStr().slice(0, 7), state.month].sort()[1];
@@ -290,9 +303,12 @@
         <div class="amount-input"><input id="a-amount" inputmode="numeric" autocomplete="off" placeholder="0" value="${f.amount ? num(f.amount) : ''}" /><span>원</span></div></div>
       <div class="field"><span class="label">종류</span><div class="cat-pick" role="group" aria-label="종류">${Object.entries(CATS.saving).map(([k, name]) => `<button type="button" data-cat-k="${k}" class="${f.category === k ? 'active' : ''}">${name}</button>`).join('')}<button type="button" data-cat-k="_custom" class="${f.category === '_custom' ? 'active' : ''}">직접 입력</button></div>
         ${f.category === '_custom' ? `<input id="a-cat-name" class="text-input cat-custom" placeholder="예) 연금, 전세보증금, 금" value="${esc(f.customName || '')}" maxlength="20" />` : ''}</div>
+      ${f.category === '_custom' ? '' : `<div class="field"><label class="label" for="a-name">이름</label>
+        <input id="a-name" class="text-input" list="a-names" autocomplete="off" placeholder="${f.category === 'deposit' ? '예) 하나 청년도약 (눌러서 내역에서 고르기)' : '예) 통장 이름 (비워도 돼요)'}" value="${esc(f.name || '')}" maxlength="30" />
+        <datalist id="a-names">${assetNames(f.category).map((t) => `<option value="${esc(t)}"></option>`).join('')}</datalist></div>`}
       <button class="btn" data-act="save-asset">자산에 추가하기</button>`;
     openSheet(draw(), (el) => {
-      const sync = () => { f.amount = Number(($('#a-amount', el).value || '').replace(/[^0-9]/g, '')) || ''; const sel = $('#a-ym', el); if (sel) { f.ym = sel.value; f.lastYm = sel.value; } const cn = $('#a-cat-name', el); if (cn) f.customName = cn.value; };
+      const sync = () => { f.amount = Number(($('#a-amount', el).value || '').replace(/[^0-9]/g, '')) || ''; const sel = $('#a-ym', el); if (sel) { f.ym = sel.value; f.lastYm = sel.value; } const cn = $('#a-cat-name', el); if (cn) f.customName = cn.value; const nm = $('#a-name', el); if (nm) f.name = nm.value; };
       el.addEventListener('input', (ev) => { if (ev.target.id !== 'a-amount') return; const n = ev.target.value.replace(/[^0-9]/g, '').slice(0, 12); ev.target.value = n ? num(n) : ''; });
       el.addEventListener('click', async (ev) => {
         const b = ev.target.closest('button'); if (!b) return;
@@ -303,8 +319,10 @@
           // 직접 입력한 종류는 'c_이름'으로 저장 (':'는 구분 글자라 뺌)
           const custom = (f.customName || '').replace(/:/g, ' ').trim();
           if (f.category === '_custom' && !custom) { toast('종류 이름을 입력해 주세요'); return $('#a-cat-name', el).focus(); }
+          const nm = f.category === '_custom' ? '' : cleanName(f.name);
+          if (f.category === 'deposit' && !nm) { toast('적금 이름을 입력해 주세요'); return $('#a-name', el).focus(); } // 적금은 내역처럼 통장 이름으로
           closeSheet();
-          const ym = f.ym, k = `${f.owner}:${f.category === '_custom' ? `c_${custom}` : f.category}`;
+          const ym = f.ym, k = `${f.owner}:${f.category === '_custom' ? `c_${custom}` : f.category}${nm ? `:${nm}` : ''}`;
           // 그 달 seen을 먼저 적어 두므로 직접 넣은 돈이 저금 승인 계산에 섞이지 않음
           const rec = editAssetRec(ym, (approved) => { const m = { ...(approved[ym] || {}) }; m[k] = (m[k] || 0) + f.amount; approved[ym] = m; });
           if (await persist([rec])) toast(`${ymLabel(ym)}에 추가했어요`);
@@ -313,7 +331,9 @@
     });
   }
   // 승인: amounts(사람:종류 → 금액)를 그 달 자산에 더함. 안 주면 물어본 그대로. 그 달 저금은 모두 정리한 것으로 적어 둠
-  async function approveAssets(ym, amounts = pendingOf(ym)) {
+  // 기본: 물어본 줄 그대로 (처음 묻는 달은 통장 이름까지 따로따로)
+  const defaultAmounts = (ym) => { const a = {}; pendingRows(ym).forEach((r) => { a[r.key] = (a[r.key] || 0) + r.amount; }); return a; };
+  async function approveAssets(ym, amounts = defaultAmounts(ym)) {
     const rec = editAssetRec(ym, (approved, seen) => {
       const m = { ...(approved[ym] || {}) };
       Object.entries(amounts).forEach(([k, v]) => { if (v > 0) m[k] = (m[k] || 0) + v; });
@@ -362,7 +382,7 @@
         if (b.dataset.act === 'ap-back') return show(listView());
         if (b.dataset.act === 'ap-row-save') { rows[b.dataset.i].value = Number(($('#ap-amount', el).value || '').replace(/[^0-9]/g, '')) || 0; return show(listView()); }
         if (b.dataset.act === 'ap-save') {
-          const amounts = {}; rows.forEach((r) => { const k = `${r.owner}:${r.cat}`; amounts[k] = (amounts[k] || 0) + r.value; });
+          const amounts = {}; rows.forEach((r) => { amounts[r.key] = (amounts[r.key] || 0) + r.value; });
           closeSheet(); return approveAssets(ym, amounts);
         }
         if (b.dataset.i !== undefined) { show(editView(Number(b.dataset.i))); $('#ap-amount', el)?.focus(); }
@@ -370,9 +390,10 @@
     });
   }
   // 넣은 자산 고치기: 그 달(또는 기존 자산)의 한 종류 금액을 바꾸거나 지움
-  function openAssetEdit(ym, cat) {
-    const cur = Object.entries(approvedOf(ym)).filter(([k]) => k.split(':')[1] === cat).reduce((s2, [, v]) => s2 + v, 0);
-    openSheet(`<h2>${ymLabel(ym)} ${esc(assetCatName(cat))} 수정</h2>
+  function openAssetEdit(ym, rest) {
+    const cur = Object.entries(approvedOf(ym)).filter(([k]) => akRest(k) === rest).reduce((s2, [, v]) => s2 + v, 0);
+    openSheet(`<h2>${esc(akName(rest))} 수정</h2>
+      <p class="desc">${ymLabel(ym)} · ${esc(assetCatName(akCat(rest)))}</p>
       <div class="field"><label class="label" for="ae-amount">금액</label>
         <div class="amount-input"><input id="ae-amount" inputmode="numeric" autocomplete="off" placeholder="0" value="${num(cur)}" /><span>원</span></div></div>
       <button class="btn" data-act="ae-save">저장</button>
@@ -384,8 +405,8 @@
         const v = b.dataset.act === 'ae-del' ? 0 : Number(inp.value.replace(/[^0-9]/g, '')) || 0;
         closeSheet();
         const rec = editAssetRec(ym, (approved) => {
-          const m = Object.fromEntries(Object.entries(approved[ym] || {}).filter(([k]) => k.split(':')[1] !== cat));
-          if (v > 0) m[`common:${cat}`] = v; // 자산은 공통이라 한 칸으로 합침
+          const m = Object.fromEntries(Object.entries(approved[ym] || {}).filter(([k]) => akRest(k) !== rest));
+          if (v > 0) m[`common:${rest}`] = v; // 자산은 공통이라 한 칸으로 합침
           approved[ym] = m;
         });
         if (await persist([rec])) toast(v > 0 ? '자산을 고쳤어요' : '자산에서 지웠어요');
@@ -683,6 +704,9 @@
       const all = upto.flatMap(rows), total = all.reduce((s, [, v]) => s + v, 0);
       const byKey = (part) => { const mp = new Map(); all.forEach(([k, v]) => { const key = k.split(':')[part]; mp.set(key, (mp.get(key) || 0) + v); }); return [...mp].sort((x, z) => z[1] - x[1]); };
       const cats = byKey(1).map(([k, v]) => ({ name: assetCatName(k), value: v, icon: assetCatIcon(k) }));
+      // 이름별(통장별): 내역의 저금 이름과 같은 단위로. 이름 없는 건 종류 이름으로
+      const named = (() => { const mp = new Map(); all.forEach(([k, v]) => { const r = akRest(k); mp.set(r, (mp.get(r) || 0) + v); }); return [...mp].filter(([, v]) => v > 0).sort((x, z) => z[1] - x[1]); })();
+      const hasNames = named.some(([r]) => r.includes(':'));
       const ownerIc = (k) => { const ow = OWNERS[k] || OWNERS.common; return `<div class="owner-ic" style="--c:${ow.color}">${ow.label}</div>`; };
       // 쌓인 금액 추이: 최근 6개월(보는 달까지), 달마다 그 달까지의 누적. 막대를 누르면 그 달로
       let run = 0; const cum = new Map(upto.map((ym) => [ym, (run += rows(ym).reduce((s, [, v]) => s + v, 0))]));
@@ -702,12 +726,13 @@
         <button class="btn text skip-btn" data-approve-skip="${pm}">추가 안 함</button>`, ' ask') : '';
       // 넣은 자산 기록: 기존 자산 + 보는 달. 줄을 누르면 고치거나 지움
       const recCard = (ym) => {
-        const mp = new Map(); Object.entries(approvedOf(ym)).forEach(([k, v]) => { const c = k.split(':')[1]; mp.set(c, (mp.get(c) || 0) + v); });
+        const mp = new Map(); Object.entries(approvedOf(ym)).forEach(([k, v]) => { const c = akRest(k); mp.set(c, (mp.get(c) || 0) + v); });
         const rows2 = [...mp].filter(([, v]) => v > 0).sort((x, z) => z[1] - x[1]);
-        return rows2.length ? card(`${ym === 'base' ? '기존 자산' : `${Number(ym.slice(5))}월에 넣은 자산`}`, `<div class="rec-list">${rows2.map(([c, v]) => `<button class="menu-item rec-row" data-asset-edit="${ym}:${esc(c)}">${assetCatIcon(c)}<span class="bar-name">${esc(assetCatName(c))}</span><span class="bar-val">${won(v)}</span><span class="cat-chev">${CHEV_R}</span></button>`).join('')}</div>`) : '';
+        return rows2.length ? card(`${ym === 'base' ? '기존 자산' : `${Number(ym.slice(5))}월에 넣은 자산`}`, `<div class="rec-list">${rows2.map(([c, v]) => `<button class="menu-item rec-row" data-asset-edit="${ym}:${esc(c)}">${assetCatIcon(akCat(c))}<span class="bar-name">${esc(akName(c))}${c.includes(':') ? `<small>${esc(assetCatName(akCat(c)))}</small>` : ''}</span><span class="bar-val">${won(v)}</span><span class="cat-chev">${CHEV_R}</span></button>`).join('')}</div>`) : '';
       };
       return `${ask}
         ${card(`${Number(m)}월까지 자산 <b>${won(total)}</b>${thisMonth ? `<span class="stat-sub">이번 달 +${won(thisMonth)}</span>` : ''}`, total ? `<div class="bar-list">${barRows(cats, total)}</div>` : `<p class="stat-empty">아직 자산에 넣은 돈이 없어요<br/>모은 돈(저금)을 승인하면 여기에 쌓여요</p>`)}
+        ${total && hasNames ? card('통장별', `<div class="bar-list">${barRows(named.map(([r, v]) => ({ name: akName(r), value: v, icon: assetCatIcon(akCat(r)) })), total)}</div>`) : ''}
         ${total ? card('쌓인 금액', `<div class="month-chart" style="--cols:6">${months.map((x, i) => `
           <button style="grid-column:${6 - months.length + i + 1}" class="mc-col${x.ym === M ? ' on' : ''}" data-ym="${x.ym}" title="${Number(x.ym.slice(5))}월 ${won(x.v)}" aria-label="${Number(x.ym.slice(5))}월까지 ${won(x.v)}">
             <span class="mc-val">${x.ym === M ? num(x.v) : ''}</span>
