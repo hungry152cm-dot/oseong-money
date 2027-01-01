@@ -414,6 +414,8 @@ body.view-history::before { background: var(--surface); }
 .stat-title { margin: 0 0 var(--space-4); }
 .stat-title b { display: block; margin-top: var(--space-1); font-size: var(--fs-headline); font-weight: var(--fw-bold); color: var(--text); font-variant-numeric: tabular-nums; } /* 홈 큰 금액과 같은 숫자 모양 */
 .stat-sub { display: block; margin-top: var(--space-1); color: var(--saving); font-weight: var(--fw-semibold); } /* 큰 금액 아래 한 줄 (자산: 이번 달 +금액, 저금 색) */
+.stat-note { display: block; margin-top: var(--space-1); color: var(--text-3); font-weight: var(--fw-regular); } /* 큰 금액 아래 회색 안내 (자산: 묶인 자산 얼마) */
+.locked-row { border-bottom: 0; padding: 0; } .locked-row small { display: block; margin-top: var(--space-half); }
 .stat-empty { color: var(--text-3); font-size: var(--fs-body); }
 .bar-list { display: grid; gap: var(--space-4); }
 /* 한 줄: 홈 목록 줄과 같은 [카테고리 그림 / 사람 배지 / 중요도 점] 칸(--size-avatar) → 이름 ····· 금액 % / 그 아래 막대 */

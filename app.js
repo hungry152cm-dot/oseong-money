@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20270101153954'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20270101154707'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -180,6 +180,7 @@
     statsMode: 'year', // 통계: 연도별(기본) | 월별. 앱을 열 때마다 연도별로 시작
     owner: 'all',    // 탭: all | fixed | mom | dad | jiwon
     open: new Set(), // 홈에서 펼친 줄 (kind[-part]:category)
+    withLocked: ls.get('om.withLocked', true) !== false, // 자산에 묶인 자산(보증금 등) 포함 (이 기기에 기억)
     fixedWithJiwon: ls.get('om.fixedWithJiwon', true) !== false, // 고정 탭에 지원 내역 포함 (이 기기에 기억)
     loading: false,  // 처음 목록을 불러오는 중
     skeleton: false, // 불러오기가 길어져서 스켈레톤을 보여주는 중
@@ -254,7 +255,7 @@
     const p = pendingOf(ym), fresh = !Object.keys(seenOf(ym)).length, ord = Object.keys(OWNERS);
     if (fresh) return monthOccs(ym).filter((o) => o.e.kind === 'saving' && Number(o.amount) > 0)
       .sort((x, z) => ord.indexOf(x.e.owner) - ord.indexOf(z.e.owner) || z.amount - x.amount)
-      .map((o) => { const t = cleanName(o.title); return { owner: o.e.owner, cat: catOf(o.e), key: `${o.e.owner}:${catOf(o.e)}${t ? `:${t}` : ''}`, name: o.title || CATS.saving[catOf(o.e)], amount: Number(o.amount) }; });
+      .map((o) => { const t = catOf(o.e) === 'housing' ? housingName(o.e.owner) : cleanName(o.title); return { owner: o.e.owner, cat: catOf(o.e), key: `${o.e.owner}:${catOf(o.e)}${t ? `:${t}` : ''}`, name: o.title || CATS.saving[catOf(o.e)], amount: Number(o.amount) }; });
     return Object.entries(p).map(([k, v]) => { const [owner, cat] = k.split(':'); return { owner, cat, key: k, name: `${(OWNERS[owner] || OWNERS.common).label} ${CATS.saving[cat] || '저금'} (더 넣은 것)`, amount: v }; })
       .sort((x, z) => ord.indexOf(x.owner) - ord.indexOf(z.owner) || z.amount - x.amount);
   }
@@ -279,13 +280,16 @@
   const akRest = (k) => k.slice(k.indexOf(':') + 1);
   const akCat = (rest) => rest.split(':')[0];
   const akName = (rest) => rest.split(':').slice(1).join(':') || assetCatName(akCat(rest));
+  // 청약은 엄마 청약 · 아빠 청약 두 개뿐: 이름을 사람으로 정함 (내역 이름과 상관없이)
+  const HOUSING_OWNERS = ['mom', 'dad'];
+  const housingName = (ow) => `${(OWNERS[ow] || OWNERS.common).label} 청약`;
   const cleanName = (t) => String(t || '').replace(/:/g, ' ').trim().slice(0, 30);
   // 이름 고르기 목록: 그 종류로 저장된 저금 내역 이름 + 이미 자산에 넣은 이름 (입력칸에서 검색됨)
   function assetNames(cat) {
     const set = new Set();
     state.entries.forEach((e) => { if (e.kind === 'saving' && catOf(e) === cat && e.title) set.add(cleanName(e.title)); });
     Object.values(assetRec()?.approved || {}).forEach((m) => Object.keys(m).forEach((k) => { const r = akRest(k); if (r.includes(':') && akCat(r) === cat) set.add(akName(r)); }));
-    if (cat === 'deposit') Object.entries(accMeta()).forEach(([n, v]) => { if (!v.hidden) set.add(n); }); // 설정 › 적금 관리에서 추가한 적금
+    Object.entries(accMeta()).forEach(([n, v]) => { if (!v.hidden && metaCat(v) === cat) set.add(n); }); // 설정에서 추가한 통장
     return [...set].filter(Boolean).sort((a, b) => a.localeCompare(b, 'ko'));
   }
   const ymLabel = (ym) => (ym === 'base' ? '기존 자산' : `${ym.slice(0, 4)}년 ${Number(ym.slice(5))}월`);
@@ -305,15 +309,16 @@
         <div class="amount-input"><input id="a-amount" inputmode="numeric" autocomplete="off" placeholder="0" value="${f.amount ? num(f.amount) : ''}" /><span>원</span></div></div>
       <div class="field"><span class="label">종류</span><div class="cat-pick" role="group" aria-label="종류">${Object.entries(CATS.saving).map(([k, name]) => `<button type="button" data-cat-k="${k}" class="${f.category === k ? 'active' : ''}">${name}</button>`).join('')}<button type="button" data-cat-k="_custom" class="${f.category === '_custom' ? 'active' : ''}">직접 입력</button></div>
         ${f.category === '_custom' ? `<input id="a-cat-name" class="text-input cat-custom" placeholder="예) 연금, 전세보증금, 금" value="${esc(f.customName || '')}" maxlength="20" />` : ''}</div>
-      ${f.category === 'deposit' ? (() => {
-        // 적금: 적금 관리 목록에서 고르는 드롭다운, 맨 아래 "+ 새 적금 추가" → 이름 입력칸
-        const accs = savingAccounts();
-        if (f.acc == null) f.acc = accs[0]?.name || '__new';
-        return `<div class="field"><label class="label" for="a-acc">적금</label>
+      ${ACC_CATS.includes(f.category) ? (() => {
+        // 적금·비상금: 관리 목록에서 고르는 드롭다운, 맨 아래 "+ 새 ○○ 추가" → 이름 입력칸
+        const accs = savingAccounts(f.category);
+        if (f.acc == null || (f.acc !== '__new' && !accs.some((x) => x.name === f.acc))) f.acc = accs[0]?.name || '__new';
+        return `<div class="field"><label class="label" for="a-acc">${CATS.saving[f.category]}</label>
           <div class="field-stack">
-            <label class="select"><select id="a-acc" class="text-input">${accs.map((x) => `<option value="${esc(x.name)}" ${x.name === f.acc ? 'selected' : ''}>${esc(x.name)} (${(OWNERS[x.owner] || OWNERS.common).label})</option>`).join('')}<option value="__new" ${f.acc === '__new' ? 'selected' : ''}>＋ 새 적금 추가</option></select>${CHEV_D}</label>
-            ${f.acc === '__new' ? `<input id="a-name" class="text-input" placeholder="새 적금 이름 (예: 하나 청년도약)" value="${esc(f.name || '')}" maxlength="30" />` : ''}
+            <label class="select"><select id="a-acc" class="text-input">${accs.map((x) => `<option value="${esc(x.name)}" ${x.name === f.acc ? 'selected' : ''}>${esc(x.name)} (${(OWNERS[x.owner] || OWNERS.common).label})</option>`).join('')}<option value="__new" ${f.acc === '__new' ? 'selected' : ''}>＋ 새 ${CATS.saving[f.category]} 추가</option></select>${CHEV_D}</label>
+            ${f.acc === '__new' ? `<input id="a-name" class="text-input" placeholder="새 ${CATS.saving[f.category]} 이름" value="${esc(f.name || '')}" maxlength="30" />` : ''}
           </div></div>`; })()
+      : f.category === 'housing' ? `<div class="field"><span class="label">누구 청약</span><div class="seg" role="group" aria-label="누구 청약">${HOUSING_OWNERS.map((ow) => `<button type="button" data-housing="${ow}" class="${(f.housing || 'mom') === ow ? 'active' : ''}">${housingName(ow)}</button>`).join('')}</div></div>`
       : f.category === '_custom' ? '' : `<div class="field"><label class="label" for="a-name">이름</label>
         <input id="a-name" class="text-input" list="a-names" autocomplete="off" placeholder="예) 통장 이름 (비워도 돼요)" value="${esc(f.name || '')}" maxlength="30" />
         <datalist id="a-names">${assetNames(f.category).map((t) => `<option value="${esc(t)}"></option>`).join('')}</datalist></div>`}
@@ -324,21 +329,23 @@
       el.addEventListener('input', (ev) => { if (ev.target.id !== 'a-amount') return; const n = ev.target.value.replace(/[^0-9]/g, '').slice(0, 12); ev.target.value = n ? num(n) : ''; });
       el.addEventListener('click', async (ev) => {
         const b = ev.target.closest('button'); if (!b) return;
-        if (b.dataset.catK) { sync(); f.category = b.dataset.catK; el.innerHTML = draw(); if (f.category === '_custom') $('#a-cat-name', el).focus(); return; }
+        if (b.dataset.catK) { sync(); f.category = b.dataset.catK; f.acc = null; el.innerHTML = draw(); if (f.category === '_custom') $('#a-cat-name', el).focus(); return; }
+        if (b.dataset.housing) { sync(); f.housing = b.dataset.housing; el.innerHTML = draw(); return; }
         if (b.dataset.when) { sync(); f.ym = b.dataset.when === 'base' ? 'base' : (f.lastYm || (state.month < START_YM ? START_YM : state.month)); el.innerHTML = draw(); return; }
         if (b.dataset.act === 'save-asset') {
           sync(); if (!f.amount) { toast('금액을 입력해 주세요'); return $('#a-amount', el).focus(); }
           // 직접 입력한 종류는 'c_이름'으로 저장 (':'는 구분 글자라 뺌)
           const custom = (f.customName || '').replace(/:/g, ' ').trim();
           if (f.category === '_custom' && !custom) { toast('종류 이름을 입력해 주세요'); return $('#a-cat-name', el).focus(); }
-          const isNewAcc = f.category === 'deposit' && f.acc === '__new';
-          const nm = f.category === '_custom' ? '' : f.category === 'deposit' && !isNewAcc ? cleanName(f.acc) : cleanName(f.name);
-          if (f.category === 'deposit' && !nm) { toast('적금 이름을 입력해 주세요'); return $('#a-name', el).focus(); } // 적금은 내역처럼 통장 이름으로
+          const isAcc = ACC_CATS.includes(f.category), isNewAcc = isAcc && f.acc === '__new';
+          const nm = f.category === '_custom' ? '' : f.category === 'housing' ? housingName(f.housing || 'mom') : isAcc && !isNewAcc ? cleanName(f.acc) : cleanName(f.name);
+          if (isAcc && !nm) { toast(`${CATS.saving[f.category]} 이름을 입력해 주세요`); return $('#a-name', el).focus(); } // 적금은 내역처럼 통장 이름으로
           closeSheet();
           const ym = f.ym, k = `${f.owner}:${f.category === '_custom' ? `c_${custom}` : f.category}${nm ? `:${nm}` : ''}`;
           // 그 달 seen을 먼저 적어 두므로 직접 넣은 돈이 저금 승인 계산에 섞이지 않음
+          await reload(true); // 자산 기록은 한 줄을 통째로 저장하니, 다른 폰에서 바꾼 최신 내용을 먼저 받아서 덮어쓰지 않게
           const rec = editAssetRec(ym, (approved) => { const m = { ...(approved[ym] || {}) }; m[k] = (m[k] || 0) + f.amount; approved[ym] = m; });
-          if (isNewAcc) rec.accounts = { ...(rec.accounts || {}), [nm]: { ...((rec.accounts || {})[nm] || {}), owner: 'common', hidden: undefined } }; // 새 적금은 적금 관리 목록에도 (누구 적금은 설정에서)
+          if (isNewAcc) rec.accounts = { ...(rec.accounts || {}), [nm]: { owner: 'common', ...((rec.accounts || {})[nm] || {}), cat: f.category, hidden: undefined } }; // 새 적금은 적금 관리 목록에도 (누구 적금은 설정에서)
           if (await persist([rec])) toast(`${ymLabel(ym)}에 추가했어요`);
         }
       });
@@ -348,6 +355,7 @@
   // 기본: 물어본 줄 그대로 (처음 묻는 달은 통장 이름까지 따로따로)
   const defaultAmounts = (ym) => { const a = {}; pendingRows(ym).forEach((r) => { a[r.key] = (a[r.key] || 0) + r.amount; }); return a; };
   async function approveAssets(ym, amounts = defaultAmounts(ym)) {
+    await reload(true); // 자산 기록은 한 줄을 통째로 저장하니, 다른 폰에서 바꾼 최신 내용을 먼저 받아서 덮어쓰지 않게
     const rec = editAssetRec(ym, (approved, seen) => {
       const m = { ...(approved[ym] || {}) };
       Object.entries(amounts).forEach(([k, v]) => { if (v > 0) m[k] = (m[k] || 0) + v; });
@@ -410,19 +418,24 @@
       <p class="desc">${ymLabel(ym)} · ${esc(assetCatName(akCat(rest)))}</p>
       <div class="field"><label class="label" for="ae-amount">금액</label>
         <div class="amount-input"><input id="ae-amount" inputmode="numeric" autocomplete="off" placeholder="0" value="${num(cur)}" /><span>원</span></div></div>
+      <div class="field"><div class="menu-item locked-row"><span>묶인 자산 <small>보증금처럼 마음대로 못 빼는 돈</small></span><button type="button" class="switch" role="switch" aria-checked="${isLocked(rest)}" aria-label="묶인 자산" data-lock><i></i></button></div></div>
       <button class="btn" data-act="ae-save">저장</button>
       <div class="btn-row"><button class="btn danger" data-act="ae-del">삭제</button></div>`, (el) => {
       const inp = $('#ae-amount', el);
+      el.addEventListener('click', (ev) => { const sw = ev.target.closest('[data-lock]'); if (sw) sw.setAttribute('aria-checked', String(sw.getAttribute('aria-checked') !== 'true')); });
       inp.addEventListener('input', () => { const n = inp.value.replace(/[^0-9]/g, '').slice(0, 12); inp.value = n ? num(n) : ''; });
       el.addEventListener('click', async (ev) => {
         const b = ev.target.closest('[data-act]'); if (!b) return;
         const v = b.dataset.act === 'ae-del' ? 0 : Number(inp.value.replace(/[^0-9]/g, '')) || 0;
+        const lockOn = $('[data-lock]', el).getAttribute('aria-checked') === 'true';
         closeSheet();
+        await reload(true); // 자산 기록은 한 줄을 통째로 저장하니, 다른 폰에서 바꾼 최신 내용을 먼저 받아서 덮어쓰지 않게
         const rec = editAssetRec(ym, (approved) => {
           const m = Object.fromEntries(Object.entries(approved[ym] || {}).filter(([k]) => akRest(k) !== rest));
           if (v > 0) m[`common:${rest}`] = v; // 자산은 공통이라 한 칸으로 합침
           approved[ym] = m;
         });
+        rec.locked = { ...(rec.locked || {}), [rest]: lockOn }; // 같은 이름은 모든 달에서 같이 묶임
         if (await persist([rec])) toast(v > 0 ? '자산을 고쳤어요' : '자산에서 지웠어요');
       });
     });
@@ -432,42 +445,51 @@
   // 적금 목록 = 내역의 적금 이름 + 자산의 적금 이름 + 직접 추가한 적금(accounts). 이름이 같으면 같은 적금
   // accounts[이름] = { end: 만기 YYYY-MM, memo, hidden: 목록에서 숨김 }
   const accMeta = () => assetRec()?.accounts || {};
+  // 묶인 자산: 마음대로 못 빼는 돈 (집 보증금 등). locked[종류 또는 종류:이름] = true/false
+  // 따로 정하지 않았으면 청약, 이름에 '보증금'이 들어간 것은 묶인 자산으로 봄
+  const isLocked = (rest) => { const v = (assetRec()?.locked || {})[rest]; return v != null ? v : akCat(rest) === 'housing' || akName(rest).includes('보증금'); };
   // 누구 적금인지 이름 옆 칩 (사람 색 태그)
   const ownerChip = (ow) => { const o = OWNERS[ow] || OWNERS.common; return `<em class="tag owner-chip" style="--c:${o.color}">${o.label}</em>`; };
-  function savingAccounts() {
-    const map = new Map(), add = (n) => { n = cleanName(n); if (n && !map.has(n)) map.set(n, { name: n, monthly: 0, asset: 0 }); return map.get(n); };
-    const thisYM = todayStr().slice(0, 7);
-    state.entries.forEach((e) => { if (e.kind === 'saving' && catOf(e) === 'deposit' && e.title) add(e.title); });
-    monthOccs(thisYM).forEach((o) => { if (o.e.kind === 'saving' && catOf(o.e) === 'deposit' && o.title) { const a = add(o.title); if (a) a.monthly += Number(o.amount || 0); } });
-    Object.values(assetRec()?.approved || {}).forEach((m) => Object.entries(m).forEach(([k, v]) => { const r = akRest(k); if (akCat(r) === 'deposit' && r.includes(':')) add(akName(r)).asset += v; }));
-    Object.keys(accMeta()).forEach((n) => add(n));
-    const meta = accMeta();
-    // 누구 적금: 직접 정한 것 > 내역에 가장 많이 적힌 사람 > 자산 기록의 사람 > 공통
+  // 통장처럼 이름으로 관리하는 종류: 적금 · 비상금 (accounts[이름].cat, 없으면 적금)
+  const ACC_CATS = ['deposit', 'emergency'];
+  const metaCat = (v) => (ACC_CATS.includes(v?.cat) ? v.cat : 'deposit');
+  function savingAccounts(cat = 'deposit') {
+    const map = new Map(), add = (n) => { n = cleanName(n); if (n && !map.has(n)) map.set(n, { name: n, cat, monthly: 0, asset: 0 }); return map.get(n); };
+    const thisYM = todayStr().slice(0, 7), meta = accMeta();
+    state.entries.forEach((e) => { if (e.kind === 'saving' && catOf(e) === cat && e.title) add(e.title); });
+    monthOccs(thisYM).forEach((o) => { if (o.e.kind === 'saving' && catOf(o.e) === cat && o.title) { const a = add(o.title); if (a) a.monthly += Number(o.amount || 0); } });
+    Object.values(assetRec()?.approved || {}).forEach((m) => Object.entries(m).forEach(([k, v]) => { const r = akRest(k); if (akCat(r) === cat && r.includes(':')) add(akName(r)).asset += v; }));
+    Object.entries(meta).forEach(([n, v]) => { if (metaCat(v) === cat) add(n); });
+    // 누구 것: 직접 정한 것 > 내역에 가장 많이 적힌 사람 > 자산 기록의 사람 > 공통
     const votes = new Map(), vote = (n, ow) => { n = cleanName(n); if (!n || !OWNERS[ow]) return; if (!votes.has(n)) votes.set(n, {}); const v = votes.get(n); v[ow] = (v[ow] || 0) + 1; };
-    state.entries.forEach((e) => { if (e.kind === 'saving' && catOf(e) === 'deposit') vote(e.title, e.owner); });
-    Object.values(assetRec()?.approved || {}).forEach((m) => Object.keys(m).forEach((k) => { const r = akRest(k), ow = k.split(':')[0]; if (akCat(r) === 'deposit' && r.includes(':') && ow !== 'common') vote(akName(r), ow); }));
+    state.entries.forEach((e) => { if (e.kind === 'saving' && catOf(e) === cat) vote(e.title, e.owner); });
+    Object.values(assetRec()?.approved || {}).forEach((m) => Object.keys(m).forEach((k) => { const r = akRest(k), ow = k.split(':')[0]; if (akCat(r) === cat && r.includes(':') && ow !== 'common') vote(akName(r), ow); }));
     const ownerOf = (n) => meta[n]?.owner || Object.entries(votes.get(n) || {}).sort((x, z) => z[1] - x[1])[0]?.[0] || 'common';
-    return [...map.values()].filter((a) => !meta[a.name]?.hidden).map((a) => ({ ...a, ...(meta[a.name] || {}), owner: ownerOf(a.name) })).sort((x, z) => z.asset - x.asset || x.name.localeCompare(z.name, 'ko'));
+    return [...map.values()].filter((a) => !meta[a.name]?.hidden).map((a) => ({ ...a, ...(meta[a.name] || {}), cat, owner: ownerOf(a.name) })).sort((x, z) => z.asset - x.asset || x.name.localeCompare(z.name, 'ko'));
   }
-  // 적금 추가·수정: 이름 · 만기 · 메모. 이름을 바꾸면 내역의 같은 이름 적금과 자산 기록도 같이 바뀜
-  function openAccount(name) {
-    const a = name ? (savingAccounts().find((x) => x.name === name) || { name, owner: 'common' }) : { name: '', owner: 'common' };
+  const allAccOwners = () => Object.fromEntries(ACC_CATS.flatMap((c) => savingAccounts(c)).map((x) => [x.name, x.owner]));
+  // 적금·비상금 추가·수정: 종류 · 이름 · 누구 · 만기 · 메모. 이름을 바꾸면 내역의 같은 이름과 자산 기록도 같이 바뀜
+  function openAccount(name, cat0 = 'deposit') {
+    const a = name ? (savingAccounts(cat0).find((x) => x.name === name) || { name, cat: cat0, owner: 'common' }) : { name: '', cat: cat0, owner: 'common' };
     const last = addMonth(todayStr().slice(0, 7), 12 * 10), yms = monthsUpTo(last);
+    const label = () => CATS.saving[a.cat];
     const draw = () => `
-      <h2>${name ? '적금 수정' : '적금 추가'}</h2>
-      ${name ? `<p class="desc">자산에 쌓인 금액 ${won(a.asset || 0)}${a.monthly ? ` · 이번 달 ${won(a.monthly)}` : ''}</p>` : ''}
-      <div class="field"><label class="label" for="acc-name">이름</label><input id="acc-name" class="text-input" placeholder="예) 하나 청년도약" value="${esc(a.name)}" maxlength="30" /></div>
-      <div class="field"><span class="label">누구 적금</span><div class="seg" role="group" aria-label="누구 적금">${Object.entries(OWNERS).map(([k, o]) => `<button type="button" data-acc-owner="${k}" class="${a.owner === k ? 'active' : ''}">${o.label}</button>`).join('')}</div></div>
-      <div class="field"><label class="label" for="acc-end">만기</label>
-        <label class="select"><select id="acc-end" class="text-input"><option value="">정하지 않음</option>${yms.map((v) => `<option value="${v}" ${v === a.end ? 'selected' : ''}>${ymLabel(v)}</option>`).join('')}</select>${CHEV_D}</label></div>
+      <h2>${name ? `${label()} 수정` : '통장 추가'}</h2>
+      ${name ? `<p class="desc">자산에 쌓인 금액 ${won(a.asset || 0)}${a.monthly ? ` · 이번 달 ${won(a.monthly)}` : ''}</p>` : `<div class="field"><span class="label">종류</span><div class="seg" role="group" aria-label="종류">${ACC_CATS.map((c) => `<button type="button" data-acc-cat="${c}" class="${a.cat === c ? 'active' : ''}">${CATS.saving[c]}</button>`).join('')}</div></div>`}
+      <div class="field"><label class="label" for="acc-name">이름</label><input id="acc-name" class="text-input" placeholder="${a.cat === 'emergency' ? '예) 반지마법공학' : '예) 하나 청년도약'}" value="${esc(a.name)}" maxlength="30" /></div>
+      <div class="field"><span class="label">누구 ${label()}</span><div class="seg" role="group" aria-label="누구">${Object.entries(OWNERS).map(([k, o]) => `<button type="button" data-acc-owner="${k}" class="${a.owner === k ? 'active' : ''}">${o.label}</button>`).join('')}</div></div>
+      ${a.cat === 'deposit' ? `<div class="field"><label class="label" for="acc-end">만기</label>
+        <label class="select"><select id="acc-end" class="text-input"><option value="">정하지 않음</option>${yms.map((v) => `<option value="${v}" ${v === a.end ? 'selected' : ''}>${ymLabel(v)}</option>`).join('')}</select>${CHEV_D}</label></div>` : ''}
       <div class="field"><label class="label" for="acc-memo">메모</label><input id="acc-memo" class="text-input" placeholder="예) 금리 4.5%, 자동이체 25일" value="${esc(a.memo || '')}" maxlength="60" /></div>
       <button class="btn" data-act="acc-save">저장</button>
       ${name ? '<div class="btn-row"><button class="btn danger" data-act="acc-hide">목록에서 빼기</button></div>' : ''}`;
     openSheet(draw(), (el) => {
       el.addEventListener('click', async (ev) => {
         const ob = ev.target.closest('[data-acc-owner]');
-        if (ob) { a.name = $('#acc-name', el).value; a.end = $('#acc-end', el).value; a.memo = $('#acc-memo', el).value; a.owner = ob.dataset.accOwner; el.innerHTML = draw(); return; }
+        const cb = ev.target.closest('[data-acc-cat]');
+        if (ob || cb) { a.name = $('#acc-name', el).value; a.end = $('#acc-end', el)?.value; a.memo = $('#acc-memo', el).value; if (ob) a.owner = ob.dataset.accOwner; if (cb) a.cat = cb.dataset.accCat; el.innerHTML = draw(); return; }
         const b = ev.target.closest('[data-act]'); if (!b) return;
+        await reload(true); // 자산 기록은 한 줄을 통째로 저장하니, 다른 폰에서 바꾼 최신 내용을 먼저 받아서 덮어쓰지 않게
         const rec = assetRec() || blankAssetRec(), accounts = { ...(rec.accounts || {}) };
         if (b.dataset.act === 'acc-hide') {
           accounts[name] = { ...(accounts[name] || {}), hidden: true }; closeSheet();
@@ -476,20 +498,20 @@
         }
         const nn = cleanName($('#acc-name', el).value);
         if (!nn) { toast('이름을 입력해 주세요'); return $('#acc-name', el).focus(); }
-        const info = { owner: a.owner, end: $('#acc-end', el).value || undefined, memo: $('#acc-memo', el).value.trim() || undefined };
+        const info = { cat: a.cat, owner: a.owner, end: $('#acc-end', el)?.value || undefined, memo: $('#acc-memo', el).value.trim() || undefined };
         const ups = [];
         let approved = rec.approved;
         if (name && nn !== name) {
           // 이름 바꾸기: 자산 기록 키 + 내역의 같은 이름 적금 (모든 달 기록 그대로, 이름만)
           approved = Object.fromEntries(Object.entries(rec.approved || {}).map(([ym, m]) => [ym, Object.fromEntries(Object.entries(m).map(([k, v]) => {
-            const r = akRest(k); return [r.includes(':') && akCat(r) === 'deposit' && akName(r) === name ? `${k.split(':')[0]}:deposit:${nn}` : k, v];
+            const r = akRest(k); return [r.includes(':') && akCat(r) === a.cat && akName(r) === name ? `${k.split(':')[0]}:${a.cat}:${nn}` : k, v];
           }))]));
-          state.entries.forEach((e) => { if (e.kind === 'saving' && catOf(e) === 'deposit' && cleanName(e.title) === name) ups.push({ ...e, title: nn }); });
+          state.entries.forEach((e) => { if (e.kind === 'saving' && catOf(e) === a.cat && cleanName(e.title) === name) ups.push({ ...e, title: nn }); });
           delete accounts[name];
         }
         accounts[nn] = { ...(accounts[nn] || {}), ...info, hidden: undefined };
         closeSheet();
-        if (await persist([{ ...rec, approved, accounts }, ...ups])) toast(name ? '적금을 고쳤어요' : '적금을 추가했어요');
+        if (await persist([{ ...rec, approved, accounts }, ...ups])) toast(name ? `${label()}을 고쳤어요` : `${label()}을 추가했어요`);
       });
     });
   }
@@ -779,16 +801,17 @@
     // ---- 자산 탭: 승인한 모은 돈만 쌓임 (시작 달부터 보는 달까지) ----
     // 통계와 같은 카드·막대 목록·막대 그래프. 자산은 언제나 가족 공통: 사람 탭·사람별 없이 종류별만
     const assetsHTML = () => {
-      const keep = () => true;
+      const keep = (k) => state.withLocked || !isLocked(akRest(k)); // 스위치를 끄면 묶인 자산은 빼고 (합계·종류별·그래프 모두)
       const upto = ['base', ...monthsUpTo(M)]; // 기존 자산은 맨 앞에 한 번 (모든 달 누적에 포함)
       const rows = (ym) => Object.entries(approvedOf(ym)).filter(([k]) => keep(k));
       const all = upto.flatMap(rows), total = all.reduce((s, [, v]) => s + v, 0);
+      const lockedSum = upto.flatMap((ym) => Object.entries(approvedOf(ym))).filter(([k]) => isLocked(akRest(k))).reduce((s2, [, v]) => s2 + v, 0);
       const byKey = (part) => { const mp = new Map(); all.forEach(([k, v]) => { const key = k.split(':')[part]; mp.set(key, (mp.get(key) || 0) + v); }); return [...mp].sort((x, z) => z[1] - x[1]); };
       const cats = byKey(1).map(([k, v]) => ({ name: assetCatName(k), value: v, icon: assetCatIcon(k) }));
       // 이름별(통장별): 내역의 저금 이름과 같은 단위로. 이름 없는 건 종류 이름으로
       const named = (() => { const mp = new Map(); all.forEach(([k, v]) => { const r = akRest(k); mp.set(r, (mp.get(r) || 0) + v); }); return [...mp].filter(([, v]) => v > 0).sort((x, z) => z[1] - x[1]); })();
       const hasNames = named.some(([r]) => r.includes(':'));
-      const accOwner = Object.fromEntries(savingAccounts().map((x) => [x.name, x.owner]));
+      const accOwner = allAccOwners();
       const ownerIc = (k) => { const ow = OWNERS[k] || OWNERS.common; return `<div class="owner-ic" style="--c:${ow.color}">${ow.label}</div>`; };
       // 쌓인 금액 추이: 최근 6개월(보는 달까지), 달마다 그 달까지의 누적. 막대를 누르면 그 달로
       let run = 0; const cum = new Map(upto.map((ym) => [ym, (run += rows(ym).reduce((s, [, v]) => s + v, 0))]));
@@ -818,12 +841,12 @@
         const rows2 = [...mp].filter(([, v]) => v > 0).sort((x, z) => z[1] - x[1]);
         // 홈과 같은 카드·줄 모양 (그림 · 금액 · 이름 / 오른쪽 종류)
         return rows2.length ? `<section class="list"><div class="group-h">${ym === 'base' ? '기존 자산' : `${Number(ym.slice(5))}월에 넣은 자산`}</div>${rows2.map(([c, v]) => `<button class="item" data-asset-edit="${ym}:${esc(c)}">${assetCatIcon(akCat(c))}
-          <div class="item-main"><div class="item-amt saving">${won(v)}</div><div class="item-title"><span>${esc(akName(c))}</span>${akCat(c) === 'deposit' && c.includes(':') ? ownerChip(accOwner[akName(c)] || 'common') : ''}</div></div>
+          <div class="item-main"><div class="item-amt saving">${won(v)}${isLocked(c) ? '<em class="tag">묶임</em>' : ''}</div><div class="item-title"><span>${esc(akName(c))}</span>${ACC_CATS.includes(akCat(c)) && c.includes(':') ? ownerChip(accOwner[akName(c)] || 'common') : ''}</div></div>
           <div class="item-sub">${c.includes(':') ? esc(assetCatName(akCat(c))) : ''}</div></button>`).join('')}</section>` : '';
       };
       return `${ask}
-        ${card(`${Number(m)}월까지 자산 <b>${won(total)}</b>${thisMonth ? `<span class="stat-sub">이번 달 +${won(thisMonth)}</span>` : ''}`, total ? `<div class="bar-list">${barRows(cats, total)}</div>` : `<p class="stat-empty">아직 자산에 넣은 돈이 없어요<br/>모은 돈(저금)을 승인하면 여기에 쌓여요</p>`)}
-        ${total && hasNames ? card('통장별', `<div class="bar-list">${barRows(named.map(([r, v]) => ({ name: akName(r), value: v, icon: assetCatIcon(akCat(r)), chip: akCat(r) === 'deposit' && r.includes(':') ? ownerChip(accOwner[akName(r)] || 'common') : '' })), total)}</div>`) : ''}
+        ${card(`${Number(m)}월까지 자산 <b>${won(total)}</b>${thisMonth ? `<span class="stat-sub">이번 달 +${won(thisMonth)}</span>` : ''}${lockedSum ? `<span class="stat-note">${state.withLocked ? `이 중 묶인 자산 ${won(lockedSum)}` : `묶인 자산 ${won(lockedSum)} 빼고`}</span>` : ''}`, total ? `<div class="bar-list">${barRows(cats, total)}</div>` : `<p class="stat-empty">아직 자산에 넣은 돈이 없어요<br/>모은 돈(저금)을 승인하면 여기에 쌓여요</p>`)}
+        ${total && hasNames ? card('통장별', `<div class="bar-list">${barRows(named.map(([r, v]) => ({ name: akName(r), value: v, icon: assetCatIcon(akCat(r)), chip: ACC_CATS.includes(akCat(r)) && r.includes(':') ? ownerChip(accOwner[akName(r)] || 'common') : '' })), total)}</div>`) : ''}
         ${total ? card('쌓인 금액', `<div class="month-chart" style="--cols:6">${months.map((x, i) => `
           <button style="grid-column:${6 - months.length + i + 1}" class="mc-col${x.ym === M ? ' on' : ''}" data-ym="${x.ym}" title="${Number(x.ym.slice(5))}월 ${won(x.v)}" aria-label="${Number(x.ym.slice(5))}월까지 ${won(x.v)}">
             <span class="mc-val">${x.ym === M ? num(x.v) : ''}</span>
@@ -835,15 +858,15 @@
 
     // ---- 설정 탭: 적금 관리 + 앱 설정 (서랍 메뉴의 설정과 같은 동작) ----
     const settingsHTML = () => {
-      const accs = savingAccounts();
       // 홈과 같은 흰 카드(.list) + 묶음 제목(.group-h) + 줄(.item: 그림 · 금액 · 이름 / 오른쪽 설명)
       const row = (act, title, sub) => `<button class="cat-row" ${act}><div class="item-main"><div class="item-amt">${title}</div>${sub ? `<div class="item-title"><span>${sub}</span></div>` : ''}</div><span class="cat-chev">${CHEV_R}</span></button>`;
-      return `
-        <section class="list"><div class="group-h">적금 관리 · 자산에 쌓인 금액</div>
-          ${accs.length ? accs.map((a) => `<button class="item" data-acc="${esc(a.name)}">${catIcon('deposit')}
+      const accSection = (cat) => { const accs = savingAccounts(cat); return `<section class="list"><div class="group-h">${CATS.saving[cat]} 관리 · 자산에 쌓인 금액</div>
+          ${accs.length ? accs.map((a) => `<button class="item" data-acc="${cat}:${esc(a.name)}">${catIcon(cat)}
             <div class="item-main"><div class="item-amt saving">${won(a.asset)}</div><div class="item-title"><span>${esc(a.name)}</span>${ownerChip(a.owner)}</div></div>
-            <div class="item-sub">${esc([a.monthly ? `매달 ${won(a.monthly)}` : '', a.end ? `만기 ${ymLabel(a.end)}` : ''].filter(Boolean).join(' · '))}</div></button>`).join('') : '<p class="empty">아직 적금이 없어요<br/>아래 적금 추가하기로 넣어보세요</p>'}
-        </section>
+            <div class="item-sub">${esc([a.monthly ? `매달 ${won(a.monthly)}` : '', a.end ? `만기 ${ymLabel(a.end)}` : ''].filter(Boolean).join(' · '))}</div></button>`).join('') : `<p class="empty">아직 ${CATS.saving[cat]}이 없어요<br/>아래 통장 추가하기로 넣어보세요</p>`}
+        </section>`; };
+      return `
+        ${ACC_CATS.map(accSection).join('')}
         <section class="list"><div class="group-h">앱</div>
           ${row('data-set="pin"', '비밀번호 변경', '숫자 4자리')}
           ${row('data-set="export"', '백업 파일 받기', 'JSON 파일로 저장')}
@@ -858,7 +881,8 @@
         <div class="topbar-side">
           ${REMOTE ? '' : '<span class="tag">이 기기 저장</span>'}
           ${state.view === 'stats' ? '<span class="tag primary">베타</span>' : ''}
-          ${fixedTab ? `<label class="switch-row"><span>지원 포함</span><button type="button" class="switch" role="switch" aria-checked="${state.fixedWithJiwon}" aria-label="고정 탭에 지원 내역 포함" data-act="toggle-jiwon"><i></i></button></label>` : ''}
+          ${state.view === 'assets' ? `<label class="switch-row"><span>묶인 자산 포함</span><button type="button" class="switch" role="switch" aria-checked="${state.withLocked}" aria-label="자산에 묶인 자산 포함" data-act="toggle-locked"><i></i></button></label>` : ''}
+          ${fixedTab && state.view !== 'assets' ? `<label class="switch-row"><span>지원 포함</span><button type="button" class="switch" role="switch" aria-checked="${state.fixedWithJiwon}" aria-label="고정 탭에 지원 내역 포함" data-act="toggle-jiwon"><i></i></button></label>` : ''}
         </div>
         <div class="topbar-side end">
           <button class="icon-btn" data-act="nav" aria-label="메뉴" title="메뉴">${MENU}</button>
@@ -900,7 +924,7 @@
     document.body.classList.toggle('view-history', state.view === 'history');
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue(state.view === 'history' ? '--surface' : '--bg').trim()); // 색은 토큰에서
     $('#add-bar').hidden = state.view === 'stats'; // 통계에서는 추가하기 버튼 숨김
-    $('#add-btn').textContent = state.view === 'assets' ? '자산 추가하기' : state.view === 'settings' ? '적금 추가하기' : '추가하기'; // 자산 화면: 자산을 직접 넣는 버튼
+    $('#add-btn').textContent = state.view === 'assets' ? '자산 추가하기' : state.view === 'settings' ? '통장 추가하기' : '추가하기'; // 자산 화면: 자산을 직접 넣는 버튼
     const dot = !state.loading && pendingMonth(); // 자산에 넣을지 물어볼 달이 있으면 자산 탭에 빨간 점
     bar.innerHTML = shown.map(([k, label, ic]) => `<button class="${state.view === k ? 'active' : ''}" data-view="${k}" aria-pressed="${state.view === k}">${ic}<span>${label}</span>${k === 'assets' && dot ? '<i class="badge" aria-label="승인할 돈 있음"></i>' : ''}${k === 'stats' ? '<i class="tag primary tab-tag">베타</i>' : ''}</button>`).join('');
   }
@@ -1155,6 +1179,7 @@
     if (t.dataset.act === 'pick-month') return openMonthPicker();
     if (t.dataset.act === 'nav') return openNav();
     if (t.dataset.owner) { state.owner = t.dataset.owner; return render(); }
+    if (t.dataset.act === 'toggle-locked') { state.withLocked = !state.withLocked; ls.set('om.withLocked', state.withLocked); return render(); }
     if (t.dataset.act === 'toggle-jiwon') {
       if (t.dataset.busy) return;
       const prev = { ...state._totals };
@@ -1164,7 +1189,7 @@
     }
     if (t.dataset.tip !== undefined) return showChartTip(t);
     if (t.dataset.approve) return approveAssets(t.dataset.approve);
-    if (t.dataset.acc !== undefined) return openAccount(t.dataset.acc);
+    if (t.dataset.acc !== undefined) { const [c, ...n] = t.dataset.acc.split(':'); return openAccount(n.join(':'), c); }
     if (t.dataset.set === 'pin') return openPinChange();
     if (t.dataset.set === 'export') return exportBackup();
     if (t.dataset.set === 'lock') return doLock();
