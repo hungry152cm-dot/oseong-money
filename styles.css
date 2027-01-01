@@ -326,6 +326,8 @@ body.view-history::before { background: var(--surface); }
 /* 카드가 아니니 줄 안쪽 여백을 줄여 내용이 화면 좌우 여백(--space-4)에 맞음. 호버 바탕은 둥글게 */
 .list.history :is(.item, .cat-row) { padding: var(--space-3); border-radius: var(--radius-s); } /* .cat-row는 불러오는 중 스켈레톤 */
 .list.history .group-h { padding: var(--space-5) var(--space-3) var(--space-1); }
+.sheet-list { margin-top: 0; } .sheet-list .group-h:first-child { padding-top: 0; } /* 바텀시트 안 목록 (자산 자세히 보기): 내역 탭과 같은 줄 */
+.sheet-list + .sheet-main { margin-top: var(--space-6); }
 /* 묶음 제목: 내역 날짜 · 통계 카드 제목 · 메뉴 묶음 이름이 같은 글자 모양을 씀 (자리·여백만 각자) */
 .group-h, .stat-title, .drawer-group { font-size: var(--fs-caption); font-weight: var(--fw-medium); color: var(--text-3); }
 .group-h { padding: var(--space-5) var(--space-5) 0; } /* 바로 아래 줄과 가깝게 */

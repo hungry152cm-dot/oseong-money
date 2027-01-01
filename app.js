@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20270101151210'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20270101151344'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -325,21 +325,47 @@
   // 추가 안 함: 그 달 저금은 물어본 것으로만 적어 두고 자산에는 안 넣음 (나중에 "자산 추가하기"로 직접 넣을 수 있음)
   const skipAssets = (ym) => approveAssets(ym, {});
   // 수정해서 추가: 줄마다 금액을 고칠 수 있는 시트 (0원이면 빼고 넣음)
+  // 자세히 보기: 홈·내역과 같은 줄(.item: 사람 배지 · 금액 · 이름 · 오른쪽 종류)로 사람별 묶어 보여줌.
+  // 줄을 누르면 그 줄 금액만 고치는 화면 → 저장하면 목록으로 (고친 줄엔 "수정" 태그, 0원은 "안 넣음")
   function openApproveEdit(ym) {
-    const rows = pendingRows(ym);
-    openSheet(`<h2>${ymLabel(ym)} 모은 돈</h2>
-      <p class="desc">금액을 고쳐서 넣을 수 있어요. 빼고 싶은 건 0원으로 두세요</p>
-      ${rows.map((r, i) => `<div class="field"><label class="label" for="ap-${i}">${esc((OWNERS[r.owner] || OWNERS.common).label)} · ${esc(r.name)}</label>
-        <div class="amount-input"><input id="ap-${i}" data-i="${i}" inputmode="numeric" autocomplete="off" placeholder="0" value="${num(r.amount)}" /><span>원</span></div></div>`).join('')}
-      <button class="btn" data-act="ap-save">자산에 추가하기</button>
-      <div class="btn-row"><button class="btn text" data-act="ap-skip">추가 안 함</button></div>`, (el) => {
-      el.addEventListener('input', (ev) => { const t = ev.target; if (t.dataset.i === undefined) return; const n = t.value.replace(/[^0-9]/g, '').slice(0, 12); t.value = n ? num(n) : ''; });
+    const rows = pendingRows(ym).map((r) => ({ ...r, value: r.amount }));
+    const total = () => rows.reduce((s2, r) => s2 + r.value, 0);
+    const listView = () => {
+      const by = new Map(); rows.forEach((r, i) => { if (!by.has(r.owner)) by.set(r.owner, []); by.get(r.owner).push([r, i]); });
+      return `<h2>${ymLabel(ym)} 모은 돈</h2>
+        <p class="desc">줄을 누르면 금액을 고칠 수 있어요</p>
+        <section class="list history sheet-list">${[...by].map(([ow, items]) => `
+          <div class="group-h">${(OWNERS[ow] || OWNERS.common).label} · ${won(items.reduce((s2, [r]) => s2 + r.value, 0))}</div>
+          ${items.map(([r, i]) => { const o = OWNERS[r.owner] || OWNERS.common; return `<button class="item" data-i="${i}">
+            <div class="owner-ic" style="--c:${o.color}">${o.label}</div>
+            <div class="item-main">
+              <div class="item-amt saving">${won(r.value)}${r.value !== r.amount ? `<em class="tag">${r.value ? '수정' : '안 넣음'}</em>` : ''}</div>
+              <div class="item-title"><span>${esc(r.name)}</span></div>
+            </div>
+            <div class="item-sub">${esc(CATS.saving[r.cat] || '기타')}</div>
+          </button>`; }).join('')}`).join('')}</section>
+        <button class="btn sheet-main" data-act="ap-save">${won(total())} 자산에 추가하기</button>
+        <div class="btn-row"><button class="btn text" data-act="ap-skip">추가 안 함</button></div>`;
+    };
+    const editView = (i) => { const r = rows[i], o = OWNERS[r.owner] || OWNERS.common; return `<h2>${esc(r.name)}</h2>
+      <p class="desc">${o.label} · ${esc(CATS.saving[r.cat] || '기타')} · 원래 ${won(r.amount)}. 빼려면 0원</p>
+      <div class="field"><label class="label" for="ap-amount">자산에 넣을 금액</label>
+        <div class="amount-input"><input id="ap-amount" inputmode="numeric" autocomplete="off" placeholder="0" value="${num(r.value)}" /><span>원</span></div></div>
+      <button class="btn" data-act="ap-row-save" data-i="${i}">저장</button>
+      <div class="btn-row"><button class="btn text" data-act="ap-back">돌아가기</button></div>`; };
+    openSheet(listView(), (el) => {
+      const show = (html) => { el.innerHTML = html; el.scrollTop = 0; };
+      el.addEventListener('input', (ev) => { const t = ev.target; if (t.id !== 'ap-amount') return; const n = t.value.replace(/[^0-9]/g, '').slice(0, 12); t.value = n ? num(n) : ''; });
       el.addEventListener('click', (ev) => {
-        if (ev.target.closest('[data-act="ap-skip"]')) { closeSheet(); return skipAssets(ym); }
-        if (!ev.target.closest('[data-act="ap-save"]')) return;
-        const amounts = {};
-        rows.forEach((r, i) => { const v = Number(($(`#ap-${i}`, el).value || '').replace(/[^0-9]/g, '')) || 0; const k = `${r.owner}:${r.cat}`; amounts[k] = (amounts[k] || 0) + v; });
-        closeSheet(); approveAssets(ym, amounts);
+        const b = ev.target.closest('button'); if (!b) return;
+        if (b.dataset.act === 'ap-skip') { closeSheet(); return skipAssets(ym); }
+        if (b.dataset.act === 'ap-back') return show(listView());
+        if (b.dataset.act === 'ap-row-save') { rows[b.dataset.i].value = Number(($('#ap-amount', el).value || '').replace(/[^0-9]/g, '')) || 0; return show(listView()); }
+        if (b.dataset.act === 'ap-save') {
+          const amounts = {}; rows.forEach((r) => { const k = `${r.owner}:${r.cat}`; amounts[k] = (amounts[k] || 0) + r.value; });
+          closeSheet(); return approveAssets(ym, amounts);
+        }
+        if (b.dataset.i !== undefined) { show(editView(Number(b.dataset.i))); $('#ap-amount', el)?.focus(); }
       });
     });
   }
