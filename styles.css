@@ -311,7 +311,7 @@ button:disabled { cursor: default; }
 
 /* 목록 */
 .list { background: var(--surface); border-radius: var(--radius-m); box-shadow: var(--shadow-m); margin-top: var(--space-8); padding: var(--space-3) 0; overflow: hidden; }
-.list + .list { margin-top: var(--space-2); } /* 지출·저금·수입(고정지출·고정저금…)은 카드를 나눔 */
+.list + .list, .stat-card + .list { margin-top: var(--space-2); } /* 지출·저금·수입(고정지출·고정저금…)은 카드를 나눔 */
 /* 내역 탭: 화면 전체가 흰 바탕, 카드 모양 없이 줄만 */
 body.view-history { background: var(--surface); }
 /* 맨 위 시계·배터리 칸: 고정된 단색 띠를 깔아 둠. 새 iOS는 이 칸 밑으로 지나가는 내용을 흐리게(블러) 보여주는데,
@@ -397,7 +397,7 @@ body.view-history::before { background: var(--surface); }
   display: flex; justify-content: center; padding-bottom: env(safe-area-inset-bottom, 0px);
   background: var(--surface); border-top: var(--border-hair) solid var(--line);
 }
-.tabbar button { flex: 1; max-width: calc(var(--layout-max-w) / 4); height: var(--tabbar-h); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-half); color: var(--text-4); font-size: var(--fs-micro); font-weight: var(--fw-medium); }
+.tabbar button { flex: 1; max-width: calc(var(--layout-max-w) / 5); height: var(--tabbar-h); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-half); color: var(--text-4); font-size: var(--fs-micro); font-weight: var(--fw-medium); }
 .tabbar svg { width: var(--icon-size); height: var(--icon-size); }
 .tabbar button.active { color: var(--text); }
 .tabbar button { position: relative; }
@@ -421,13 +421,15 @@ body.view-history::before { background: var(--surface); }
 .bar-row > :first-child { grid-row: span 2; justify-self: center; }
 .bar-row .bar { grid-column: 2 / -1; }
 .bar-row.plain > :first-child { grid-row: auto; } /* 막대 없는 줄 (자산 승인 묻기) */
-.stat-card.ask .approve-btn { margin-top: var(--space-5); }
+/* 자산 승인 묻기: 접힌 카드 → 펼치면 사람별 줄 + 버튼 */
+.ask-card + .stat-card { margin-top: var(--space-2); }
+.ask-actions { padding: var(--space-3) var(--space-5) var(--space-1); }
+.ask-actions .btn-row { margin-top: 0; }
 .cat-custom { margin-top: var(--space-3); } /* 종류 직접 입력칸 (선택지 아래) */
-.stat-card.ask .skip-btn { height: var(--control-h-s); margin-top: var(--space-2); font-size: var(--fs-body); } /* 추가 안 함: 덜 중요한 동작이라 글자 버튼 */
+.owner-chip { flex: none; } .bar-name .owner-chip { margin-left: var(--space-2); }
+.owner-chip { background: color-mix(in srgb, var(--c) var(--tint), var(--surface)); color: var(--c); } /* 누구 적금 칩: 사람 색을 옅게 깐 태그 (사람 배지와 같은 색) */
+.ask-actions .skip-btn { height: var(--control-h-s); margin-top: var(--space-2); font-size: var(--fs-body); } /* 추가 안 함: 덜 중요한 동작이라 글자 버튼 */
 .bar-name small { margin-left: var(--space-1); font-size: var(--fs-caption); color: var(--text-3); }
-.rec-row { justify-content: flex-start; gap: var(--space-3); padding: var(--space-3) 0; font-size: var(--fs-body); } /* 넣은 자산 한 줄 (서랍 메뉴 줄과 같은 부품) */
-.rec-row .bar-name { flex: 1; } .rec-row .bar-val { font-weight: var(--fw-bold); }
-.stat-card.ask .ask-total { margin-top: var(--space-4); text-align: right; } /* 승인 묻기: 줄들 아래 합계 */
 .bar-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-body); font-weight: var(--fw-medium); }
 .bar-val { font-size: var(--fs-body); font-weight: var(--fw-semibold); white-space: nowrap; }
 .bar-val small { margin-left: var(--space-2); font-size: var(--fs-caption); font-weight: var(--fw-regular); color: var(--text-3); }

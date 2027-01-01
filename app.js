@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20270101152245'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20270101152652'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -33,12 +33,12 @@
       food: '식비', house: '주거·관리비', transport: '교통·차량', insurance: '보험·통신', subscribe: '구독', /* 통신(phone)은 보험과 합침: 아래 CAT_MERGE */
       edu: '교육·육아', health: '쇼핑', living: '생활·의료', /* 키(health·living)는 저장값이라 그대로, 이름·그림만 바꿈 */ event: '경조사·선물', leisure: '여가·외식', etc: '기타',
     },
-    saving: { deposit: '적금', savings: '예금', invest: '투자', emergency: '비상금', etc: '기타' },
+    saving: { deposit: '적금', housing: '청약', savings: '예금', invest: '투자', emergency: '비상금', etc: '기타' }, // housing = 청약통장 (그림: 정원 있는 집)
     income: { salary: '월급', side: '부수입', etc: '기타' },
   };
   // 카테고리 그림: Fluent Emoji Flat(마이크로소프트, MIT) 납작한 그림. 파일은 emoji/<카테고리 키>.svg
   // 그림마다 가장 많이 쓰인 선명한 색(그림에서 자동 추출). 이 색을 --tint 만큼 옅게 깔아 칸 바탕으로 씀
-  const CAT_MAIN = {"deposit": "#f9c23c", "edu": "#321b41", "emergency": "#8d65c5", "etc": "#fac87c", "event": "#fcd53f", "fixed": "#f8312f", "food": "#c9c0d4", "health": "#00a6ed", "house": "#f3c07b", "insurance": "#00a6ed", "invest": "#319fe7", "leisure": "#7d4533", "living": "#fcd53f", "normal": "#00a6ed", "phone": "#321b41", "salary": "#f3c07b", "savings": "#321b41", "side": "#aeddff", "subscribe": "#83cbff", "transport": "#f8312f"};
+  const CAT_MAIN = {"deposit": "#f9c23c", "edu": "#321b41", "emergency": "#8d65c5", "etc": "#fac87c", "event": "#fcd53f", "fixed": "#f8312f", "food": "#c9c0d4", "health": "#00a6ed", "house": "#f3c07b", "housing": "#00d26a", "insurance": "#00a6ed", "invest": "#319fe7", "leisure": "#7d4533", "living": "#fcd53f", "normal": "#00a6ed", "phone": "#321b41", "salary": "#f3c07b", "savings": "#321b41", "side": "#aeddff", "subscribe": "#83cbff", "transport": "#f8312f"};
   const CAT_SOFT = new Set(['fixed']); // 바탕이 너무 진해 보이는 그림은 한 단계 옅게 (--tint-soft)
   const catIcon = (key) => `<div class="cat-ic${CAT_SOFT.has(key) ? ' soft' : ''}" style="--c:${CAT_MAIN[key] || 'var(--text-3)'}"><img src="emoji/${key}.svg?v=${APP_VERSION}" alt="" width="20" height="20" decoding="sync" /></div>`; // 미리 받아 둔 그림이라 바로 그림 (async면 다시 그릴 때 한 순간 빈칸)
   // 카테고리 그림을 로그인하자마자 미리 받아 둠 → 처음 줄을 펼칠 때 그림이 늦게 뜨지 않음
@@ -102,6 +102,7 @@
   const IC_HOME = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>';
   const IC_STATS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>';
   const IC_ASSET = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 7V5a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4M3 6v12a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/><path d="M21 12h-4a2 2 0 0 0 0 4h4z"/></svg>'; // 지갑
+  const IC_GEAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>'; // 톱니바퀴
   const IC_LIST = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>';
   const REFRESH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4.5h-4.5"/></svg>';
   const MENU = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
@@ -284,6 +285,7 @@
     const set = new Set();
     state.entries.forEach((e) => { if (e.kind === 'saving' && catOf(e) === cat && e.title) set.add(cleanName(e.title)); });
     Object.values(assetRec()?.approved || {}).forEach((m) => Object.keys(m).forEach((k) => { const r = akRest(k); if (r.includes(':') && akCat(r) === cat) set.add(akName(r)); }));
+    if (cat === 'deposit') Object.entries(accMeta()).forEach(([n, v]) => { if (!v.hidden) set.add(n); }); // 설정 › 적금 관리에서 추가한 적금
     return [...set].filter(Boolean).sort((a, b) => a.localeCompare(b, 'ko'));
   }
   const ymLabel = (ym) => (ym === 'base' ? '기존 자산' : `${ym.slice(0, 4)}년 ${Number(ym.slice(5))}월`);
@@ -410,6 +412,72 @@
           approved[ym] = m;
         });
         if (await persist([rec])) toast(v > 0 ? '자산을 고쳤어요' : '자산에서 지웠어요');
+      });
+    });
+  }
+
+  // ================= 적금 관리 (설정 탭) =================
+  // 적금 목록 = 내역의 적금 이름 + 자산의 적금 이름 + 직접 추가한 적금(accounts). 이름이 같으면 같은 적금
+  // accounts[이름] = { end: 만기 YYYY-MM, memo, hidden: 목록에서 숨김 }
+  const accMeta = () => assetRec()?.accounts || {};
+  // 누구 적금인지 이름 옆 칩 (사람 색 태그)
+  const ownerChip = (ow) => { const o = OWNERS[ow] || OWNERS.common; return `<em class="tag owner-chip" style="--c:${o.color}">${o.label}</em>`; };
+  function savingAccounts() {
+    const map = new Map(), add = (n) => { n = cleanName(n); if (n && !map.has(n)) map.set(n, { name: n, monthly: 0, asset: 0 }); return map.get(n); };
+    const thisYM = todayStr().slice(0, 7);
+    state.entries.forEach((e) => { if (e.kind === 'saving' && catOf(e) === 'deposit' && e.title) add(e.title); });
+    monthOccs(thisYM).forEach((o) => { if (o.e.kind === 'saving' && catOf(o.e) === 'deposit' && o.title) { const a = add(o.title); if (a) a.monthly += Number(o.amount || 0); } });
+    Object.values(assetRec()?.approved || {}).forEach((m) => Object.entries(m).forEach(([k, v]) => { const r = akRest(k); if (akCat(r) === 'deposit' && r.includes(':')) add(akName(r)).asset += v; }));
+    Object.keys(accMeta()).forEach((n) => add(n));
+    const meta = accMeta();
+    // 누구 적금: 직접 정한 것 > 내역에 가장 많이 적힌 사람 > 자산 기록의 사람 > 공통
+    const votes = new Map(), vote = (n, ow) => { n = cleanName(n); if (!n || !OWNERS[ow]) return; if (!votes.has(n)) votes.set(n, {}); const v = votes.get(n); v[ow] = (v[ow] || 0) + 1; };
+    state.entries.forEach((e) => { if (e.kind === 'saving' && catOf(e) === 'deposit') vote(e.title, e.owner); });
+    Object.values(assetRec()?.approved || {}).forEach((m) => Object.keys(m).forEach((k) => { const r = akRest(k), ow = k.split(':')[0]; if (akCat(r) === 'deposit' && r.includes(':') && ow !== 'common') vote(akName(r), ow); }));
+    const ownerOf = (n) => meta[n]?.owner || Object.entries(votes.get(n) || {}).sort((x, z) => z[1] - x[1])[0]?.[0] || 'common';
+    return [...map.values()].filter((a) => !meta[a.name]?.hidden).map((a) => ({ ...a, ...(meta[a.name] || {}), owner: ownerOf(a.name) })).sort((x, z) => z.asset - x.asset || x.name.localeCompare(z.name, 'ko'));
+  }
+  // 적금 추가·수정: 이름 · 만기 · 메모. 이름을 바꾸면 내역의 같은 이름 적금과 자산 기록도 같이 바뀜
+  function openAccount(name) {
+    const a = name ? (savingAccounts().find((x) => x.name === name) || { name, owner: 'common' }) : { name: '', owner: 'common' };
+    const last = addMonth(todayStr().slice(0, 7), 12 * 10), yms = monthsUpTo(last);
+    const draw = () => `
+      <h2>${name ? '적금 수정' : '적금 추가'}</h2>
+      ${name ? `<p class="desc">자산에 쌓인 금액 ${won(a.asset || 0)}${a.monthly ? ` · 이번 달 ${won(a.monthly)}` : ''}</p>` : ''}
+      <div class="field"><label class="label" for="acc-name">이름</label><input id="acc-name" class="text-input" placeholder="예) 하나 청년도약" value="${esc(a.name)}" maxlength="30" /></div>
+      <div class="field"><span class="label">누구 적금</span><div class="seg" role="group" aria-label="누구 적금">${Object.entries(OWNERS).map(([k, o]) => `<button type="button" data-acc-owner="${k}" class="${a.owner === k ? 'active' : ''}">${o.label}</button>`).join('')}</div></div>
+      <div class="field"><label class="label" for="acc-end">만기</label>
+        <label class="select"><select id="acc-end" class="text-input"><option value="">정하지 않음</option>${yms.map((v) => `<option value="${v}" ${v === a.end ? 'selected' : ''}>${ymLabel(v)}</option>`).join('')}</select>${CHEV_D}</label></div>
+      <div class="field"><label class="label" for="acc-memo">메모</label><input id="acc-memo" class="text-input" placeholder="예) 금리 4.5%, 자동이체 25일" value="${esc(a.memo || '')}" maxlength="60" /></div>
+      <button class="btn" data-act="acc-save">저장</button>
+      ${name ? '<div class="btn-row"><button class="btn danger" data-act="acc-hide">목록에서 빼기</button></div>' : ''}`;
+    openSheet(draw(), (el) => {
+      el.addEventListener('click', async (ev) => {
+        const ob = ev.target.closest('[data-acc-owner]');
+        if (ob) { a.name = $('#acc-name', el).value; a.end = $('#acc-end', el).value; a.memo = $('#acc-memo', el).value; a.owner = ob.dataset.accOwner; el.innerHTML = draw(); return; }
+        const b = ev.target.closest('[data-act]'); if (!b) return;
+        const rec = assetRec() || blankAssetRec(), accounts = { ...(rec.accounts || {}) };
+        if (b.dataset.act === 'acc-hide') {
+          accounts[name] = { ...(accounts[name] || {}), hidden: true }; closeSheet();
+          if (await persist([{ ...rec, accounts }])) toast('목록에서 뺐어요 (내역·자산 기록은 그대로예요)');
+          return;
+        }
+        const nn = cleanName($('#acc-name', el).value);
+        if (!nn) { toast('이름을 입력해 주세요'); return $('#acc-name', el).focus(); }
+        const info = { owner: a.owner, end: $('#acc-end', el).value || undefined, memo: $('#acc-memo', el).value.trim() || undefined };
+        const ups = [];
+        let approved = rec.approved;
+        if (name && nn !== name) {
+          // 이름 바꾸기: 자산 기록 키 + 내역의 같은 이름 적금 (모든 달 기록 그대로, 이름만)
+          approved = Object.fromEntries(Object.entries(rec.approved || {}).map(([ym, m]) => [ym, Object.fromEntries(Object.entries(m).map(([k, v]) => {
+            const r = akRest(k); return [r.includes(':') && akCat(r) === 'deposit' && akName(r) === name ? `${k.split(':')[0]}:deposit:${nn}` : k, v];
+          }))]));
+          state.entries.forEach((e) => { if (e.kind === 'saving' && catOf(e) === 'deposit' && cleanName(e.title) === name) ups.push({ ...e, title: nn }); });
+          delete accounts[name];
+        }
+        accounts[nn] = { ...(accounts[nn] || {}), ...info, hidden: undefined };
+        closeSheet();
+        if (await persist([{ ...rec, approved, accounts }, ...ups])) toast(name ? '적금을 고쳤어요' : '적금을 추가했어요');
       });
     });
   }
@@ -659,7 +727,7 @@
     const barRows = (rows, total) => rows.map((r) => {
       const pct = total ? Math.round((r.value / total) * 100) : 0;
       return `<div class="bar-row" title="${esc(r.name)} ${won(r.value)} (${pct}%)">
-        ${r.icon}<span class="bar-name">${esc(r.name)}</span><span class="bar-val">${won(r.value)}<small>${pct}%</small></span>
+        ${r.icon}<span class="bar-name">${esc(r.name)}${r.chip || ''}</span><span class="bar-val">${won(r.value)}<small>${pct}%</small></span>
         <div class="bar" role="presentation"><i style="width:${total ? (r.value / total) * 100 : 0}%"></i></div>
       </div>`;
     }).join('');
@@ -707,6 +775,7 @@
       // 이름별(통장별): 내역의 저금 이름과 같은 단위로. 이름 없는 건 종류 이름으로
       const named = (() => { const mp = new Map(); all.forEach(([k, v]) => { const r = akRest(k); mp.set(r, (mp.get(r) || 0) + v); }); return [...mp].filter(([, v]) => v > 0).sort((x, z) => z[1] - x[1]); })();
       const hasNames = named.some(([r]) => r.includes(':'));
+      const accOwner = Object.fromEntries(savingAccounts().map((x) => [x.name, x.owner]));
       const ownerIc = (k) => { const ow = OWNERS[k] || OWNERS.common; return `<div class="owner-ic" style="--c:${ow.color}">${ow.label}</div>`; };
       // 쌓인 금액 추이: 최근 6개월(보는 달까지), 달마다 그 달까지의 누적. 막대를 누르면 그 달로
       let run = 0; const cum = new Map(upto.map((ym) => [ym, (run += rows(ym).reduce((s, [, v]) => s + v, 0))]));
@@ -718,21 +787,30 @@
       const pm = pendingMonth(), pend = pm ? pendingOf(pm) : {};
       const pendBy = new Map(); Object.entries(pend).forEach(([k, v]) => { const ow = k.split(':')[0]; pendBy.set(ow, (pendBy.get(ow) || 0) + v); });
       const again = pm && Object.keys(seenOf(pm)).length; // 이미 정리한 달에 저금을 더 넣은 경우
-      const ask = pm ? card(`${pm.slice(0, 4) !== todayStr().slice(0, 4) ? `${pm.slice(0, 4)}년 ` : ''}${Number(pm.slice(5))}월 ${again ? '더 ' : ''}모은 돈을 자산에 추가할까요?`,
-        // 요약: 사람별 건수·합계만. 하나하나 보기·고치기는 "자세히 보기" 바텀시트에서
-        `<div class="bar-list">${(() => { const cnt = new Map(); pendingRows(pm).forEach((r) => cnt.set(r.owner, (cnt.get(r.owner) || 0) + 1)); return [...pendBy].sort((x, z) => z[1] - x[1]).map(([k, v]) => `<div class="bar-row plain">${ownerIc(k)}<span class="bar-name">${(OWNERS[k] || OWNERS.common).label} 저금 <small>${cnt.get(k) || 0}건</small></span><span class="bar-val">${won(v)}</span></div>`).join(''); })()}</div>
-        <p class="stat-sub ask-total">합계 ${won([...pendBy].reduce((s2, [, v]) => s2 + v, 0))}</p>
-        <div class="btn-row approve-btn"><button class="btn ghost" data-approve-edit="${pm}">자세히 보기</button><button class="btn" data-approve="${pm}">추가하기</button></div>
-        <button class="btn text skip-btn" data-approve-skip="${pm}">추가 안 함</button>`, ' ask') : '';
+      // 접힌 카드(홈 카테고리 줄과 같은 모양): 제목 + 합계 › 누르면 펼쳐서 사람별 요약 + 버튼
+      const askOpen = state.askOpen === pm;
+      const cnt = new Map(); if (pm) pendingRows(pm).forEach((r) => cnt.set(r.owner, (cnt.get(r.owner) || 0) + 1));
+      const ask = pm ? `<section class="list ask-card">
+        <button class="cat-row ${askOpen ? 'open' : ''}" data-act="ask-toggle" aria-expanded="${askOpen}">
+          <div class="item-main"><div class="item-amt saving">${won([...pendBy].reduce((s2, [, v]) => s2 + v, 0))}</div><div class="item-title"><span>${pm.slice(0, 4) !== todayStr().slice(0, 4) ? `${pm.slice(0, 4)}년 ` : ''}${Number(pm.slice(5))}월 ${again ? '더 ' : ''}모은 돈을 자산에 추가할까요?</span></div></div>
+          <span class="cat-chev">${CHEV_R}</span>
+        </button>
+        ${askOpen ? `<div class="cat-items">${[...pendBy].sort((x, z) => z[1] - x[1]).map(([k, v]) => `<div class="cat-row static">${ownerIc(k)}<div class="item-main"><div class="item-amt saving">${won(v)}</div><div class="item-title"><span>${(OWNERS[k] || OWNERS.common).label} 저금 · ${cnt.get(k) || 0}건</span></div></div></div>`).join('')}
+          <div class="ask-actions"><div class="btn-row"><button class="btn ghost" data-approve-edit="${pm}">자세히 보기</button><button class="btn" data-approve="${pm}">추가하기</button></div>
+          <button class="btn text skip-btn" data-approve-skip="${pm}">추가 안 함</button></div></div>` : ''}
+      </section>` : '';
       // 넣은 자산 기록: 기존 자산 + 보는 달. 줄을 누르면 고치거나 지움
       const recCard = (ym) => {
         const mp = new Map(); Object.entries(approvedOf(ym)).forEach(([k, v]) => { const c = akRest(k); mp.set(c, (mp.get(c) || 0) + v); });
         const rows2 = [...mp].filter(([, v]) => v > 0).sort((x, z) => z[1] - x[1]);
-        return rows2.length ? card(`${ym === 'base' ? '기존 자산' : `${Number(ym.slice(5))}월에 넣은 자산`}`, `<div class="rec-list">${rows2.map(([c, v]) => `<button class="menu-item rec-row" data-asset-edit="${ym}:${esc(c)}">${assetCatIcon(akCat(c))}<span class="bar-name">${esc(akName(c))}${c.includes(':') ? `<small>${esc(assetCatName(akCat(c)))}</small>` : ''}</span><span class="bar-val">${won(v)}</span><span class="cat-chev">${CHEV_R}</span></button>`).join('')}</div>`) : '';
+        // 홈과 같은 카드·줄 모양 (그림 · 금액 · 이름 / 오른쪽 종류)
+        return rows2.length ? `<section class="list"><div class="group-h">${ym === 'base' ? '기존 자산' : `${Number(ym.slice(5))}월에 넣은 자산`}</div>${rows2.map(([c, v]) => `<button class="item" data-asset-edit="${ym}:${esc(c)}">${assetCatIcon(akCat(c))}
+          <div class="item-main"><div class="item-amt saving">${won(v)}</div><div class="item-title"><span>${esc(akName(c))}</span>${akCat(c) === 'deposit' && c.includes(':') ? ownerChip(accOwner[akName(c)] || 'common') : ''}</div></div>
+          <div class="item-sub">${c.includes(':') ? esc(assetCatName(akCat(c))) : ''}</div></button>`).join('')}</section>` : '';
       };
       return `${ask}
         ${card(`${Number(m)}월까지 자산 <b>${won(total)}</b>${thisMonth ? `<span class="stat-sub">이번 달 +${won(thisMonth)}</span>` : ''}`, total ? `<div class="bar-list">${barRows(cats, total)}</div>` : `<p class="stat-empty">아직 자산에 넣은 돈이 없어요<br/>모은 돈(저금)을 승인하면 여기에 쌓여요</p>`)}
-        ${total && hasNames ? card('통장별', `<div class="bar-list">${barRows(named.map(([r, v]) => ({ name: akName(r), value: v, icon: assetCatIcon(akCat(r)) })), total)}</div>`) : ''}
+        ${total && hasNames ? card('통장별', `<div class="bar-list">${barRows(named.map(([r, v]) => ({ name: akName(r), value: v, icon: assetCatIcon(akCat(r)), chip: akCat(r) === 'deposit' && r.includes(':') ? ownerChip(accOwner[akName(r)] || 'common') : '' })), total)}</div>`) : ''}
         ${total ? card('쌓인 금액', `<div class="month-chart" style="--cols:6">${months.map((x, i) => `
           <button style="grid-column:${6 - months.length + i + 1}" class="mc-col${x.ym === M ? ' on' : ''}" data-ym="${x.ym}" title="${Number(x.ym.slice(5))}월 ${won(x.v)}" aria-label="${Number(x.ym.slice(5))}월까지 ${won(x.v)}">
             <span class="mc-val">${x.ym === M ? num(x.v) : ''}</span>
@@ -740,6 +818,24 @@
             <span class="mc-label">${Number(x.ym.slice(5))}월</span>
           </button>`).join('')}</div>`) : ''}
         ${recCard(M)}${recCard('base')}`;
+    };
+
+    // ---- 설정 탭: 적금 관리 + 앱 설정 (서랍 메뉴의 설정과 같은 동작) ----
+    const settingsHTML = () => {
+      const accs = savingAccounts();
+      // 홈과 같은 흰 카드(.list) + 묶음 제목(.group-h) + 줄(.item: 그림 · 금액 · 이름 / 오른쪽 설명)
+      const row = (act, title, sub) => `<button class="cat-row" ${act}><div class="item-main"><div class="item-amt">${title}</div>${sub ? `<div class="item-title"><span>${sub}</span></div>` : ''}</div><span class="cat-chev">${CHEV_R}</span></button>`;
+      return `
+        <section class="list"><div class="group-h">적금 관리 · 자산에 쌓인 금액</div>
+          ${accs.length ? accs.map((a) => `<button class="item" data-acc="${esc(a.name)}">${catIcon('deposit')}
+            <div class="item-main"><div class="item-amt saving">${won(a.asset)}</div><div class="item-title"><span>${esc(a.name)}</span>${ownerChip(a.owner)}</div></div>
+            <div class="item-sub">${esc([a.monthly ? `매달 ${won(a.monthly)}` : '', a.end ? `만기 ${ymLabel(a.end)}` : ''].filter(Boolean).join(' · '))}</div></button>`).join('') : '<p class="empty">아직 적금이 없어요<br/>아래 적금 추가하기로 넣어보세요</p>'}
+        </section>
+        <section class="list"><div class="group-h">앱</div>
+          ${row('data-set="pin"', '비밀번호 변경', '숫자 4자리')}
+          ${row('data-set="export"', '백업 파일 받기', 'JSON 파일로 저장')}
+          ${row('data-set="lock"', '잠그기', '비밀번호 다시 입력')}
+        </section>`;
     };
 
     const tab = (k, label) => `<button class="${state.owner === k ? 'active' : ''}" data-owner="${k}" aria-pressed="${state.owner === k}">${label}</button>`;
@@ -756,15 +852,15 @@
         </div>
       </header>
 
-      <div class="month-nav">
+      <div class="month-nav"${state.view === 'settings' ? ' hidden' : ''}>
         <button class="icon-btn" data-act="prev" aria-label="${yearMode() ? '이전 해' : '이전 달'}" title="${yearMode() ? '이전 해' : '이전 달'}"${(yearMode() ? y <= START_YM.slice(0, 4) : M <= START_YM) ? ' disabled' : ''}>${CHEV_L}</button>
         <button class="month-title" data-act="pick-month" aria-label="년·월 고르기">${yearMode() ? `${y}년` : `${y !== todayStr().slice(0, 4) || state.view === 'history' ? `${y}년 ` : ''}${Number(m)}월`}</button>
         <button class="icon-btn" data-act="next" aria-label="${yearMode() ? '다음 해' : '다음 달'}" title="${yearMode() ? '다음 해' : '다음 달'}">${CHEV_R}</button>
       </div>
 
-      <nav class="owner-tabs" style="--n:${TAB_ORDER.length}"${state.view === 'assets' ? ' hidden' : ''}><i class="tab-thumb" style="--i:${state._tabAt ?? TAB_ORDER.indexOf(state.owner)}"></i>${TAB_ORDER.map((k) => tab(k, TAB_LABELS[k])).join('')}</nav>
+      <nav class="owner-tabs" style="--n:${TAB_ORDER.length}"${state.view === 'assets' || state.view === 'settings' ? ' hidden' : ''}><i class="tab-thumb" style="--i:${state._tabAt ?? TAB_ORDER.indexOf(state.owner)}"></i>${TAB_ORDER.map((k) => tab(k, TAB_LABELS[k])).join('')}</nav>
 
-      ${state.loading ? (state.skeleton ? skeletonHTML() : '') : state.view === 'stats' ? statsHTML() : state.view === 'assets' ? assetsHTML() : state.view === 'history' ? historyHTML() : `
+      ${state.loading ? (state.skeleton ? skeletonHTML() : '') : state.view === 'stats' ? statsHTML() : state.view === 'assets' ? assetsHTML() : state.view === 'settings' ? settingsHTML() : state.view === 'history' ? historyHTML() : `
       ${heroHTML(false)}
 
       ${groups.length ? groups.map(([title, g]) => `<section class="list" data-list="${title}">${g.map(groupHTML).join('')}</section>`).join('') : EMPTY}`}
@@ -780,7 +876,7 @@
 
   // ================= 아래 탭 (홈 · 통계 · 자산 · 내역) =================
   // 메뉴 스위치 하나로 아래 탭 전체를 켜고 끔. 끄면 홈만 보임
-  const VIEWS = [['home', '홈', IC_HOME], ['stats', '통계', IC_STATS], ['assets', '자산', IC_ASSET], ['history', '내역', IC_LIST]];
+  const VIEWS = [['home', '홈', IC_HOME], ['stats', '통계', IC_STATS], ['assets', '자산', IC_ASSET], ['history', '내역', IC_LIST], ['settings', '설정', IC_GEAR]];
   function renderTabbar() {
     const shown = state.tabbar ? VIEWS : VIEWS.slice(0, 1);
     if (!shown.some(([k]) => k === state.view)) state.view = 'home';
@@ -791,7 +887,7 @@
     document.body.classList.toggle('view-history', state.view === 'history');
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue(state.view === 'history' ? '--surface' : '--bg').trim()); // 색은 토큰에서
     $('#add-bar').hidden = state.view === 'stats'; // 통계에서는 추가하기 버튼 숨김
-    $('#add-btn').textContent = state.view === 'assets' ? '자산 추가하기' : '추가하기'; // 자산 화면: 자산을 직접 넣는 버튼
+    $('#add-btn').textContent = state.view === 'assets' ? '자산 추가하기' : state.view === 'settings' ? '적금 추가하기' : '추가하기'; // 자산 화면: 자산을 직접 넣는 버튼
     const dot = !state.loading && pendingMonth(); // 자산에 넣을지 물어볼 달이 있으면 자산 탭에 빨간 점
     bar.innerHTML = shown.map(([k, label, ic]) => `<button class="${state.view === k ? 'active' : ''}" data-view="${k}" aria-pressed="${state.view === k}">${ic}<span>${label}</span>${k === 'assets' && dot ? '<i class="badge" aria-label="승인할 돈 있음"></i>' : ''}${k === 'stats' ? '<i class="tag primary tab-tag">베타</i>' : ''}</button>`).join('');
   }
@@ -984,7 +1080,8 @@
   let swipe = null;
   // 화면 어디서 밀어도 됨 (내용이 짧은 탭에서 아래 빈 곳을 밀어도). 시트·메뉴가 열려 있거나 잠금 화면이면 무시
   window.addEventListener('touchstart', (e) => {
-    if (e.touches.length !== 1 || state.loading || $('#app').hidden || sheetOpen()) { swipe = null; return; }
+    // 자산·설정 화면은 사람 탭이 없으니 밀어도 안 바뀜
+    if (e.touches.length !== 1 || state.loading || $('#app').hidden || sheetOpen() || state.view === 'assets' || state.view === 'settings') { swipe = null; return; }
     swipe = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() };
   }, { passive: true });
   window.addEventListener('touchend', (e) => {
@@ -1055,6 +1152,11 @@
     }
     if (t.dataset.tip !== undefined) return showChartTip(t);
     if (t.dataset.approve) return approveAssets(t.dataset.approve);
+    if (t.dataset.acc !== undefined) return openAccount(t.dataset.acc);
+    if (t.dataset.set === 'pin') return openPinChange();
+    if (t.dataset.set === 'export') return exportBackup();
+    if (t.dataset.set === 'lock') return doLock();
+    if (t.dataset.act === 'ask-toggle') { state.askOpen = state.askOpen ? null : t.closest('.ask-card') && pendingMonth(); return render(); }
     if (t.dataset.approveSkip) return skipAssets(t.dataset.approveSkip);
     if (t.dataset.approveEdit) return openApproveEdit(t.dataset.approveEdit);
     if (t.dataset.assetEdit) { const [ym, ...rest] = t.dataset.assetEdit.split(':'); const c = rest.join(':'); return openAssetEdit(ym, c); }
@@ -1063,7 +1165,7 @@
     if (t.dataset.cat) return toggleCat(t);
     if (t.dataset.key) { const o = state._occs.find((x) => x.key === t.dataset.key); if (o) openForm(o); }
   });
-  $('#add-btn').addEventListener('click', () => (state.view === 'assets' ? openAssetForm() : openForm(null)));
+  $('#add-btn').addEventListener('click', () => (state.view === 'assets' ? openAssetForm() : state.view === 'settings' ? openAccount(null) : openForm(null)));
 
   // ================= 바텀시트 공통 =================
   let sheetResolve = null;
