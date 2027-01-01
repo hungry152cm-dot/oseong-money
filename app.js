@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20270101153355'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20270101153642'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -649,18 +649,19 @@
       });
       return [...map.values()].sort((x, y) => y.total - x.total);
     };
-    // 고정지출 / 일반지출 줄: 열면 내역 대신 카테고리별 합계 줄이 나옴
-    const splitRow = (key, name, pick) => {
-      const items = list.filter((o) => o.e.kind === 'expense' && pick(o));
-      return items.length ? { kind: 'expense', cat: key, name, items, total: sum(items), cats: groupBy('expense', pick, key) } : null;
+    // 고정 / 일반 줄 (지출·저금·수입 모두 같은 모양): 열면 내역 대신 카테고리별 합계 줄이 나옴
+    const splitRow = (kind, key, name, pick) => {
+      const items = list.filter((o) => o.e.kind === kind && pick(o));
+      return items.length ? { kind, cat: key, name, items, total: sum(items), cats: groupBy(kind, pick, key) } : null;
     };
+    const splitRows = (kind) => [splitRow(kind, 'fixed', `고정${KINDS[kind].label}`, (o) => isFixed(o.e)), splitRow(kind, 'normal', `일반${KINDS[kind].label}`, (o) => !isFixed(o.e))].filter(Boolean);
     const sections = fixedTab
       ? [['고정지출', groupBy('expense')], ['고정저금', groupBy('saving')], ['고정수입', groupBy('income')]]
       : [
-        // 지출은 카테고리 대신 '고정지출' / '일반지출' 두 줄
-        [KINDS.expense.label, [splitRow('fixed', '고정지출', (o) => isFixed(o.e)), splitRow('normal', '일반지출', (o) => !isFixed(o.e))].filter(Boolean)],
-        [KINDS.saving.label, groupBy('saving')],
-        [KINDS.income.label, groupBy('income')],
+        // 지출·저금·수입 모두 카테고리 대신 '고정○○' / '일반○○' 줄 (있는 것만). 열면 카테고리별 합계
+        [KINDS.expense.label, splitRows('expense')],
+        [KINDS.saving.label, splitRows('saving')],
+        [KINDS.income.label, splitRows('income')],
       ];
     const groups = sections.filter(([, g]) => g.length);
     catInner.clear();
