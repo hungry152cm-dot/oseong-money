@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20270101142632'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20270101144736'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -101,6 +101,7 @@
   const CLOSE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   const IC_HOME = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>';
   const IC_STATS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>';
+  const IC_ASSET = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 7V5a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4M3 6v12a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/><path d="M21 12h-4a2 2 0 0 0 0 4h4z"/></svg>'; // 지갑
   const IC_LIST = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>';
   const REFRESH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4.5h-4.5"/></svg>';
   const MENU = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
@@ -506,6 +507,32 @@
           </button>`).join('')}<div class="chart-tip" role="status" hidden></div></div>`) : ''}`; // 연도별 막대는 누르면 말풍선만 (달로 넘어가지 않음)
     };
 
+    // ---- 자산 탭: 시작 달부터 보는 달까지 쌓인 돈 (저금 누적) ----
+    // 통계와 같은 카드·막대 목록·막대 그래프를 씀. 사람 탭도 그대로 따름
+    const assetsHTML = () => {
+      const upto = Array.from({ length: 240 }, (_, i) => addMonth(START_YM, i)).filter((ym) => ym <= M).slice(0, 240);
+      const savAt = (ym) => monthOccs(ym).filter((o) => o.e.kind === 'saving' && pick(o));
+      const all = upto.flatMap(savAt), total = sum(all);
+      const byKey = (keyOf) => { const mp = new Map(); all.forEach((o) => { const k = keyOf(o); mp.set(k, (mp.get(k) || 0) + Number(o.amount || 0)); }); return [...mp].sort((a, b) => b[1] - a[1]); };
+      const cats = byKey((o) => catOf(o.e)).map(([k, v]) => ({ name: CATS.saving[k], value: v, icon: catIcon(k) }));
+      const people = byKey((o) => o.e.owner).map(([k, v]) => { const ow = OWNERS[k] || OWNERS.common; return { name: ow.label, value: v, icon: `<div class="owner-ic" style="--c:${ow.color}">${ow.label}</div>` }; });
+      // 쌓인 금액 추이: 최근 6개월(보는 달까지), 달마다 그 달까지의 누적. 막대를 누르면 그 달로
+      let run = 0; const cum = new Map(upto.map((ym) => [ym, (run += sum(savAt(ym)))]));
+      const months = Array.from({ length: 6 }, (_, i) => addMonth(M, i - 5)).filter((ym) => ym >= START_YM).map((ym) => ({ ym, v: cum.get(ym) || 0 }));
+      const max = Math.max(...months.map((x) => x.v), 1);
+      const thisMonth = sum(savAt(M));
+      const card = (title, body) => `<section class="stat-card"><h3 class="stat-title">${title}</h3>${body}</section>`;
+      return `
+        ${card(`${Number(m)}월까지 모은 돈 <b>${won(total)}</b>${total ? `<span class="stat-sub">이번 달 +${won(thisMonth)}</span>` : ''}`, total ? `<div class="bar-list">${barRows(cats, total)}</div>` : `<p class="stat-empty">아직 모은 돈이 없어요<br/>저금 내역을 넣으면 여기에 쌓여요</p>`)}
+        ${total && people.length > 1 ? card('사람별', `<div class="bar-list">${barRows(people, total)}</div>`) : ''}
+        ${total ? card('쌓인 금액', `<div class="month-chart" style="--cols:6">${months.map((x, i) => `
+          <button style="grid-column:${6 - months.length + i + 1}" class="mc-col${x.ym === M ? ' on' : ''}" data-ym="${x.ym}" title="${Number(x.ym.slice(5))}월 ${won(x.v)}" aria-label="${Number(x.ym.slice(5))}월까지 ${won(x.v)}">
+            <span class="mc-val">${x.ym === M ? num(x.v) : ''}</span>
+            <span class="mc-bar saving"><i style="height:${(x.v / max) * 100}%"></i></span>
+            <span class="mc-label">${Number(x.ym.slice(5))}월</span>
+          </button>`).join('')}</div>`) : ''}`;
+    };
+
     const tab = (k, label) => `<button class="${state.owner === k ? 'active' : ''}" data-owner="${k}" aria-pressed="${state.owner === k}">${label}</button>`;
 
     $('#app').innerHTML = `
@@ -527,7 +554,7 @@
 
       <nav class="owner-tabs" style="--n:${TAB_ORDER.length}"><i class="tab-thumb" style="--i:${state._tabAt ?? TAB_ORDER.indexOf(state.owner)}"></i>${TAB_ORDER.map((k) => tab(k, TAB_LABELS[k])).join('')}</nav>
 
-      ${state.loading ? (state.skeleton ? skeletonHTML() : '') : state.view === 'stats' ? statsHTML() : state.view === 'history' ? historyHTML() : `
+      ${state.loading ? (state.skeleton ? skeletonHTML() : '') : state.view === 'stats' ? statsHTML() : state.view === 'assets' ? assetsHTML() : state.view === 'history' ? historyHTML() : `
       ${heroHTML(false)}
 
       ${groups.length ? groups.map(([title, g]) => `<section class="list" data-list="${title}">${g.map(groupHTML).join('')}</section>`).join('') : EMPTY}`}
@@ -541,9 +568,9 @@
     fitHero();
   }
 
-  // ================= 아래 탭 (홈 · 통계 · 내역) =================
+  // ================= 아래 탭 (홈 · 통계 · 자산 · 내역) =================
   // 메뉴 스위치 하나로 아래 탭 전체를 켜고 끔. 끄면 홈만 보임
-  const VIEWS = [['home', '홈', IC_HOME], ['stats', '통계', IC_STATS], ['history', '내역', IC_LIST]];
+  const VIEWS = [['home', '홈', IC_HOME], ['stats', '통계', IC_STATS], ['assets', '자산', IC_ASSET], ['history', '내역', IC_LIST]];
   function renderTabbar() {
     const shown = state.tabbar ? VIEWS : VIEWS.slice(0, 1);
     if (!shown.some(([k]) => k === state.view)) state.view = 'home';
@@ -553,7 +580,7 @@
     // 내역 탭은 흰 바탕 (카드 없이). 폰 위쪽 상태바 색도 맞춤
     document.body.classList.toggle('view-history', state.view === 'history');
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue(state.view === 'history' ? '--surface' : '--bg').trim()); // 색은 토큰에서
-    $('#add-bar').hidden = state.view === 'stats'; // 통계에서는 추가하기 버튼 숨김
+    $('#add-bar').hidden = state.view === 'stats' || state.view === 'assets'; // 통계·자산에서는 추가하기 버튼 숨김
     bar.innerHTML = shown.map(([k, label, ic]) => `<button class="${state.view === k ? 'active' : ''}" data-view="${k}" aria-pressed="${state.view === k}">${ic}<span>${label}</span></button>`).join('');
   }
   $('#tabbar').addEventListener('click', (ev) => {

@@ -393,7 +393,7 @@ body.view-history::before { background: var(--surface); }
   display: flex; justify-content: center; padding-bottom: env(safe-area-inset-bottom, 0px);
   background: var(--surface); border-top: var(--border-hair) solid var(--line);
 }
-.tabbar button { flex: 1; max-width: calc(var(--layout-max-w) / 3); height: var(--tabbar-h); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-half); color: var(--text-4); font-size: var(--fs-micro); font-weight: var(--fw-medium); }
+.tabbar button { flex: 1; max-width: calc(var(--layout-max-w) / 4); height: var(--tabbar-h); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-half); color: var(--text-4); font-size: var(--fs-micro); font-weight: var(--fw-medium); }
 .tabbar svg { width: var(--icon-size); height: var(--icon-size); }
 .tabbar button.active { color: var(--text); }
 /* 탭 막대가 있으면: 추가하기·알림·화면 아래 여백을 탭 막대 위로 올림 */
@@ -407,6 +407,7 @@ body.view-history::before { background: var(--surface); }
 .picker-mode { margin: 0 auto var(--space-6); } /* 년·월 고르기 시트 맨 위 월별 / 연도별 (통계에서만) */
 .stat-title { margin: 0 0 var(--space-4); }
 .stat-title b { display: block; margin-top: var(--space-1); font-size: var(--fs-headline); font-weight: var(--fw-bold); color: var(--text); font-variant-numeric: tabular-nums; } /* 홈 큰 금액과 같은 숫자 모양 */
+.stat-sub { display: block; margin-top: var(--space-1); color: var(--saving); font-weight: var(--fw-semibold); } /* 큰 금액 아래 한 줄 (자산: 이번 달 +금액, 저금 색) */
 .stat-empty { color: var(--text-3); font-size: var(--fs-body); }
 .bar-list { display: grid; gap: var(--space-4); }
 /* 한 줄: 홈 목록 줄과 같은 [카테고리 그림 / 사람 배지 / 중요도 점] 칸(--size-avatar) → 이름 ····· 금액 % / 그 아래 막대 */
@@ -425,6 +426,7 @@ body.view-history::before { background: var(--surface); }
 .mc-bar { display: flex; align-items: flex-end; width: min(var(--space-6), 100%); height: var(--chart-h); }
 .mc-bar i { display: block; width: 100%; min-height: var(--space-half); border-radius: var(--radius-2xs) var(--radius-2xs) 0 0; background: var(--primary-weak-2); }
 .mc-col.on .mc-bar i { background: var(--primary); }
+.mc-bar.saving i { background: var(--saving-weak-2); } .mc-col.on .mc-bar.saving i { background: var(--saving); } /* 자산(저금) 그래프는 저금 색 */
 .mc-label { font-size: var(--fs-caption); color: var(--text-3); }
 .mc-col.on .mc-label { color: var(--text); font-weight: var(--fw-semibold); }
 /* 막대 말풍선 (연도별 통계: 막대를 누르면 위에 금액). 알림 메시지와 같은 진한 바탕, 막대와 사이 --space-1 */
