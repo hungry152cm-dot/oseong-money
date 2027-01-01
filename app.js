@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20270101150843'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20270101151119'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -312,18 +312,23 @@
       Object.entries(amounts).forEach(([k, v]) => { if (v > 0) m[k] = (m[k] || 0) + v; });
       approved[ym] = m; seen[ym] = savingsNow(ym);
     });
-    if (await persist([rec])) toast(`${Number(ym.slice(5))}월 모은 돈을 자산에 추가했어요`);
+    const added = Object.values(amounts).some((v) => v > 0);
+    if (await persist([rec])) toast(added ? `${Number(ym.slice(5))}월 모은 돈을 자산에 추가했어요` : `${Number(ym.slice(5))}월 모은 돈은 자산에 넣지 않았어요`);
   }
+  // 추가 안 함: 그 달 저금은 물어본 것으로만 적어 두고 자산에는 안 넣음 (나중에 "자산 추가하기"로 직접 넣을 수 있음)
+  const skipAssets = (ym) => approveAssets(ym, {});
   // 수정해서 추가: 줄마다 금액을 고칠 수 있는 시트 (0원이면 빼고 넣음)
   function openApproveEdit(ym) {
     const rows = pendingRows(ym);
-    openSheet(`<h2>${ymLabel(ym)} 모은 돈 수정해서 추가</h2>
-      <p class="desc">금액을 고쳐서 자산에 넣어요. 빼고 싶은 건 0원으로 두세요</p>
+    openSheet(`<h2>${ymLabel(ym)} 모은 돈</h2>
+      <p class="desc">금액을 고쳐서 넣을 수 있어요. 빼고 싶은 건 0원으로 두세요</p>
       ${rows.map((r, i) => `<div class="field"><label class="label" for="ap-${i}">${esc((OWNERS[r.owner] || OWNERS.common).label)} · ${esc(r.name)}</label>
         <div class="amount-input"><input id="ap-${i}" data-i="${i}" inputmode="numeric" autocomplete="off" placeholder="0" value="${num(r.amount)}" /><span>원</span></div></div>`).join('')}
-      <button class="btn" data-act="ap-save">자산에 추가하기</button>`, (el) => {
+      <button class="btn" data-act="ap-save">자산에 추가하기</button>
+      <div class="btn-row"><button class="btn text" data-act="ap-skip">추가 안 함</button></div>`, (el) => {
       el.addEventListener('input', (ev) => { const t = ev.target; if (t.dataset.i === undefined) return; const n = t.value.replace(/[^0-9]/g, '').slice(0, 12); t.value = n ? num(n) : ''; });
       el.addEventListener('click', (ev) => {
+        if (ev.target.closest('[data-act="ap-skip"]')) { closeSheet(); return skipAssets(ym); }
         if (!ev.target.closest('[data-act="ap-save"]')) return;
         const amounts = {};
         rows.forEach((r, i) => { const v = Number(($(`#ap-${i}`, el).value || '').replace(/[^0-9]/g, '')) || 0; const k = `${r.owner}:${r.cat}`; amounts[k] = (amounts[k] || 0) + v; });
@@ -657,9 +662,11 @@
       const pendBy = new Map(); Object.entries(pend).forEach(([k, v]) => { const ow = k.split(':')[0]; pendBy.set(ow, (pendBy.get(ow) || 0) + v); });
       const again = pm && Object.keys(seenOf(pm)).length; // 이미 정리한 달에 저금을 더 넣은 경우
       const ask = pm ? card(`${pm.slice(0, 4) !== todayStr().slice(0, 4) ? `${pm.slice(0, 4)}년 ` : ''}${Number(pm.slice(5))}월 ${again ? '더 ' : ''}모은 돈을 자산에 추가할까요?`,
-        `<div class="bar-list">${pendingRows(pm).map((r) => `<div class="bar-row plain">${ownerIc(r.owner)}<span class="bar-name">${esc(r.name)}</span><span class="bar-val">${won(r.amount)}</span></div>`).join('')}</div>
+        // 요약: 사람별 건수·합계만. 하나하나 보기·고치기는 "자세히 보기" 바텀시트에서
+        `<div class="bar-list">${(() => { const cnt = new Map(); pendingRows(pm).forEach((r) => cnt.set(r.owner, (cnt.get(r.owner) || 0) + 1)); return [...pendBy].sort((x, z) => z[1] - x[1]).map(([k, v]) => `<div class="bar-row plain">${ownerIc(k)}<span class="bar-name">${(OWNERS[k] || OWNERS.common).label} 저금 <small>${cnt.get(k) || 0}건</small></span><span class="bar-val">${won(v)}</span></div>`).join(''); })()}</div>
         <p class="stat-sub ask-total">합계 ${won([...pendBy].reduce((s2, [, v]) => s2 + v, 0))}</p>
-        <div class="btn-row approve-btn"><button class="btn ghost" data-approve-edit="${pm}">수정해서 추가</button><button class="btn" data-approve="${pm}">그대로 추가</button></div>`, ' ask') : '';
+        <div class="btn-row approve-btn"><button class="btn ghost" data-approve-edit="${pm}">자세히 보기</button><button class="btn" data-approve="${pm}">추가하기</button></div>
+        <button class="btn text skip-btn" data-approve-skip="${pm}">추가 안 함</button>`, ' ask') : '';
       // 넣은 자산 기록: 기존 자산 + 보는 달. 줄을 누르면 고치거나 지움
       const recCard = (ym) => {
         const mp = new Map(); Object.entries(approvedOf(ym)).forEach(([k, v]) => { const c = k.split(':')[1]; mp.set(c, (mp.get(c) || 0) + v); });
@@ -683,6 +690,7 @@
       <header class="topbar">
         <div class="topbar-side">
           ${REMOTE ? '' : '<span class="tag">이 기기 저장</span>'}
+          ${state.view === 'stats' ? '<span class="tag primary">베타</span>' : ''}
           ${fixedTab ? `<label class="switch-row"><span>지원 포함</span><button type="button" class="switch" role="switch" aria-checked="${state.fixedWithJiwon}" aria-label="고정 탭에 지원 내역 포함" data-act="toggle-jiwon"><i></i></button></label>` : ''}
         </div>
         <div class="topbar-side end">
@@ -727,7 +735,7 @@
     $('#add-bar').hidden = state.view === 'stats'; // 통계에서는 추가하기 버튼 숨김
     $('#add-btn').textContent = state.view === 'assets' ? '자산 추가하기' : '추가하기'; // 자산 화면: 자산을 직접 넣는 버튼
     const dot = !state.loading && pendingMonth(); // 자산에 넣을지 물어볼 달이 있으면 자산 탭에 빨간 점
-    bar.innerHTML = shown.map(([k, label, ic]) => `<button class="${state.view === k ? 'active' : ''}" data-view="${k}" aria-pressed="${state.view === k}">${ic}<span>${label}</span>${k === 'assets' && dot ? '<i class="badge" aria-label="승인할 돈 있음"></i>' : ''}</button>`).join('');
+    bar.innerHTML = shown.map(([k, label, ic]) => `<button class="${state.view === k ? 'active' : ''}" data-view="${k}" aria-pressed="${state.view === k}">${ic}<span>${label}</span>${k === 'assets' && dot ? '<i class="badge" aria-label="승인할 돈 있음"></i>' : ''}${k === 'stats' ? '<i class="tag primary tab-tag">베타</i>' : ''}</button>`).join('');
   }
   $('#tabbar').addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-view]'); if (!b || b.dataset.view === state.view) return;
@@ -989,6 +997,7 @@
     }
     if (t.dataset.tip !== undefined) return showChartTip(t);
     if (t.dataset.approve) return approveAssets(t.dataset.approve);
+    if (t.dataset.approveSkip) return skipAssets(t.dataset.approveSkip);
     if (t.dataset.approveEdit) return openApproveEdit(t.dataset.approveEdit);
     if (t.dataset.assetEdit) { const [ym, c] = t.dataset.assetEdit.split(':'); return openAssetEdit(ym, c); }
     if (t.dataset.ym) { state.month = t.dataset.ym; if (yearMode()) state.statsMode = 'month'; return render(); } // 통계 막대: 그 달로 (연도별이면 월별로 바꿔서)
