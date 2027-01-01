@@ -190,6 +190,8 @@
 
 /* ===== 기본 ===== */
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+/* 자간은 요소마다 그 글자 크기 기준으로 (body에만 두면 본문 15px 기준 값이 그대로 물려져서 큰 글씨는 덜 좁아짐) */
+*, *::before, *::after { letter-spacing: var(--ls-base); }
 /* 앱처럼: 두 번 탭 확대 막기 (두 손가락 확대는 app.js에서 막음) */
 html { touch-action: manipulation; -webkit-text-size-adjust: 100%; overscroll-behavior-y: none; } /* 위에서 당겨도 화면 전체(☰ 포함)가 딸려 내려오지 않게. 대신 당겨서 새로고침이 ☰ 아래 내용만 내림 */
 body { overscroll-behavior-y: none; }
@@ -200,12 +202,11 @@ body {
   font-family: var(--font);
   font-size: var(--fs-body);
   font-weight: var(--fw-regular);
-  letter-spacing: var(--ls-base);
   -webkit-font-smoothing: antialiased;
 }
 [hidden] { display: none !important; }
-button { font: inherit; letter-spacing: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; transition: background-color var(--dur-fast), color var(--dur-fast), box-shadow var(--dur-fast); }
-input, select, textarea { font: inherit; letter-spacing: inherit; color: inherit; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; transition: background-color var(--dur-fast), color var(--dur-fast), box-shadow var(--dur-fast); }
+input, select, textarea { font: inherit; color: inherit; }
 p { margin: 0; }
 
 .dot { flex: none; width: var(--size-dot-s); height: var(--size-dot-s); border-radius: var(--radius-full); background: var(--c, var(--lv0)); }
