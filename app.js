@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20270101145940'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20270101150141'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -247,10 +247,9 @@
   // 자산 직접 추가: 누구 · 종류 · 금액 → 보는 달의 자산에 더함 (내역·통계에는 안 들어감)
   function openAssetForm() {
     const ym = state.month < START_YM ? START_YM : state.month;
-    const f = { owner: 'common', category: 'deposit', amount: '' };
+    const f = { owner: 'common', category: 'deposit', amount: '' }; // 자산은 언제나 공통 (사람 고르지 않음)
     const draw = () => `
       <h2>${Number(ym.slice(5))}월 자산 추가</h2>
-      <div class="field"><span class="label">누구</span><div class="seg" role="group" aria-label="누구">${Object.entries(OWNERS).map(([k, o]) => `<button type="button" data-owner-k="${k}" class="${f.owner === k ? 'active' : ''}">${o.label}</button>`).join('')}</div></div>
       <div class="field"><label class="label" for="a-amount">금액</label>
         <div class="amount-input"><input id="a-amount" inputmode="numeric" autocomplete="off" placeholder="0" value="${f.amount ? num(f.amount) : ''}" /><span>원</span></div></div>
       <div class="field"><span class="label">종류</span><div class="cat-pick" role="group" aria-label="종류">${Object.entries(CATS.saving).map(([k, name]) => `<button type="button" data-cat-k="${k}" class="${f.category === k ? 'active' : ''}">${name}</button>`).join('')}</div></div>
@@ -260,7 +259,7 @@
       el.addEventListener('input', (ev) => { if (ev.target.id !== 'a-amount') return; const n = ev.target.value.replace(/[^0-9]/g, '').slice(0, 12); ev.target.value = n ? num(n) : ''; });
       el.addEventListener('click', async (ev) => {
         const b = ev.target.closest('button'); if (!b) return;
-        if (b.dataset.ownerK || b.dataset.catK) { sync(); if (b.dataset.ownerK) f.owner = b.dataset.ownerK; else f.category = b.dataset.catK; el.innerHTML = draw(); return; }
+        if (b.dataset.catK) { sync(); f.category = b.dataset.catK; el.innerHTML = draw(); return; }
         if (b.dataset.act === 'save-asset') {
           sync(); if (!f.amount) { toast('금액을 입력해 주세요'); return $('#a-amount', el).focus(); }
           closeSheet();
@@ -565,7 +564,7 @@
     };
 
     // ---- 자산 탭: 승인한 모은 돈만 쌓임 (시작 달부터 보는 달까지) ----
-    // 통계와 같은 카드·막대 목록·막대 그래프. 사람 탭은 숨기고 가족 전체를 봄 (사람별은 카드로)
+    // 통계와 같은 카드·막대 목록·막대 그래프. 자산은 언제나 가족 공통: 사람 탭·사람별 없이 종류별만
     const assetsHTML = () => {
       const keep = () => true;
       const upto = monthsUpTo(M);
@@ -574,7 +573,6 @@
       const byKey = (part) => { const mp = new Map(); all.forEach(([k, v]) => { const key = k.split(':')[part]; mp.set(key, (mp.get(key) || 0) + v); }); return [...mp].sort((x, z) => z[1] - x[1]); };
       const cats = byKey(1).map(([k, v]) => ({ name: CATS.saving[k] || '기타', value: v, icon: catIcon(CATS.saving[k] ? k : 'etc') }));
       const ownerIc = (k) => { const ow = OWNERS[k] || OWNERS.common; return `<div class="owner-ic" style="--c:${ow.color}">${ow.label}</div>`; };
-      const people = byKey(0).map(([k, v]) => ({ name: (OWNERS[k] || OWNERS.common).label, value: v, icon: ownerIc(k) }));
       // 쌓인 금액 추이: 최근 6개월(보는 달까지), 달마다 그 달까지의 누적. 막대를 누르면 그 달로
       let run = 0; const cum = new Map(upto.map((ym) => [ym, (run += rows(ym).reduce((s, [, v]) => s + v, 0))]));
       const months = Array.from({ length: 6 }, (_, i) => addMonth(M, i - 5)).filter((ym) => ym >= START_YM).map((ym) => ({ ym, v: cum.get(ym) || 0 }));
@@ -590,7 +588,6 @@
         <button class="btn approve-btn" data-approve="${pm}">자산에 추가하기</button>`, ' ask') : '';
       return `${ask}
         ${card(`${Number(m)}월까지 자산 <b>${won(total)}</b>${thisMonth ? `<span class="stat-sub">이번 달 +${won(thisMonth)}</span>` : ''}`, total ? `<div class="bar-list">${barRows(cats, total)}</div>` : `<p class="stat-empty">아직 자산에 넣은 돈이 없어요<br/>모은 돈(저금)을 승인하면 여기에 쌓여요</p>`)}
-        ${total && people.length > 1 ? card('사람별', `<div class="bar-list">${barRows(people, total)}</div>`) : ''}
         ${total ? card('쌓인 금액', `<div class="month-chart" style="--cols:6">${months.map((x, i) => `
           <button style="grid-column:${6 - months.length + i + 1}" class="mc-col${x.ym === M ? ' on' : ''}" data-ym="${x.ym}" title="${Number(x.ym.slice(5))}월 ${won(x.v)}" aria-label="${Number(x.ym.slice(5))}월까지 ${won(x.v)}">
             <span class="mc-val">${x.ym === M ? num(x.v) : ''}</span>
