@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20270101150739'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20270101150819'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -277,18 +277,23 @@
     const yms = ['base', ...monthsUpTo(last)];
     const draw = () => `
       <h2>자산 추가</h2>
-      <div class="field"><label class="label" for="a-ym">언제</label>
-        <label class="select"><select id="a-ym" class="text-input">${yms.map((v) => `<option value="${v}" ${v === f.ym ? 'selected' : ''}>${v === 'base' ? '기존 자산 (가계부 쓰기 전부터 있던 돈)' : ymLabel(v)}</option>`).join('')}</select>${CHEV_D}</label></div>
+      <div class="field"><span class="label">언제</span>
+        <div class="field-stack">
+          <div class="seg" role="group" aria-label="언제">${[['base', '기존 자산'], ['month', '달 골라서']].map(([k, label]) => `<button type="button" data-when="${k}" class="${(f.ym === 'base') === (k === 'base') ? 'active' : ''}">${label}</button>`).join('')}</div>
+          ${f.ym === 'base' ? '<p class="field-hint">가계부 쓰기 전부터 있던 돈이에요. 모든 달 자산에 들어가요</p>'
+            : `<label class="select"><select id="a-ym" class="text-input" aria-label="달">${yms.filter((v) => v !== 'base').map((v) => `<option value="${v}" ${v === f.ym ? 'selected' : ''}>${ymLabel(v)}</option>`).join('')}</select>${CHEV_D}</label>`}
+        </div></div>
       <div class="field"><label class="label" for="a-amount">금액</label>
         <div class="amount-input"><input id="a-amount" inputmode="numeric" autocomplete="off" placeholder="0" value="${f.amount ? num(f.amount) : ''}" /><span>원</span></div></div>
       <div class="field"><span class="label">종류</span><div class="cat-pick" role="group" aria-label="종류">${Object.entries(CATS.saving).map(([k, name]) => `<button type="button" data-cat-k="${k}" class="${f.category === k ? 'active' : ''}">${name}</button>`).join('')}</div></div>
       <button class="btn" data-act="save-asset">자산에 추가하기</button>`;
     openSheet(draw(), (el) => {
-      const sync = () => { f.amount = Number(($('#a-amount', el).value || '').replace(/[^0-9]/g, '')) || ''; f.ym = $('#a-ym', el).value; };
+      const sync = () => { f.amount = Number(($('#a-amount', el).value || '').replace(/[^0-9]/g, '')) || ''; const sel = $('#a-ym', el); if (sel) { f.ym = sel.value; f.lastYm = sel.value; } };
       el.addEventListener('input', (ev) => { if (ev.target.id !== 'a-amount') return; const n = ev.target.value.replace(/[^0-9]/g, '').slice(0, 12); ev.target.value = n ? num(n) : ''; });
       el.addEventListener('click', async (ev) => {
         const b = ev.target.closest('button'); if (!b) return;
         if (b.dataset.catK) { sync(); f.category = b.dataset.catK; el.innerHTML = draw(); return; }
+        if (b.dataset.when) { sync(); f.ym = b.dataset.when === 'base' ? 'base' : (f.lastYm || (state.month < START_YM ? START_YM : state.month)); el.innerHTML = draw(); return; }
         if (b.dataset.act === 'save-asset') {
           sync(); if (!f.amount) { toast('금액을 입력해 주세요'); return $('#a-amount', el).focus(); }
           closeSheet();
