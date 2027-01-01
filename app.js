@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20270101151119'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20270101151210'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -270,6 +270,9 @@
   const pendingMonth = () => monthsUpTo(todayStr().slice(0, 7)).find((ym) => Object.keys(pendingOf(ym)).length);
   // 자산 직접 추가: 언제 · 금액 · 종류 → 그 달 자산에 더함 (내역·통계에는 안 들어감)
   // 언제: "기존 자산"(가계부 시작 전부터 있던 돈, 키 'base' → 모든 달에 포함) 또는 시작 달 ~ 이번 달
+  // 자산 종류 이름·그림: 정해진 종류(적금·예금…) 또는 직접 입력한 이름('c_이름', 그림은 기타)
+  const assetCatName = (c) => CATS.saving[c] || (c.startsWith('c_') ? c.slice(2) : '기타');
+  const assetCatIcon = (c) => catIcon(CATS.saving[c] ? c : 'etc');
   const ymLabel = (ym) => (ym === 'base' ? '기존 자산' : `${ym.slice(0, 4)}년 ${Number(ym.slice(5))}월`);
   function openAssetForm() {
     const last = [todayStr().slice(0, 7), state.month].sort()[1];
@@ -285,19 +288,23 @@
         </div></div>
       <div class="field"><label class="label" for="a-amount">금액</label>
         <div class="amount-input"><input id="a-amount" inputmode="numeric" autocomplete="off" placeholder="0" value="${f.amount ? num(f.amount) : ''}" /><span>원</span></div></div>
-      <div class="field"><span class="label">종류</span><div class="cat-pick" role="group" aria-label="종류">${Object.entries(CATS.saving).map(([k, name]) => `<button type="button" data-cat-k="${k}" class="${f.category === k ? 'active' : ''}">${name}</button>`).join('')}</div></div>
+      <div class="field"><span class="label">종류</span><div class="cat-pick" role="group" aria-label="종류">${Object.entries(CATS.saving).map(([k, name]) => `<button type="button" data-cat-k="${k}" class="${f.category === k ? 'active' : ''}">${name}</button>`).join('')}<button type="button" data-cat-k="_custom" class="${f.category === '_custom' ? 'active' : ''}">직접 입력</button></div>
+        ${f.category === '_custom' ? `<input id="a-cat-name" class="text-input cat-custom" placeholder="예) 연금, 전세보증금, 금" value="${esc(f.customName || '')}" maxlength="20" />` : ''}</div>
       <button class="btn" data-act="save-asset">자산에 추가하기</button>`;
     openSheet(draw(), (el) => {
-      const sync = () => { f.amount = Number(($('#a-amount', el).value || '').replace(/[^0-9]/g, '')) || ''; const sel = $('#a-ym', el); if (sel) { f.ym = sel.value; f.lastYm = sel.value; } };
+      const sync = () => { f.amount = Number(($('#a-amount', el).value || '').replace(/[^0-9]/g, '')) || ''; const sel = $('#a-ym', el); if (sel) { f.ym = sel.value; f.lastYm = sel.value; } const cn = $('#a-cat-name', el); if (cn) f.customName = cn.value; };
       el.addEventListener('input', (ev) => { if (ev.target.id !== 'a-amount') return; const n = ev.target.value.replace(/[^0-9]/g, '').slice(0, 12); ev.target.value = n ? num(n) : ''; });
       el.addEventListener('click', async (ev) => {
         const b = ev.target.closest('button'); if (!b) return;
-        if (b.dataset.catK) { sync(); f.category = b.dataset.catK; el.innerHTML = draw(); return; }
+        if (b.dataset.catK) { sync(); f.category = b.dataset.catK; el.innerHTML = draw(); if (f.category === '_custom') $('#a-cat-name', el).focus(); return; }
         if (b.dataset.when) { sync(); f.ym = b.dataset.when === 'base' ? 'base' : (f.lastYm || (state.month < START_YM ? START_YM : state.month)); el.innerHTML = draw(); return; }
         if (b.dataset.act === 'save-asset') {
           sync(); if (!f.amount) { toast('금액을 입력해 주세요'); return $('#a-amount', el).focus(); }
+          // 직접 입력한 종류는 'c_이름'으로 저장 (':'는 구분 글자라 뺌)
+          const custom = (f.customName || '').replace(/:/g, ' ').trim();
+          if (f.category === '_custom' && !custom) { toast('종류 이름을 입력해 주세요'); return $('#a-cat-name', el).focus(); }
           closeSheet();
-          const ym = f.ym, k = `${f.owner}:${f.category}`;
+          const ym = f.ym, k = `${f.owner}:${f.category === '_custom' ? `c_${custom}` : f.category}`;
           // 그 달 seen을 먼저 적어 두므로 직접 넣은 돈이 저금 승인 계산에 섞이지 않음
           const rec = editAssetRec(ym, (approved) => { const m = { ...(approved[ym] || {}) }; m[k] = (m[k] || 0) + f.amount; approved[ym] = m; });
           if (await persist([rec])) toast(`${ymLabel(ym)}에 추가했어요`);
@@ -339,7 +346,7 @@
   // 넣은 자산 고치기: 그 달(또는 기존 자산)의 한 종류 금액을 바꾸거나 지움
   function openAssetEdit(ym, cat) {
     const cur = Object.entries(approvedOf(ym)).filter(([k]) => k.split(':')[1] === cat).reduce((s2, [, v]) => s2 + v, 0);
-    openSheet(`<h2>${ymLabel(ym)} ${esc(CATS.saving[cat] || '기타')} 수정</h2>
+    openSheet(`<h2>${ymLabel(ym)} ${esc(assetCatName(cat))} 수정</h2>
       <div class="field"><label class="label" for="ae-amount">금액</label>
         <div class="amount-input"><input id="ae-amount" inputmode="numeric" autocomplete="off" placeholder="0" value="${num(cur)}" /><span>원</span></div></div>
       <button class="btn" data-act="ae-save">저장</button>
@@ -649,7 +656,7 @@
       const rows = (ym) => Object.entries(approvedOf(ym)).filter(([k]) => keep(k));
       const all = upto.flatMap(rows), total = all.reduce((s, [, v]) => s + v, 0);
       const byKey = (part) => { const mp = new Map(); all.forEach(([k, v]) => { const key = k.split(':')[part]; mp.set(key, (mp.get(key) || 0) + v); }); return [...mp].sort((x, z) => z[1] - x[1]); };
-      const cats = byKey(1).map(([k, v]) => ({ name: CATS.saving[k] || '기타', value: v, icon: catIcon(CATS.saving[k] ? k : 'etc') }));
+      const cats = byKey(1).map(([k, v]) => ({ name: assetCatName(k), value: v, icon: assetCatIcon(k) }));
       const ownerIc = (k) => { const ow = OWNERS[k] || OWNERS.common; return `<div class="owner-ic" style="--c:${ow.color}">${ow.label}</div>`; };
       // 쌓인 금액 추이: 최근 6개월(보는 달까지), 달마다 그 달까지의 누적. 막대를 누르면 그 달로
       let run = 0; const cum = new Map(upto.map((ym) => [ym, (run += rows(ym).reduce((s, [, v]) => s + v, 0))]));
@@ -671,7 +678,7 @@
       const recCard = (ym) => {
         const mp = new Map(); Object.entries(approvedOf(ym)).forEach(([k, v]) => { const c = k.split(':')[1]; mp.set(c, (mp.get(c) || 0) + v); });
         const rows2 = [...mp].filter(([, v]) => v > 0).sort((x, z) => z[1] - x[1]);
-        return rows2.length ? card(`${ym === 'base' ? '기존 자산' : `${Number(ym.slice(5))}월에 넣은 자산`}`, `<div class="rec-list">${rows2.map(([c, v]) => `<button class="menu-item rec-row" data-asset-edit="${ym}:${c}">${catIcon(CATS.saving[c] ? c : 'etc')}<span class="bar-name">${esc(CATS.saving[c] || '기타')}</span><span class="bar-val">${won(v)}</span><span class="cat-chev">${CHEV_R}</span></button>`).join('')}</div>`) : '';
+        return rows2.length ? card(`${ym === 'base' ? '기존 자산' : `${Number(ym.slice(5))}월에 넣은 자산`}`, `<div class="rec-list">${rows2.map(([c, v]) => `<button class="menu-item rec-row" data-asset-edit="${ym}:${esc(c)}">${assetCatIcon(c)}<span class="bar-name">${esc(assetCatName(c))}</span><span class="bar-val">${won(v)}</span><span class="cat-chev">${CHEV_R}</span></button>`).join('')}</div>`) : '';
       };
       return `${ask}
         ${card(`${Number(m)}월까지 자산 <b>${won(total)}</b>${thisMonth ? `<span class="stat-sub">이번 달 +${won(thisMonth)}</span>` : ''}`, total ? `<div class="bar-list">${barRows(cats, total)}</div>` : `<p class="stat-empty">아직 자산에 넣은 돈이 없어요<br/>모은 돈(저금)을 승인하면 여기에 쌓여요</p>`)}
@@ -999,7 +1006,7 @@
     if (t.dataset.approve) return approveAssets(t.dataset.approve);
     if (t.dataset.approveSkip) return skipAssets(t.dataset.approveSkip);
     if (t.dataset.approveEdit) return openApproveEdit(t.dataset.approveEdit);
-    if (t.dataset.assetEdit) { const [ym, c] = t.dataset.assetEdit.split(':'); return openAssetEdit(ym, c); }
+    if (t.dataset.assetEdit) { const [ym, ...rest] = t.dataset.assetEdit.split(':'); const c = rest.join(':'); return openAssetEdit(ym, c); }
     if (t.dataset.ym) { state.month = t.dataset.ym; if (yearMode()) state.statsMode = 'month'; return render(); } // 통계 막대: 그 달로 (연도별이면 월별로 바꿔서)
     if (t.dataset.add) { const [kind, category, part] = t.dataset.add.split(':'); return openForm(null, { kind, category, cycle: part === 'fixed' ? 'monthly' : 'once' }); }
     if (t.dataset.cat) return toggleCat(t);

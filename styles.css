@@ -420,6 +420,7 @@ body.view-history::before { background: var(--surface); }
 .bar-row .bar { grid-column: 2 / -1; }
 .bar-row.plain > :first-child { grid-row: auto; } /* 막대 없는 줄 (자산 승인 묻기) */
 .stat-card.ask .approve-btn { margin-top: var(--space-5); }
+.cat-custom { margin-top: var(--space-3); } /* 종류 직접 입력칸 (선택지 아래) */
 .stat-card.ask .skip-btn { height: var(--control-h-s); margin-top: var(--space-2); font-size: var(--fs-body); } /* 추가 안 함: 덜 중요한 동작이라 글자 버튼 */
 .bar-name small { margin-left: var(--space-1); font-size: var(--fs-caption); color: var(--text-3); }
 .rec-row { justify-content: flex-start; gap: var(--space-3); padding: var(--space-3) 0; font-size: var(--fs-body); } /* 넣은 자산 한 줄 (서랍 메뉴 줄과 같은 부품) */
