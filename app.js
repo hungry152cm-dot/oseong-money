@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20270101141205'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20270101142632'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -176,7 +176,7 @@
     entries: [],
     month: clampYM(todayStr().slice(0, 7)),
     statsMode: 'year', // 통계: 연도별(기본) | 월별. 앱을 열 때마다 연도별로 시작
-    owner: 'all',    // 탭: all | fixed | jiwon
+    owner: 'all',    // 탭: all | fixed | mom | dad | jiwon
     open: new Set(), // 홈에서 펼친 줄 (kind[-part]:category)
     fixedWithJiwon: ls.get('om.fixedWithJiwon', true) !== false, // 고정 탭에 지원 내역 포함 (이 기기에 기억)
     loading: false,  // 처음 목록을 불러오는 중
@@ -345,8 +345,8 @@
   }
 
   // 위쪽 사람 탭 (엄마·아빠 탭은 뺌. 엄마·아빠 내역은 전체에서 봄)
-  const TAB_ORDER = ['all', 'fixed', 'jiwon'];
-  const TAB_LABELS = { all: '전체', fixed: '고정', jiwon: '지원' };
+  const TAB_ORDER = ['all', 'fixed', 'mom', 'dad', 'jiwon'];
+  const TAB_LABELS = { all: '전체', fixed: '고정', mom: '엄마', dad: '아빠', jiwon: '지원' };
 
   const catInner = new Map(); // 카테고리 줄 id → 펼쳤을 때 안쪽 HTML 만드는 함수 (마지막 render 기준)
 
@@ -437,7 +437,7 @@
     // 홈 금액: 전체 탭은 금액 하나만(수입 − 지출 − 저금), 지원 탭도 하나만(지원받은 총 금액 = 지출 + 저금). 검정, 왼쪽 정렬
     // 고정 탭은 두 칸: 첫 칸 지출·저금, 둘째 칸 수입. skel이면 같은 틀에 회색 막대만
     // (두 칸 스켈레톤은 한 단계 작은 글자: 수입이 백만 원대면 진짜 화면도 보통 이 크기로 줄어듦)
-    const single = allTab ? 'net' : state.owner === 'jiwon' ? 'given' : null;
+    const single = allTab ? 'net' : state.owner === 'jiwon' ? 'given' : null; // 고정·엄마·아빠 탭은 두 칸(지출·저금 / 수입)
     const heroCols = single ? [[single]] : [['expense', 'saving'], ['income']];
     // 회색 막대 + 보이지 않는 글자 하나: 진짜 글자가 있을 때와 줄 높이가 똑같아지게
     const sk = (cls) => `<span class="skel-line"><b class="skel-strut">0원</b><i class="skel ${cls}"></i></span>`;
