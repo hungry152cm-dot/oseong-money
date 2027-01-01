@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20270101144736'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20270101145940'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -225,6 +225,63 @@
     }
   }
   const monthOccs = (M) => state.entries.flatMap((e) => occurrences(e, M));
+
+  // ================= 자산 승인 =================
+  // 달마다 모은 돈(저금)은 승인해야 자산에 들어감. 승인 기록은 내역 목록에 특별한 줄 하나로 저장
+  // (날짜를 먼 미래로 둬서 어느 달 목록에도 안 나옴. 예전 버전 앱에서도 안전)
+  // approved[YYYY-MM]['사람:카테고리'] = 그 달에 자산으로 넣은 금액
+  const ASSET_ID = '_assets';
+  const assetRec = () => state.entries.find((e) => e.id === ASSET_ID);
+  const approvedOf = (ym) => (assetRec()?.approved || {})[ym] || {};
+  // 그 달 아직 자산에 안 넣은 저금 (사람:카테고리 → 금액). 승인 뒤에 더 넣은 저금도 차이만큼 다시 물어봄
+  function pendingOf(ym) {
+    const now = {}, out = {}, man = (assetRec()?.manual || {})[ym] || {};
+    const ap = Object.fromEntries(Object.entries(approvedOf(ym)).map(([k, v]) => [k, v - (man[k] || 0)])); // 직접 넣은 자산은 빼고 비교
+    monthOccs(ym).filter((o) => o.e.kind === 'saving').forEach((o) => { const k = `${o.e.owner}:${catOf(o.e)}`; now[k] = (now[k] || 0) + Number(o.amount || 0); });
+    Object.entries(now).forEach(([k, v]) => { const d = v - (ap[k] || 0); if (d > 0) out[k] = d; });
+    return out;
+  }
+  // 물어볼 달: 시작 달부터 이번 달까지 중 아직 안 넣은 저금이 있는 가장 이른 달
+  const monthsUpTo = (M) => { const out = []; for (let ym = START_YM; ym <= M && out.length < 600; ym = addMonth(ym, 1)) out.push(ym); return out; };
+  const pendingMonth = () => monthsUpTo(todayStr().slice(0, 7)).find((ym) => Object.keys(pendingOf(ym)).length);
+  // 자산 직접 추가: 누구 · 종류 · 금액 → 보는 달의 자산에 더함 (내역·통계에는 안 들어감)
+  function openAssetForm() {
+    const ym = state.month < START_YM ? START_YM : state.month;
+    const f = { owner: 'common', category: 'deposit', amount: '' };
+    const draw = () => `
+      <h2>${Number(ym.slice(5))}월 자산 추가</h2>
+      <div class="field"><span class="label">누구</span><div class="seg" role="group" aria-label="누구">${Object.entries(OWNERS).map(([k, o]) => `<button type="button" data-owner-k="${k}" class="${f.owner === k ? 'active' : ''}">${o.label}</button>`).join('')}</div></div>
+      <div class="field"><label class="label" for="a-amount">금액</label>
+        <div class="amount-input"><input id="a-amount" inputmode="numeric" autocomplete="off" placeholder="0" value="${f.amount ? num(f.amount) : ''}" /><span>원</span></div></div>
+      <div class="field"><span class="label">종류</span><div class="cat-pick" role="group" aria-label="종류">${Object.entries(CATS.saving).map(([k, name]) => `<button type="button" data-cat-k="${k}" class="${f.category === k ? 'active' : ''}">${name}</button>`).join('')}</div></div>
+      <button class="btn" data-act="save-asset">자산에 추가하기</button>`;
+    openSheet(draw(), (el) => {
+      const sync = () => { f.amount = Number(($('#a-amount', el).value || '').replace(/[^0-9]/g, '')) || ''; };
+      el.addEventListener('input', (ev) => { if (ev.target.id !== 'a-amount') return; const n = ev.target.value.replace(/[^0-9]/g, '').slice(0, 12); ev.target.value = n ? num(n) : ''; });
+      el.addEventListener('click', async (ev) => {
+        const b = ev.target.closest('button'); if (!b) return;
+        if (b.dataset.ownerK || b.dataset.catK) { sync(); if (b.dataset.ownerK) f.owner = b.dataset.ownerK; else f.category = b.dataset.catK; el.innerHTML = draw(); return; }
+        if (b.dataset.act === 'save-asset') {
+          sync(); if (!f.amount) { toast('금액을 입력해 주세요'); return $('#a-amount', el).focus(); }
+          closeSheet();
+          const rec = assetRec() || { id: ASSET_ID, kind: 'meta', date: '9999-12-01', cycle: 'once', amount: 0, title: '자산 승인 기록', owner: 'common', category: 'etc' };
+          const approved = { ...(rec.approved || {}) }, m = { ...(approved[ym] || {}) }, k = `${f.owner}:${f.category}`;
+          m[k] = (m[k] || 0) + f.amount; approved[ym] = m;
+          // 직접 넣은 자산은 따로 적어 둠 (저금 승인 차이 계산에서 빼려고)
+          const manual = { ...(rec.manual || {}) }, mm = { ...(manual[ym] || {}) }; mm[k] = (mm[k] || 0) + f.amount; manual[ym] = mm;
+          if (await persist([{ ...rec, approved, manual }])) toast('자산에 추가했어요');
+        }
+      });
+    });
+  }
+  async function approveAssets(ym) {
+    const p = pendingOf(ym); if (!Object.keys(p).length) return;
+    const rec = assetRec() || { id: ASSET_ID, kind: 'meta', date: '9999-12-01', cycle: 'once', amount: 0, title: '자산 승인 기록', owner: 'common', category: 'etc' };
+    const approved = { ...(rec.approved || {}) }, m = { ...(approved[ym] || {}) };
+    Object.entries(p).forEach(([k, v]) => { m[k] = (m[k] || 0) + v; });
+    approved[ym] = m;
+    if (await persist([{ ...rec, approved }])) toast(`${Number(ym.slice(5))}월 모은 돈을 자산에 추가했어요`);
+  }
 
   // ================= 잠금 화면 =================
   const lock = {
@@ -507,23 +564,32 @@
           </button>`).join('')}<div class="chart-tip" role="status" hidden></div></div>`) : ''}`; // 연도별 막대는 누르면 말풍선만 (달로 넘어가지 않음)
     };
 
-    // ---- 자산 탭: 시작 달부터 보는 달까지 쌓인 돈 (저금 누적) ----
-    // 통계와 같은 카드·막대 목록·막대 그래프를 씀. 사람 탭도 그대로 따름
+    // ---- 자산 탭: 승인한 모은 돈만 쌓임 (시작 달부터 보는 달까지) ----
+    // 통계와 같은 카드·막대 목록·막대 그래프. 사람 탭은 숨기고 가족 전체를 봄 (사람별은 카드로)
     const assetsHTML = () => {
-      const upto = Array.from({ length: 240 }, (_, i) => addMonth(START_YM, i)).filter((ym) => ym <= M).slice(0, 240);
-      const savAt = (ym) => monthOccs(ym).filter((o) => o.e.kind === 'saving' && pick(o));
-      const all = upto.flatMap(savAt), total = sum(all);
-      const byKey = (keyOf) => { const mp = new Map(); all.forEach((o) => { const k = keyOf(o); mp.set(k, (mp.get(k) || 0) + Number(o.amount || 0)); }); return [...mp].sort((a, b) => b[1] - a[1]); };
-      const cats = byKey((o) => catOf(o.e)).map(([k, v]) => ({ name: CATS.saving[k], value: v, icon: catIcon(k) }));
-      const people = byKey((o) => o.e.owner).map(([k, v]) => { const ow = OWNERS[k] || OWNERS.common; return { name: ow.label, value: v, icon: `<div class="owner-ic" style="--c:${ow.color}">${ow.label}</div>` }; });
+      const keep = () => true;
+      const upto = monthsUpTo(M);
+      const rows = (ym) => Object.entries(approvedOf(ym)).filter(([k]) => keep(k));
+      const all = upto.flatMap(rows), total = all.reduce((s, [, v]) => s + v, 0);
+      const byKey = (part) => { const mp = new Map(); all.forEach(([k, v]) => { const key = k.split(':')[part]; mp.set(key, (mp.get(key) || 0) + v); }); return [...mp].sort((x, z) => z[1] - x[1]); };
+      const cats = byKey(1).map(([k, v]) => ({ name: CATS.saving[k] || '기타', value: v, icon: catIcon(CATS.saving[k] ? k : 'etc') }));
+      const ownerIc = (k) => { const ow = OWNERS[k] || OWNERS.common; return `<div class="owner-ic" style="--c:${ow.color}">${ow.label}</div>`; };
+      const people = byKey(0).map(([k, v]) => ({ name: (OWNERS[k] || OWNERS.common).label, value: v, icon: ownerIc(k) }));
       // 쌓인 금액 추이: 최근 6개월(보는 달까지), 달마다 그 달까지의 누적. 막대를 누르면 그 달로
-      let run = 0; const cum = new Map(upto.map((ym) => [ym, (run += sum(savAt(ym)))]));
+      let run = 0; const cum = new Map(upto.map((ym) => [ym, (run += rows(ym).reduce((s, [, v]) => s + v, 0))]));
       const months = Array.from({ length: 6 }, (_, i) => addMonth(M, i - 5)).filter((ym) => ym >= START_YM).map((ym) => ({ ym, v: cum.get(ym) || 0 }));
       const max = Math.max(...months.map((x) => x.v), 1);
-      const thisMonth = sum(savAt(M));
-      const card = (title, body) => `<section class="stat-card"><h3 class="stat-title">${title}</h3>${body}</section>`;
-      return `
-        ${card(`${Number(m)}월까지 모은 돈 <b>${won(total)}</b>${total ? `<span class="stat-sub">이번 달 +${won(thisMonth)}</span>` : ''}`, total ? `<div class="bar-list">${barRows(cats, total)}</div>` : `<p class="stat-empty">아직 모은 돈이 없어요<br/>저금 내역을 넣으면 여기에 쌓여요</p>`)}
+      const thisMonth = rows(M).reduce((s, [, v]) => s + v, 0);
+      const card = (title, body, cls = '') => `<section class="stat-card${cls}"><h3 class="stat-title">${title}</h3>${body}</section>`;
+      // 승인 묻기: 아직 안 넣은 달이 있으면 맨 위에 (사람 탭과 상관없이 가족 전체)
+      const pm = pendingMonth(), pend = pm ? pendingOf(pm) : {};
+      const pendBy = new Map(); Object.entries(pend).forEach(([k, v]) => { const ow = k.split(':')[0]; pendBy.set(ow, (pendBy.get(ow) || 0) + v); });
+      const again = pm && Object.keys(approvedOf(pm)).some((k) => (approvedOf(pm)[k] || 0) > (((assetRec()?.manual || {})[pm] || {})[k] || 0)); // 이미 넣은 달에 저금을 더 넣은 경우
+      const ask = pm ? card(`${pm.slice(0, 4) !== todayStr().slice(0, 4) ? `${pm.slice(0, 4)}년 ` : ''}${Number(pm.slice(5))}월 ${again ? '더 ' : ''}모은 돈을 자산에 추가할까요?`,
+        `<div class="bar-list">${[...pendBy].sort((x, z) => z[1] - x[1]).map(([k, v]) => `<div class="bar-row plain">${ownerIc(k)}<span class="bar-name">${(OWNERS[k] || OWNERS.common).label} 저금</span><span class="bar-val">${won(v)}</span></div>`).join('')}</div>
+        <button class="btn approve-btn" data-approve="${pm}">자산에 추가하기</button>`, ' ask') : '';
+      return `${ask}
+        ${card(`${Number(m)}월까지 자산 <b>${won(total)}</b>${thisMonth ? `<span class="stat-sub">이번 달 +${won(thisMonth)}</span>` : ''}`, total ? `<div class="bar-list">${barRows(cats, total)}</div>` : `<p class="stat-empty">아직 자산에 넣은 돈이 없어요<br/>모은 돈(저금)을 승인하면 여기에 쌓여요</p>`)}
         ${total && people.length > 1 ? card('사람별', `<div class="bar-list">${barRows(people, total)}</div>`) : ''}
         ${total ? card('쌓인 금액', `<div class="month-chart" style="--cols:6">${months.map((x, i) => `
           <button style="grid-column:${6 - months.length + i + 1}" class="mc-col${x.ym === M ? ' on' : ''}" data-ym="${x.ym}" title="${Number(x.ym.slice(5))}월 ${won(x.v)}" aria-label="${Number(x.ym.slice(5))}월까지 ${won(x.v)}">
@@ -552,7 +618,7 @@
         <button class="icon-btn" data-act="next" aria-label="${yearMode() ? '다음 해' : '다음 달'}" title="${yearMode() ? '다음 해' : '다음 달'}">${CHEV_R}</button>
       </div>
 
-      <nav class="owner-tabs" style="--n:${TAB_ORDER.length}"><i class="tab-thumb" style="--i:${state._tabAt ?? TAB_ORDER.indexOf(state.owner)}"></i>${TAB_ORDER.map((k) => tab(k, TAB_LABELS[k])).join('')}</nav>
+      <nav class="owner-tabs" style="--n:${TAB_ORDER.length}"${state.view === 'assets' ? ' hidden' : ''}><i class="tab-thumb" style="--i:${state._tabAt ?? TAB_ORDER.indexOf(state.owner)}"></i>${TAB_ORDER.map((k) => tab(k, TAB_LABELS[k])).join('')}</nav>
 
       ${state.loading ? (state.skeleton ? skeletonHTML() : '') : state.view === 'stats' ? statsHTML() : state.view === 'assets' ? assetsHTML() : state.view === 'history' ? historyHTML() : `
       ${heroHTML(false)}
@@ -580,8 +646,10 @@
     // 내역 탭은 흰 바탕 (카드 없이). 폰 위쪽 상태바 색도 맞춤
     document.body.classList.toggle('view-history', state.view === 'history');
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue(state.view === 'history' ? '--surface' : '--bg').trim()); // 색은 토큰에서
-    $('#add-bar').hidden = state.view === 'stats' || state.view === 'assets'; // 통계·자산에서는 추가하기 버튼 숨김
-    bar.innerHTML = shown.map(([k, label, ic]) => `<button class="${state.view === k ? 'active' : ''}" data-view="${k}" aria-pressed="${state.view === k}">${ic}<span>${label}</span></button>`).join('');
+    $('#add-bar').hidden = state.view === 'stats'; // 통계에서는 추가하기 버튼 숨김
+    $('#add-btn').textContent = state.view === 'assets' ? '자산 추가하기' : '추가하기'; // 자산 화면: 자산을 직접 넣는 버튼
+    const dot = !state.loading && pendingMonth(); // 자산에 넣을지 물어볼 달이 있으면 자산 탭에 빨간 점
+    bar.innerHTML = shown.map(([k, label, ic]) => `<button class="${state.view === k ? 'active' : ''}" data-view="${k}" aria-pressed="${state.view === k}">${ic}<span>${label}</span>${k === 'assets' && dot ? '<i class="badge" aria-label="승인할 돈 있음"></i>' : ''}</button>`).join('');
   }
   $('#tabbar').addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-view]'); if (!b || b.dataset.view === state.view) return;
@@ -842,12 +910,13 @@
       return toggleWithMotion(prev);
     }
     if (t.dataset.tip !== undefined) return showChartTip(t);
+    if (t.dataset.approve) return approveAssets(t.dataset.approve);
     if (t.dataset.ym) { state.month = t.dataset.ym; if (yearMode()) state.statsMode = 'month'; return render(); } // 통계 막대: 그 달로 (연도별이면 월별로 바꿔서)
     if (t.dataset.add) { const [kind, category, part] = t.dataset.add.split(':'); return openForm(null, { kind, category, cycle: part === 'fixed' ? 'monthly' : 'once' }); }
     if (t.dataset.cat) return toggleCat(t);
     if (t.dataset.key) { const o = state._occs.find((x) => x.key === t.dataset.key); if (o) openForm(o); }
   });
-  $('#add-btn').addEventListener('click', () => openForm(null));
+  $('#add-btn').addEventListener('click', () => (state.view === 'assets' ? openAssetForm() : openForm(null)));
 
   // ================= 바텀시트 공통 =================
   let sheetResolve = null;

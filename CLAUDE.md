@@ -8,7 +8,7 @@
 - 클라우드 환경 `oseong-money`에 `ndqmpguitahiklnxjnaf.supabase.co`, `hungry152cm-dot.github.io` 접속 허용돼 있음. 테스트로 실제 DB에 쓰면 반드시 지울 것 (가능하면 Playwright `route`로 가짜 서버).
 - 구조: `index.html` + `styles.css`(토큰·컴포넌트) + `app.js`(전부) + `config.js`. 빌드 없음.
 - 속도: 서버 요청은 로그인·저장·새로고침(당기기, 메뉴, 30초 자동)뿐. 줄 펼치기·탭 바꾸기는 화면만 다시 그림. 카테고리 그림은 로그인 때 미리 받음(`preloadIcons`), 자동 새로고침은 바뀐 게 없으면 다시 그리지 않음(`reload`).
-- 화면: 아래 탭 홈·통계·자산·내역(`state.view`, `renderTabbar`). 자산(`assetsHTML`)은 시작 달부터 보는 달까지 저금 누적. 위쪽 월·사람 탭은 세 화면이 같이 씀. 아래 탭은 메뉴 스위치 하나로 켜고 끔(`state.tabbar`, `om.tabbar`).
+- 화면: 아래 탭 홈·통계·자산·내역(`state.view`, `renderTabbar`). 자산(`assetsHTML`)은 승인한 돈만 쌓임: 달마다 저금을 승인(`approveAssets`)하거나 "자산 추가하기"로 직접 넣음(`openAssetForm`). 기록은 내역 목록의 특별한 줄 `id:'_assets'`(kind meta, 날짜 9999-12-01이라 어느 달에도 안 나옴)의 `approved{YYYY-MM:{'사람:종류':금액}}`, 직접 넣은 건 `manual`에도. 위쪽 월·사람 탭은 세 화면이 같이 씀. 아래 탭은 메뉴 스위치 하나로 켜고 끔(`state.tabbar`, `om.tabbar`).
 - 가계부 시작 달은 2026년 12월(`app.js`의 `START_YM`). 그 앞 달은 볼 수도(월 이동·년·월 고르기 막힘) 입력할 수도(날짜 `min`, 저장 때 막음) 없음.
 - 통계: 연도별(기본, 앱을 열 때마다) / 월별(`state.statsMode`). 통계 화면에서 월 글씨를 눌러 나오는 년·월 고르기 시트 맨 위 토글로 고름(`openMonthPicker`). 연도별이면 월 이동이 1년씩.
 - 데이터: 내역 1개 = `{id, kind(expense|saving|income), category, owner(mom|dad|jiwon|common), title, amount, date, cycle(once|weekly|monthly|yearly), monthDay, level, memo, pay(card|cash, 지출만·선택), overrides{YYYY-MM:{amount,title,level,memo,pay,skip}}, endMonth, times(반복 횟수, 시작일부터 몇 번. 없으면 계속)}`. 반복은 한 번만 저장하고 달마다 계산(`occurrences`). 저장 번호(level 등)는 바꾸지 말 것.
