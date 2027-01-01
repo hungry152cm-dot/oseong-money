@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20270101153642'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20270101153748'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -1093,8 +1093,7 @@
   let swipe = null;
   // 화면 어디서 밀어도 됨 (내용이 짧은 탭에서 아래 빈 곳을 밀어도). 시트·메뉴가 열려 있거나 잠금 화면이면 무시
   window.addEventListener('touchstart', (e) => {
-    // 자산·설정 화면은 사람 탭이 없으니 밀어도 안 바뀜
-    if (e.touches.length !== 1 || state.loading || $('#app').hidden || sheetOpen() || state.view === 'assets' || state.view === 'settings') { swipe = null; return; }
+    if (e.touches.length !== 1 || state.loading || $('#app').hidden || sheetOpen()) { swipe = null; return; }
     swipe = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() };
   }, { passive: true });
   window.addEventListener('touchend', (e) => {
@@ -1565,7 +1564,7 @@
           <p class="drawer-group">아래 탭</p>
           <div class="menu-item">홈 · 통계 · 내역<button type="button" class="switch" role="switch" aria-checked="${state.tabbar}" aria-label="아래 탭 보이기" data-n="tabbar"><i></i></button></div>
           <p class="drawer-group">다른 앱</p>
-          <button class="menu-item" data-n="kids">👶 우리 아이 <span class="cat-chev">${CHEV_R}</span></button>
+          <button class="menu-item" data-n="kids">🏠 홈패드 <span class="cat-chev">${CHEV_R}</span></button>
           <p class="drawer-group">설정</p>
           <button class="menu-item" data-n="pin">비밀번호 변경</button>
           <button class="menu-item" data-n="export">백업 파일 받기 <small>JSON</small></button>
