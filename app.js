@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20270101150819'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20270101150843'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -279,7 +279,7 @@
       <h2>자산 추가</h2>
       <div class="field"><span class="label">언제</span>
         <div class="field-stack">
-          <div class="seg" role="group" aria-label="언제">${[['base', '기존 자산'], ['month', '달 골라서']].map(([k, label]) => `<button type="button" data-when="${k}" class="${(f.ym === 'base') === (k === 'base') ? 'active' : ''}">${label}</button>`).join('')}</div>
+          <div class="seg" role="group" aria-label="언제">${[['base', '기존 자산'], ['month', '월 지정']].map(([k, label]) => `<button type="button" data-when="${k}" class="${(f.ym === 'base') === (k === 'base') ? 'active' : ''}">${label}</button>`).join('')}</div>
           ${f.ym === 'base' ? '<p class="field-hint">가계부 쓰기 전부터 있던 돈이에요. 모든 달 자산에 들어가요</p>'
             : `<label class="select"><select id="a-ym" class="text-input" aria-label="달">${yms.filter((v) => v !== 'base').map((v) => `<option value="${v}" ${v === f.ym ? 'selected' : ''}>${ymLabel(v)}</option>`).join('')}</select>${CHEV_D}</label>`}
         </div></div>
