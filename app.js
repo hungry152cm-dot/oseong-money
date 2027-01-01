@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20270101140945'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20270101141205'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -30,7 +30,7 @@
   // 카테고리: key → 이름 (key는 저장되는 값이라 바꾸지 말 것)
   const CATS = {
     expense: {
-      food: '식비', house: '주거·관리비', transport: '교통·차량', phone: '통신', subscribe: '구독', insurance: '보험',
+      food: '식비', house: '주거·관리비', transport: '교통·차량', insurance: '보험·통신', subscribe: '구독', /* 통신(phone)은 보험과 합침: 아래 CAT_MERGE */
       edu: '교육·육아', health: '쇼핑', living: '생활·의료', /* 키(health·living)는 저장값이라 그대로, 이름·그림만 바꿈 */ event: '경조사·선물', leisure: '여가·외식', etc: '기타',
     },
     saving: { deposit: '적금', savings: '예금', invest: '투자', emergency: '비상금', etc: '기타' },
@@ -55,7 +55,9 @@
     income: { label: '수입', sign: '+', cls: 'income', firstCat: 'salary', placeholder: '예) 월급, 부수입' },
   };
   const KIND_ORDER = ['expense', 'saving', 'income'];
-  const catOf = (e) => ((CATS[e.kind] || {})[e.category] ? e.category : 'etc');
+  // 합친 카테고리: 예전 키로 저장된 내역도 합친 카테고리로 보임 (고쳐서 저장하면 새 키로 바뀜)
+  const CAT_MERGE = { expense: { phone: 'insurance' } };
+  const catOf = (e) => { const c = CAT_MERGE[e.kind]?.[e.category] || e.category; return (CATS[e.kind] || {})[c] ? c : 'etc'; };
   // 고정지출 = 반복(매주·매월·매년) 지출. 예전 '구분(일반/고정)' 항목은 없앰
   const isFixed = (e) => e.cycle && e.cycle !== 'once';
   // 반복 기준일: 매월은 monthDay(1~31, 없는 달은 말일), 매주·매년은 시작 날짜의 요일·월일
