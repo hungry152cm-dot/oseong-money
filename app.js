@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20270101154707'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20270101154903'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -318,7 +318,7 @@
             <label class="select"><select id="a-acc" class="text-input">${accs.map((x) => `<option value="${esc(x.name)}" ${x.name === f.acc ? 'selected' : ''}>${esc(x.name)} (${(OWNERS[x.owner] || OWNERS.common).label})</option>`).join('')}<option value="__new" ${f.acc === '__new' ? 'selected' : ''}>＋ 새 ${CATS.saving[f.category]} 추가</option></select>${CHEV_D}</label>
             ${f.acc === '__new' ? `<input id="a-name" class="text-input" placeholder="새 ${CATS.saving[f.category]} 이름" value="${esc(f.name || '')}" maxlength="30" />` : ''}
           </div></div>`; })()
-      : f.category === 'housing' ? `<div class="field"><span class="label">누구 청약</span><div class="seg" role="group" aria-label="누구 청약">${HOUSING_OWNERS.map((ow) => `<button type="button" data-housing="${ow}" class="${(f.housing || 'mom') === ow ? 'active' : ''}">${housingName(ow)}</button>`).join('')}</div></div>`
+      : f.category === 'housing' ? `<div class="field"><span class="label">누구</span><div class="seg" role="group" aria-label="누구 청약">${HOUSING_OWNERS.map((ow) => `<button type="button" data-housing="${ow}" class="${(f.housing || 'mom') === ow ? 'active' : ''}">${OWNERS[ow].label}</button>`).join('')}</div></div>`
       : f.category === '_custom' ? '' : `<div class="field"><label class="label" for="a-name">이름</label>
         <input id="a-name" class="text-input" list="a-names" autocomplete="off" placeholder="예) 통장 이름 (비워도 돼요)" value="${esc(f.name || '')}" maxlength="30" />
         <datalist id="a-names">${assetNames(f.category).map((t) => `<option value="${esc(t)}"></option>`).join('')}</datalist></div>`}
