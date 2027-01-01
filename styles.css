@@ -128,8 +128,7 @@
   --chart-h: 96px;          /* 통계 6개월 막대 높이 */
 
   /* ---------- 글자 간격·줄 간격 ---------- */
-  --ls-base: -0.02em;       /* 기본 */
-  --ls-tight: -0.03em;      /* 큰 숫자 */
+  --ls-base: -0.01em;       /* 모든 글자 (큰 숫자 포함) 하나로 */
   --lh-text: 1.5;           /* 여러 줄 글 (안내, 설명, 빈 화면) */
 
   /* ---------- 움직임 ---------- */
@@ -292,7 +291,7 @@ button:disabled { cursor: default; }
 .hero.net { grid-template-columns: auto; justify-content: start; padding-left: var(--space-5); }
 .hero.net .hero-amount { text-align: left; font-size: var(--fs-headline); }
 .hero-label { font-size: var(--fs-body); font-weight: var(--fw-medium); color: var(--text-2); transform: translateY(calc(var(--space-half) / 2)); }
-.hero-amount { min-width: 0; text-align: right; font-size: var(--fs-title); font-weight: var(--fw-bold); letter-spacing: var(--ls-tight); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hero-amount { min-width: 0; text-align: right; font-size: var(--fs-title); font-weight: var(--fw-bold); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hero-amount.income { color: var(--income); }
 .hero-amount.saving { color: var(--saving); }
 /* 단위(원)는 숫자와 같은 글자 크기·굵기 */
@@ -399,7 +398,7 @@ body.view-history::before { background: var(--surface); }
 .stat-card:first-of-type { margin-top: var(--space-8); }
 .picker-mode { margin: 0 auto var(--space-6); } /* 년·월 고르기 시트 맨 위 월별 / 연도별 (통계에서만) */
 .stat-title { margin: 0 0 var(--space-4); }
-.stat-title b { display: block; margin-top: var(--space-1); font-size: var(--fs-headline); font-weight: var(--fw-bold); color: var(--text); letter-spacing: var(--ls-tight); font-variant-numeric: tabular-nums; } /* 홈 큰 금액과 같은 숫자 모양 */
+.stat-title b { display: block; margin-top: var(--space-1); font-size: var(--fs-headline); font-weight: var(--fw-bold); color: var(--text); font-variant-numeric: tabular-nums; } /* 홈 큰 금액과 같은 숫자 모양 */
 .stat-empty { color: var(--text-3); font-size: var(--fs-body); }
 .bar-list { display: grid; gap: var(--space-4); }
 /* 한 줄: 홈 목록 줄과 같은 [카테고리 그림 / 사람 배지 / 중요도 점] 칸(--size-avatar) → 이름 ····· 금액 % / 그 아래 막대 */
@@ -471,8 +470,8 @@ body.view-history::before { background: var(--surface); }
 .amount-input:focus-within { border-color: var(--primary); }
 .amount-input input { flex: 1; min-width: 0; border: 0; outline: 0; padding: 0; background: none; font-size: var(--fs-headline); font-weight: var(--fw-bold); }
 .amount-input span { font-size: var(--fs-headline); font-weight: var(--fw-bold); }
-/* 큰 숫자(홈 금액·통계 합계·금액 입력): 자간 --ls-tight + 숫자 폭 고정 → 숫자가 바뀌어도 글자가 좌우로 흔들리지 않음 */
-.amount-input :is(input, span) { letter-spacing: var(--ls-tight); font-variant-numeric: tabular-nums; }
+/* 큰 숫자(홈 금액·통계 합계·금액 입력): 숫자 폭 고정 → 숫자가 바뀌어도 글자가 좌우로 흔들리지 않음 */
+.amount-input :is(input, span) { font-variant-numeric: tabular-nums; }
 .text-input { display: block; width: 100%; min-width: 0; max-width: 100%; height: var(--control-h-m); -webkit-appearance: none; appearance: none; padding: 0 var(--space-4); border: 0; outline: 0; border-radius: var(--radius-s); background: var(--bg); font-size: var(--fs-body-l); }
 input[type="date"].text-input { line-height: var(--control-h-m); }
 .text-input::-webkit-date-and-time-value { text-align: left; }
