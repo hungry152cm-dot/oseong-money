@@ -2,7 +2,7 @@
   'use strict';
 
   // ================= 상수 =================
-  const APP_VERSION = '20270101153748'; // scripts/bump-version.sh 가 배포 때마다 바꿈
+  const APP_VERSION = '20270101153954'; // scripts/bump-version.sh 가 배포 때마다 바꿈
   const CFG = window.APP_CONFIG || {};
   const REMOTE = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY);
 
@@ -537,7 +537,7 @@
   // 처음 불러오는 동안: 0.3초 안에 끝나면 아무것도 안 보여주고, 더 걸리면 스켈레톤을 보여줌
   const SKELETON_DELAY = 300;
   async function unlock(pin) {
-    state.pin = pin; // 가계부는 기억하지 않음: 들어올 때마다 PIN 입력
+    state.pin = pin; ls.set('om.pin', pin); // 한 번 맞게 입력하면 이 브라우저가 기억 (메뉴 › 잠그기 하면 지움)
     $('#lock').hidden = true; $('#app').hidden = false;
     state.loading = true; state.skeleton = false;
     render(); preloadIcons();
@@ -546,7 +546,7 @@
     clearTimeout(t);
   }
   function doLock() {
-    state.pin = null; state.entries = [];
+    state.pin = null; state.entries = []; ls.del('om.pin'); // 잠그기·비밀번호 틀림: 기억한 PIN도 지움
     closeSheet(); lock.show();
   }
 
@@ -1615,7 +1615,7 @@
         if (a !== b) return toast('두 번 입력한 비밀번호가 달라요');
         const r = await Store.changePin(state.pin, a);
         if (!r.ok) return toast('바꾸지 못했어요');
-        state.pin = a; closeSheet(); toast('비밀번호를 바꿨어요');
+        state.pin = a; ls.set('om.pin', a); closeSheet(); toast('비밀번호를 바꿨어요');
       });
     });
   }
@@ -1636,18 +1636,18 @@
 
   // ================= 시작 =================
   // 저장된 PIN은 목록을 불러오면서 함께 확인 (틀리면 잠금 화면으로)
-  // 가계부는 들어올 때마다 PIN 입력 (예전에 기억해 둔 PIN은 지움). 새 버전으로 바뀔 때만 이어서 들어옴
-  ls.del('om.pin');
+  // 한 번 입력하면 이 브라우저가 PIN을 기억해서 다음부터 바로 들어옴 (메뉴 › 잠그기로 지울 수 있음)
   let saved = null;
   try { saved = sessionStorage.getItem('om.pin.once'); sessionStorage.removeItem('om.pin.once'); } catch {}
+  if (!saved) saved = ls.get('om.pin') || null;
   if (saved) unlock(saved); else lock.show();
   checkUpdate();
 
   // 앱으로 돌아오면 새 버전 확인 + 다른 가족이 입력한 내용 반영. 열어두면 30초마다 (입력 중엔 건너뜀)
   const autoReload = () => { if (REMOTE && !document.hidden && !sheetOpen()) reload(true); };
-  // 다른 앱으로 나가면 바로 잠금 → 다시 들어올 때 PIN 입력
+  // 다른 앱에 갔다 와도 잠그지 않음 (PIN을 기억하므로). 돌아오면 새 버전 확인 + 새 내용
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { if (state.pin) doLock(); return; }
+    if (document.hidden) return;
     checkUpdate(); autoReload();
   });
   setInterval(autoReload, 30000);
