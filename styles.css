@@ -418,6 +418,9 @@ body.view-history::before { background: var(--surface); }
 .bar-row .bar { grid-column: 2 / -1; }
 .bar-row.plain > :first-child { grid-row: auto; } /* 막대 없는 줄 (자산 승인 묻기) */
 .stat-card.ask .approve-btn { margin-top: var(--space-5); }
+.rec-row { justify-content: flex-start; gap: var(--space-3); padding: var(--space-3) 0; font-size: var(--fs-body); } /* 넣은 자산 한 줄 (서랍 메뉴 줄과 같은 부품) */
+.rec-row .bar-name { flex: 1; } .rec-row .bar-val { font-weight: var(--fw-bold); }
+.stat-card.ask .ask-total { margin-top: var(--space-4); text-align: right; } /* 승인 묻기: 줄들 아래 합계 */
 .bar-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-body); font-weight: var(--fw-medium); }
 .bar-val { font-size: var(--fs-body); font-weight: var(--fw-semibold); white-space: nowrap; }
 .bar-val small { margin-left: var(--space-2); font-size: var(--fs-caption); font-weight: var(--fw-regular); color: var(--text-3); }
@@ -538,7 +541,8 @@ input[type="date"].text-input { line-height: var(--control-h-m); }
 
 /* 선택지 시트, 메뉴 줄 */
 .actions { display: grid; gap: var(--space-2); }
-.actions .desc { margin: calc(-1 * var(--space-4)) 0 var(--space-3); font-size: var(--fs-body); color: var(--text-2); line-height: var(--lh-text); }
+.actions .desc, .sheet-body > .desc { margin: calc(-1 * var(--space-4)) 0 var(--space-3); font-size: var(--fs-body); color: var(--text-2); line-height: var(--lh-text); }
+.sheet-body > .desc { margin-bottom: var(--space-6); } /* 시트 제목 아래 설명 → 입력칸들 */
 .menu-item { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: var(--space-4) var(--space-1); border-bottom: var(--border-hair) solid var(--line); font-size: var(--fs-body-l); font-weight: var(--fw-medium); text-align: left; }
 .menu-item:last-child, .menu-item:has(+ :not(.menu-item)) { border-bottom: 0; }
 .menu-item small { font-size: var(--fs-caption); color: var(--text-3); }
