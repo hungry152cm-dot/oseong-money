@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20261231143408";
-import { Store, REMOTE, ls } from "./store.js?v=20261231143408";
+import { HOLIDAYS } from "./holidays.js?v=20270101153704";
+import { Store, REMOTE, ls } from "./store.js?v=20270101153704";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -53,7 +53,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20261231143408';
+const APP_VERSION = '20270101153704';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -446,10 +446,8 @@ function clockSize() {
   const t = $("#now-time"), strip = document.querySelector(".strip-wrap"), box = t?.parentElement?.parentElement; if (!t || !strip) return;
   const big = isClockMode();
   const avail = big ? window.innerWidth - 48 /* 화면 양옆 24씩만 남기고 */ : strip.getBoundingClientRect().left - 36 - t.getBoundingClientRect().left;
-  // 시계 모드: 날짜·카메라 버튼(+위아래 여백 24씩) 자리 빼고 남은 높이에 한 줄 (줄 높이 1.1)
-  // (카메라 줄의 위 margin 은 auto = 남는 자리라서 빼고 잼. 넣으면 시계 크기에 따라 값이 바뀌어 크기가 한 번 더 바뀜)
-  const used = (el) => el ? el.offsetHeight + (el.classList.contains("cam-row") ? 0 : parseFloat(getComputedStyle(el).marginTop)) + parseFloat(getComputedStyle(el).marginBottom) : 0;
-  const cap = big ? Math.floor((box.clientHeight - parseFloat(getComputedStyle(box).paddingTop) - used($("#now-date")) - used($(".cam-row")) - 24) / parseFloat(getComputedStyle(t).lineHeight) * parseFloat(getComputedStyle(t).fontSize)) : 160;
+  // 시계 모드는 높이로 줄이지 않음 (고정 크기 CLOCK_BIG, 화면 너비에 안 들어가는 기기에서만 줄임)
+  const cap = big ? CLOCK_BIG : 160;
   if (!clockSizes || clockAvail !== avail + "/" + cap) {
     clockAvail = avail + "/" + cap;
     const pr = h("span", { style: `position:absolute;visibility:hidden;white-space:nowrap;font-size:100px;font-weight:${getComputedStyle(t).fontWeight};letter-spacing:${getComputedStyle(t).letterSpacing}` });
@@ -463,7 +461,43 @@ function clockSize() {
     pr.remove();
     clockSizes = widest.map((w) => Math.min(cap, Math.floor(100 * avail / w * 0.99)));
   }
-  t.style.fontSize = clockSizes[big ? 0 : clockTier(new Date().getHours())] + "px";
+  const fs = clockSizes[big ? 0 : clockTier(new Date().getHours())] + "px";
+  if (t.style.fontSize !== fs) t.style.fontSize = fs;
+  clockGaps();
+}
+// 시계 모드 간격: 날짜·날씨 글씨 아래 ↔ 시계 숫자 위 = 시계 숫자 아래 ↔ 아래 줄(어린이집/카메라 버튼) 위 = CLOCK_GAP
+//   글씨 상자가 아니라 실제 글씨 모양(잉크) 기준으로 재서 margin 으로 맞춤 (기기 글꼴로 재므로 아이패드에서도 맞음)
+const CLOCK_BIG = 360, CLOCK_GAP = 48;
+let inkCtx = null;
+function ink(el) { // el 안 글씨(보이는 글자들)의 실제 위·아래 (화면 좌표)
+  inkCtx ||= document.createElement("canvas").getContext("2d");
+  let top = Infinity, bottom = -Infinity;
+  const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  for (let n; (n = walk.nextNode());) {
+    if (!n.textContent.trim()) continue;
+    const r = document.createRange(); r.selectNodeContents(n); const box = r.getClientRects()[0]; if (!box) continue; // 숨긴 글씨는 건너뜀
+    const cs = getComputedStyle(n.parentElement);
+    inkCtx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const m = inkCtx.measureText(n.textContent), base = box.top + m.fontBoundingBoxAscent; // 글씨 상자 위 + 글꼴 ascent = 기준선
+    top = Math.min(top, base - m.actualBoundingBoxAscent); bottom = Math.max(bottom, base + m.actualBoundingBoxDescent);
+  }
+  for (const img of el.querySelectorAll("img")) { // 그림(날씨·가방): 그림 칸 안 여백 약 6% 빼고
+    const r = img.getBoundingClientRect(); if (!r.height) continue;
+    top = Math.min(top, r.top + r.height * 0.06); bottom = Math.max(bottom, r.bottom - r.height * 0.06);
+  }
+  return top < Infinity ? { top, bottom } : null;
+}
+function clockGaps() {
+  const t = $("#now-time"), row = document.querySelector(".cam-row"); if (!t || !row) return;
+  if (!isClockMode()) { t.style.marginTop = row.style.marginTop = ""; return; }
+  t.style.marginTop = row.style.marginTop = "0px";
+  const ti = ink(t); if (!ti) return;
+  const dateBottom = ink($("#now-date"))?.bottom ?? t.getBoundingClientRect().top;
+  const care = row.querySelector(".now-care"), btn = row.querySelector(".cam-btn");
+  const tops = [care && ink(care)?.top, btn && getComputedStyle(btn).display !== "none" && btn.getBoundingClientRect().top].filter((v) => typeof v === "number");
+  const rowTop = tops.length ? Math.min(...tops) : ti.bottom + CLOCK_GAP;
+  t.style.marginTop = Math.round(CLOCK_GAP - (ti.top - dateBottom)) + "px";
+  row.style.marginTop = Math.round(CLOCK_GAP - (rowTop - ti.bottom)) + "px";
 }
 document.fonts?.ready.then(() => { clockSizes = null; clockSize(); });
 
