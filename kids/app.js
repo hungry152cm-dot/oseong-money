@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20270101153704";
-import { Store, REMOTE, ls } from "./store.js?v=20270101153704";
+import { HOLIDAYS } from "./holidays.js?v=20270101153816";
+import { Store, REMOTE, ls } from "./store.js?v=20270101153816";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -53,7 +53,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20270101153704';
+const APP_VERSION = '20270101153816';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -467,7 +467,7 @@ function clockSize() {
 }
 // 시계 모드 간격: 날짜·날씨 글씨 아래 ↔ 시계 숫자 위 = 시계 숫자 아래 ↔ 아래 줄(어린이집/카메라 버튼) 위 = CLOCK_GAP
 //   글씨 상자가 아니라 실제 글씨 모양(잉크) 기준으로 재서 margin 으로 맞춤 (기기 글꼴로 재므로 아이패드에서도 맞음)
-const CLOCK_BIG = 360, CLOCK_GAP = 48;
+const CLOCK_BIG = 360, CLOCK_GAP = 64;
 let inkCtx = null;
 function ink(el) { // el 안 글씨(보이는 글자들)의 실제 위·아래 (화면 좌표)
   inkCtx ||= document.createElement("canvas").getContext("2d");
