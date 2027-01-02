@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20270102135612";
-import { Store, REMOTE, ls } from "./store.js?v=20270102135612";
+import { HOLIDAYS } from "./holidays.js?v=20270102135908";
+import { Store, REMOTE, ls } from "./store.js?v=20270102135908";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -53,7 +53,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20270102135612';
+const APP_VERSION = '20270102135908';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -314,9 +314,13 @@ function renderHome() {
       emoji(icon), h("span", { class: "wk-label" }, label),
       h("span", { class: "wk-value" }, value || "-", note && h("small", {}, " " + note)));
     // 주말·공휴일엔 어린이집 줄 없음 (시간을 넣은 날만)
-    const careNote = (info.daycareFrom || info.daycareTo) ? [careHours && `${hh(info.daycareFrom)}\u2060-\u2060${hh(info.daycareTo)}` /* - 앞뒤로 줄 안 바뀌게 */ + (info.daycareFrom2 && info.daycareTo2 ? `, ${hh(info.daycareFrom2)}\u2060-\u2060${hh(info.daycareTo2)}` : ""), info.daycareNote].filter(Boolean).join(" · ") || null : null;
+    const careNote = (info.daycareFrom || info.daycareTo) ? [careHours && (info.daycareFrom2 && info.daycareTo2
+        ? (hh(info.daycareTo) === hh(info.daycareFrom2) // 이어지면 한 덩어리로 "10:00-15:00"
+          ? `${hh(info.daycareFrom)}\u2060-\u2060${hh(info.daycareTo2)}`
+          : `${hh(info.daycareFrom)}\u2060-\u2060${hh(info.daycareTo)}, ${hh(info.daycareFrom2)}\u2060-\u2060${hh(info.daycareTo2)}`)
+        : `${hh(info.daycareFrom)}\u2060-\u2060${hh(info.daycareTo)}` /* - 앞뒤로 줄 안 바뀌게 */), info.daycareNote].filter(Boolean).join(" · ") || null : null;
     const careRow = restDay && !(info.daycareFrom || info.daycareTo) ? null : row("어린이집", "backpack", care, careNote);
-    if (careRow) careOf[d] = { text: `어린이집 ${care || "-"}${careNote ? " " + careNote : ""}`, end: info.daycareTo2 || info.daycareTo || null };
+    if (careRow && care) careOf[d] = { text: `어린이집 ${care || "-"}${careNote ? " " + careNote : ""}`, end: info.daycareTo2 || info.daycareTo || null };
     // rest-sun(일요일·공휴일) / rest-sat: 왼쪽 날짜 칸 색
     return h("div", { class: `wk-block ${d === today ? "is-today" : d < today ? "past" : ""} ${dowCls ? "rest-" + dowCls : ""}`, "data-date": d },
       h("div", { class: "wk-head" },
@@ -492,6 +496,9 @@ function clockGaps() {
   const t = $("#now-time"), row = document.querySelector(".cam-row"); if (!t || !row) return;
   if (!isClockMode()) { t.style.marginTop = row.style.marginTop = ""; return; }
   t.style.marginTop = row.style.marginTop = "0px";
+  const careEl = row.querySelector(".now-care"); // 어린이집 줄이 화면보다 길면 글씨를 줄여서 한 줄에
+  if (careEl) { careEl.style.fontSize = ""; const maxW = window.innerWidth - 48;
+    if (careEl.scrollWidth > maxW) careEl.style.fontSize = Math.floor(parseFloat(getComputedStyle(careEl).fontSize) * maxW / careEl.scrollWidth) + "px"; }
   const ti = ink(t); if (!ti) return;
   const dateBottom = ink($("#now-date"))?.bottom ?? t.getBoundingClientRect().top;
   const care = row.querySelector(".now-care"), btn = row.querySelector(".cam-btn");
