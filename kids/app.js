@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20270102163630";
-import { Store, REMOTE, ls } from "./store.js?v=20270102163630";
+import { HOLIDAYS } from "./holidays.js?v=20270102163718";
+import { Store, REMOTE, ls } from "./store.js?v=20270102163718";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -53,7 +53,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20270102163630';
+const APP_VERSION = '20270102163718';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -370,7 +370,8 @@ document.addEventListener("touchstart", (e) => {
   pull = { y: e.touches[0].clientY, x: e.touches[0].clientX, d: 0 };
 }, { passive: true });
 // 당길 때 내려오는 것: 날짜·시계, 카드 줄 (카메라 버튼은 그대로)
-const pulled = () => [...document.querySelectorAll("#now-clock, .strip-wrap")];
+// 일정 모드: 날짜·시계·카드만 (카메라 버튼은 그대로) / 시계 모드: 화면 전체(아래 줄까지)
+const pulled = () => [...document.querySelectorAll(isClockMode() ? "#now-clock, .cam-row" : "#now-clock, .strip-wrap")];
 document.addEventListener("touchmove", (e) => {
   if (!pull) return;
   const dy = e.touches[0].clientY - pull.y, dx = e.touches[0].clientX - pull.x;
