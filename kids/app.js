@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20270102135908";
-import { Store, REMOTE, ls } from "./store.js?v=20270102135908";
+import { HOLIDAYS } from "./holidays.js?v=20270102163630";
+import { Store, REMOTE, ls } from "./store.js?v=20270102163630";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -53,7 +53,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20270102135908';
+const APP_VERSION = '20270102163630';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -238,13 +238,13 @@ const dateText = () => { const n = new Date();
 let shownDay = todayStr();
 // 시계 모드 맨 아래 줄 (일정 모드에선 카메라 버튼만):
 //   어린이집 가는 날, 끝나는 시간 전까지: 오늘 어린이집만 (카메라 버튼 없음)
-//   그 밖(끝난 뒤, 안 가는 날): 내일 어린이집이 있으면 "내일 어린이집 3시간 …" + 카메라 버튼
+//   그 밖(끝난 뒤, 안 가는 날): 카메라 버튼만 (내일 어린이집은 안 보여 줌)
 let lastCareOf = {}, shownCareKey = null;
 function careLine(careOf = lastCareOf) {
   const n = new Date(), now = `${pad(n.getHours())}:${pad(n.getMinutes())}`;
-  const t = careOf[todayStr()], tm = careOf[ymd(addDays(n, 1))];
+  const t = careOf[todayStr()];
   if (t?.end && now < t.end.slice(0, 5)) return { text: t.text, cam: false };
-  return { text: tm ? "내일 " + tm.text : null, cam: true };
+  return { text: null, cam: true };
 }
 function camRow(careOf, cam) {
   const c = careLine(careOf); shownCareKey = JSON.stringify(c);
