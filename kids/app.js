@@ -1,5 +1,5 @@
-import { HOLIDAYS } from "./holidays.js?v=20270102163718";
-import { Store, REMOTE, ls } from "./store.js?v=20270102163718";
+import { HOLIDAYS } from "./holidays.js?v=20270102163822";
+import { Store, REMOTE, ls } from "./store.js?v=20270102163822";
 
 // ---------- 공통 도우미 ----------
 const $ = (sel) => document.querySelector(sel);
@@ -53,7 +53,7 @@ const fmtDate = (s) => { const d = parseYmd(s); return `${d.getMonth() + 1}월 $
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 // ---------- 상태 ----------
-const APP_VERSION = '20270102163718';
+const APP_VERSION = '20270102163822';
 const state = {
   pin: null,
   entries: [], // 서버에 저장된 전부. col = events | meals | foods
@@ -185,7 +185,9 @@ function foodLeft() {
   for (let i = 1; i < days.length; i++) if (days[i].date !== ymd(addDays(parseYmd(days[i - 1].date), 1))) { days.length = i; break; }
   if (!days.length || days[0].date !== today) return null;
   const last = parseYmd(days[days.length - 1].date);
-  return { count: days.reduce((s, d) => s + d.n, 0), until: `${last.getMonth() + 1}/${last.getDate()} (${WEEK[last.getDay()]})` };
+  // 마지막 날 몇 번째 끼까지: "1/22 (금) 첫 끼까지"
+  const nth = ["", "첫", "두 번째", "세 번째", "네 번째", "다섯 번째"][days[days.length - 1].n] || `${days[days.length - 1].n}번째`;
+  return { count: days.reduce((s, d) => s + d.n, 0), until: `${last.getMonth() + 1}/${last.getDate()} (${WEEK[last.getDay()]}) ${nth} 끼` };
 }
 $("#menu-btn").addEventListener("click", () => {
   const f = foodLeft();
@@ -196,7 +198,6 @@ $("#menu-btn").addEventListener("click", () => {
     fields: [],
     actions: [
       [isClockMode() ? "일정 모드로 보기" : "시계 모드로 보기", toggleMode],
-      ["새로고침", async () => { toast("불러오는 중이에요"); if (await checkUpdate()) return; await reload({ silent: false }); toast("최신 내용으로 바꿨어요"); }],
       ["일정 목록", showEvents],
       ["잠그기", lock],
     ],
